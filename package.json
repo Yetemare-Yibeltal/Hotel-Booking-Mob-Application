@@ -1,0 +1,11 @@
+{
+  "name": "hotel-booking-platform",
+  "private": true,
+  "description": "Multi-hotel booking and management platform",
+  "scripts": {
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\" --ignore-path .gitignore"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.10"
+  }
+}
