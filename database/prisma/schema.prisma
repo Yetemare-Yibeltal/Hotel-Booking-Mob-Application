@@ -1,0 +1,196 @@
+// Core schema, slice 1.3. Money is stored in santim (1 ETB = 100 santim).
+// Hotel-owned tables always carry hotelId so each hotel's data stays separate.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../server/api/src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Language {
+  EN
+  AM
+}
+
+enum HotelStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  SUSPENDED
+  ACTIVE
+  INACTIVE
+}
+
+enum HotelRole {
+  HOTEL_OWNER
+  HOTEL_MANAGER
+  RECEPTIONIST
+  ACCOUNTANT
+  HOUSEKEEPING
+}
+
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  RESERVED
+  CLEANING
+  MAINTENANCE
+  OUT_OF_SERVICE
+}
+
+// ---------- Identity ----------
+
+model User {
+  id                String    @id @default(uuid()) @db.Uuid
+  email             String?   @unique
+  phone             String?   @unique
+  passwordHash      String
+  fullName          String
+  preferredLanguage Language  @default(EN)
+  emailVerifiedAt   DateTime?
+  phoneVerifiedAt   DateTime?
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
+
+  roles            UserRole[]
+  refreshTokens    RefreshToken[]
+  hotelMemberships HotelMembership[]
+
+  @@map("users")
+}
+
+// Platform-level roles only (CUSTOMER, PLATFORM_ADMIN). Hotel roles live in HotelMembership.
+model Role {
+  id        String     @id @default(uuid()) @db.Uuid
+  code      String     @unique
+  name      String
+  createdAt DateTime   @default(now())
+  users     UserRole[]
+
+  @@map("roles")
+}
+
+model UserRole {
+  userId String @db.Uuid
+  roleId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  tokenHash  String    @unique
+  deviceName String?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// ---------- Hotels ----------
+
+model Hotel {
+  id            String      @id @default(uuid()) @db.Uuid
+  slug          String      @unique
+  name          String
+  nameAm        String?
+  description   String?
+  descriptionAm String?
+  status        HotelStatus @default(DRAFT)
+  address       String?
+  city          String?
+  region        String?
+  country       String      @default("ET")
+  latitude      Decimal?    @db.Decimal(9, 6)
+  longitude     Decimal?    @db.Decimal(9, 6)
+  phone         String?
+  email         String?
+  checkInTime   String      @default("14:00")
+  checkOutTime  String      @default("12:00")
+  currency      String      @default("ETB") @db.VarChar(3)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deletedAt     DateTime?
+
+  memberships HotelMembership[]
+  roomTypes   RoomType[]
+  rooms       Room[]
+
+  @@index([status, city])
+  @@map("hotels")
+}
+
+model HotelMembership {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  hotelId   String    @db.Uuid
+  role      HotelRole
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hotel     Hotel     @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, hotelId])
+  @@index([hotelId])
+  @@map("hotel_memberships")
+}
+
+// ---------- Rooms ----------
+
+// What customers choose (for example "Double"). Names are stored in English and Amharic.
+model RoomType {
+  id             String   @id @default(uuid()) @db.Uuid
+  hotelId        String   @db.Uuid
+  name           String
+  nameAm         String?
+  description    String?
+  descriptionAm  String?
+  basePriceMinor Int
+  currency       String   @default("ETB") @db.VarChar(3)
+  maxAdults      Int
+  maxChildren    Int      @default(0)
+  bedConfig      String?
+  sizeSqm        Int?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  hotel          Hotel    @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  rooms          Room[]
+
+  @@unique([hotelId, name])
+  @@unique([id, hotelId])
+  @@map("room_types")
+}
+
+// A real physical room that staff assign. Never shown to the public.
+model Room {
+  id         String     @id @default(uuid()) @db.Uuid
+  hotelId    String     @db.Uuid
+  roomTypeId String     @db.Uuid
+  roomNumber String
+  floor      Int?
+  status     RoomStatus @default(AVAILABLE)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  hotel      Hotel      @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  // The room type must belong to the same hotel as the room.
+  roomType   RoomType   @relation(fields: [roomTypeId, hotelId], references: [id, hotelId], onDelete: Restrict)
+
+  @@unique([hotelId, roomNumber])
+  @@index([hotelId, roomTypeId])
+  @@map("rooms")
+}
