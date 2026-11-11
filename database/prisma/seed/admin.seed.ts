@@ -31,6 +31,4 @@ export async function seedAdmin(prisma: PrismaClient): Promise<void> {
     where: { userId_roleId: { userId: admin.id, roleId: role.id } },
     update: {},
     create: { userId: admin.id, roleId: role.id },
-  });
-  console.log(`Platform administrator ready: ${email}`);
-}
+  });}
