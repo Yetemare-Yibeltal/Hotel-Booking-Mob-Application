@@ -4,9 +4,6 @@
   "sourceRoot": "src",
   "compilerOptions": {
     "deleteOutDir": true,
-    "assets": [
-      { "include": "generated/prisma/*.node", "outDir": "dist" },
-      { "include": "generated/prisma/schema.prisma", "outDir": "dist" }
-    ]
+    "assets": [{ "include": "generated/prisma/**/*", "outDir": "dist" }]
   }
 }
