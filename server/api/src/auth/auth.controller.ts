@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Headers, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
 import { AuthService } from './auth.service';
 import type { AuthUser } from './auth.types';
 import { CurrentUser } from './current-user.decorator';
@@ -12,6 +13,11 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 // At most 10 attempts per minute per IP address on the sensitive routes.
 const STRICT_LIMIT = { default: { limit: 10, ttl: 60_000 } };
 
+// The device name shown in the session list is taken from the User-Agent header, if present.
+function deviceOf(request: Request): string | undefined {
+  return request.headers['user-agent']?.slice(0, 120);
+}
+
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
@@ -20,16 +26,16 @@ export class AuthController {
   @Post('register')
   @Throttle(STRICT_LIMIT)
   @ApiOperation({ summary: 'Create a customer account' })
-  register(@Body() dto: RegisterDto, @Headers('user-agent') device?: string) {
-    return this.auth.register(dto, device?.slice(0, 120));
+  register(@Body() dto: RegisterDto, @Req() request: Request) {
+    return this.auth.register(dto, deviceOf(request));
   }
 
   @Post('login')
   @HttpCode(200)
   @Throttle(STRICT_LIMIT)
   @ApiOperation({ summary: 'Log in with email or phone' })
-  login(@Body() dto: LoginDto, @Headers('user-agent') device?: string) {
-    return this.auth.login(dto, device?.slice(0, 120));
+  login(@Body() dto: LoginDto, @Req() request: Request) {
+    return this.auth.login(dto, deviceOf(request));
   }
 
   @Post('refresh')
