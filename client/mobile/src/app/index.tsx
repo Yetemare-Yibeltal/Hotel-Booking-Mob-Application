@@ -59,23 +59,23 @@ export default function HomeScreen() {
     void loadHotels();
   }, []);
 
-  const filteredHotels = useMemo(() => {
-    const keyword = search.trim().toLowerCase();
+const filteredHotels = useMemo(() => {
+  const keyword = search.trim().toLowerCase();
 
-    return hotels.filter((hotel) => {
-      const matchesSearch =
-        !keyword ||
-        hotel.name.toLowerCase().includes(keyword) ||
-        hotel.city.toLowerCase().includes(keyword) ||
-        hotel.region.toLowerCase().includes(keyword) ||
-        hotel.country.toLowerCase().includes(keyword);
+  return hotels.filter((hotel) => {
+    const matchesSearch =
+      !keyword ||
+      hotel.name.toLowerCase().includes(keyword) ||
+      (hotel.city ?? '').toLowerCase().includes(keyword) ||
+      (hotel.region ?? '').toLowerCase().includes(keyword) ||
+      (hotel.country ?? '').toLowerCase().includes(keyword);
 
-      const matchesFilter = selectedFilter === 'All' || hotel.country.toLowerCase() === 'ethiopia';
+    const matchesFilter =
+      selectedFilter === 'All' || (hotel.country ?? '').toLowerCase() === 'ethiopia';
 
-      return matchesSearch && matchesFilter;
-    });
-  }, [hotels, search, selectedFilter]);
-
+    return matchesSearch && matchesFilter;
+  });
+}, [hotels, search, selectedFilter]);
   const toggleFavorite = (hotelId: string) => {
     setFavoriteIds((current) =>
       current.includes(hotelId) ? current.filter((id) => id !== hotelId) : [...current, hotelId],
