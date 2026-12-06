@@ -1,4 +1,6 @@
-// Core schema, slice 1.3. Money is stored in santim (1 ETB = 100 santim).
+
+// Core schema, slice 1.4.
+// Money is stored in santim (1 ETB = 100 santim).
 // Hotel-owned tables always carry hotelId so each hotel's data stays separate.
 
 generator client {
@@ -43,6 +45,16 @@ enum RoomStatus {
   OUT_OF_SERVICE
 }
 
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+  REJECTED
+  NO_SHOW
+}
+
 // ---------- Identity ----------
 
 model User {
@@ -62,11 +74,13 @@ model User {
   roles            UserRole[]
   refreshTokens    RefreshToken[]
   hotelMemberships HotelMembership[]
+  bookings         Booking[]
 
   @@map("users")
 }
 
-// Platform-level roles only (CUSTOMER, PLATFORM_ADMIN). Hotel roles live in HotelMembership.
+// Platform-level roles only (CUSTOMER, PLATFORM_ADMIN).
+// Hotel roles live in HotelMembership.
 model Role {
   id        String     @id @default(uuid()) @db.Uuid
   code      String     @unique
@@ -129,6 +143,7 @@ model Hotel {
   memberships HotelMembership[]
   roomTypes   RoomType[]
   rooms       Room[]
+  bookings    Booking[]
 
   @@index([status, city])
   @@map("hotels")
@@ -151,7 +166,8 @@ model HotelMembership {
 
 // ---------- Rooms ----------
 
-// What customers choose (for example "Double"). Names are stored in English and Amharic.
+// What customers choose (for example "Double").
+// Names are stored in English and Amharic.
 model RoomType {
   id             String   @id @default(uuid()) @db.Uuid
   hotelId        String   @db.Uuid
@@ -170,13 +186,15 @@ model RoomType {
   updatedAt      DateTime @updatedAt
   hotel          Hotel    @relation(fields: [hotelId], references: [id], onDelete: Restrict)
   rooms          Room[]
+  bookings       Booking[]
 
   @@unique([hotelId, name])
   @@unique([id, hotelId])
   @@map("room_types")
 }
 
-// A real physical room that staff assign. Never shown to the public.
+// A real physical room that staff assign.
+// Physical room numbers are never shown in public listings.
 model Room {
   id         String     @id @default(uuid()) @db.Uuid
   hotelId    String     @db.Uuid
@@ -187,10 +205,52 @@ model Room {
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
   hotel      Hotel      @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+
   // The room type must belong to the same hotel as the room.
   roomType   RoomType   @relation(fields: [roomTypeId, hotelId], references: [id, hotelId], onDelete: Restrict)
 
   @@unique([hotelId, roomNumber])
   @@index([hotelId, roomTypeId])
   @@map("rooms")
+}
+
+// ---------- Customer Bookings ----------
+
+model Booking {
+  id                 String        @id @default(uuid()) @db.Uuid
+  bookingReference   String        @unique
+  userId             String        @db.Uuid
+  hotelId            String        @db.Uuid
+  roomTypeId         String        @db.Uuid
+
+  checkInDate        DateTime      @db.Date
+  checkOutDate       DateTime      @db.Date
+
+  numberOfRooms      Int           @default(1)
+  adultCount         Int
+  childCount         Int           @default(0)
+
+  // Price snapshot in santim, captured when the booking is created.
+  nightlyRateMinor   Int
+  totalAmountMinor   Int
+  currency           String        @default("ETB") @db.VarChar(3)
+
+  status             BookingStatus @default(PENDING)
+  specialRequests    String?
+  cancellationReason String?
+
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  user               User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  hotel              Hotel         @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+
+  // Ensures the selected room type belongs to the selected hotel.
+  roomType           RoomType      @relation(fields: [roomTypeId, hotelId], references: [id, hotelId], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([hotelId, checkInDate, checkOutDate])
+  @@index([hotelId, status])
+  @@index([roomTypeId, checkInDate, checkOutDate])
+  @@map("bookings")
 }
