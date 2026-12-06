@@ -1,0 +1,353 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { BookingStatus, RoomStatus } from '../generated/prisma';
+import { PrismaService } from '../prisma/prisma.service';
+import { generateBookingReference } from './booking-reference.util';
+import { isBookingTransitionAllowed } from './booking-state-machine';
+import type { CreateBookingDto } from './dto/create-booking.dto';
+import type { CancelBookingDto } from './dto/cancel-booking.dto';
+
+const MAX_TRANSACTION_ATTEMPTS = 3;
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+
+const BLOCKING_BOOKING_STATUSES: BookingStatus[] = [
+  BookingStatus.PENDING,
+  BookingStatus.CONFIRMED,
+  BookingStatus.CHECKED_IN,
+];
+
+@Injectable()
+export class BookingsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Creates a booking for an authenticated customer.
+   *
+   * The hotel is identified by its public slug.
+   * The customer ID always comes from the authenticated request.
+   */
+  async create(hotelSlug: string, userId: string, dto: CreateBookingDto) {
+    const checkInDate = this.parseDate(dto.checkInDate);
+    const checkOutDate = this.parseDate(dto.checkOutDate);
+
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+
+    if (checkInDate < today) {
+      throw new BadRequestException('Check-in date cannot be in the past');
+    }
+
+    if (checkOutDate <= checkInDate) {
+      throw new BadRequestException('Check-out date must be after check-in date');
+    }
+
+    const numberOfNights = (checkOutDate.getTime() - checkInDate.getTime()) / MILLISECONDS_PER_DAY;
+
+    for (let attempt = 1; attempt <= MAX_TRANSACTION_ATTEMPTS; attempt++) {
+      try {
+        return await this.prisma.$transaction(
+          async (tx) => {
+            const hotel = await tx.hotel.findFirst({
+              where: {
+                slug: hotelSlug,
+                status: 'ACTIVE',
+                deletedAt: null,
+              },
+              select: {
+                id: true,
+                name: true,
+              },
+            });
+
+            if (!hotel) {
+              throw new NotFoundException('Hotel not found');
+            }
+
+            const roomType = await tx.roomType.findFirst({
+              where: {
+                id: dto.roomTypeId,
+                hotelId: hotel.id,
+                isActive: true,
+              },
+              select: {
+                id: true,
+                hotelId: true,
+                name: true,
+                basePriceMinor: true,
+                currency: true,
+                maxAdults: true,
+                maxChildren: true,
+              },
+            });
+
+            if (!roomType) {
+              throw new NotFoundException('Room type not found or unavailable');
+            }
+
+            if (dto.adultCount > roomType.maxAdults * dto.numberOfRooms) {
+              throw new BadRequestException(
+                'The selected room capacity is insufficient for the adults',
+              );
+            }
+
+            if ((dto.childCount ?? 0) > roomType.maxChildren * dto.numberOfRooms) {
+              throw new BadRequestException(
+                'The selected room capacity is insufficient for the children',
+              );
+            }
+
+            if (!Number.isSafeInteger(roomType.basePriceMinor) || roomType.basePriceMinor < 0) {
+              throw new ConflictException('The room price is not valid for booking');
+            }
+
+            const totalAmountMinor = roomType.basePriceMinor * dto.numberOfRooms * numberOfNights;
+
+            if (!Number.isSafeInteger(totalAmountMinor)) {
+              throw new BadRequestException('The calculated booking amount is too large');
+            }
+
+            // Count physical rooms that are not out of service
+            // or under maintenance.
+            const totalPhysicalRooms = await tx.room.count({
+              where: {
+                hotelId: hotel.id,
+                roomTypeId: roomType.id,
+                status: {
+                  notIn: [RoomStatus.MAINTENANCE, RoomStatus.OUT_OF_SERVICE],
+                },
+              },
+            });
+
+            if (totalPhysicalRooms < dto.numberOfRooms) {
+              throw new ConflictException('Not enough rooms are available for this room type');
+            }
+
+            // Existing bookings block availability when their
+            // dates overlap the requested stay.
+            const overlappingBookings = await tx.booking.findMany({
+              where: {
+                hotelId: hotel.id,
+                roomTypeId: roomType.id,
+                status: {
+                  in: BLOCKING_BOOKING_STATUSES,
+                },
+                checkInDate: {
+                  lt: checkOutDate,
+                },
+                checkOutDate: {
+                  gt: checkInDate,
+                },
+              },
+              select: {
+                numberOfRooms: true,
+              },
+            });
+
+            const alreadyReserved = overlappingBookings.reduce(
+              (total, booking) => total + booking.numberOfRooms,
+              0,
+            );
+
+            const availableRooms = totalPhysicalRooms - alreadyReserved;
+
+            if (availableRooms < dto.numberOfRooms) {
+              throw new ConflictException('Not enough rooms are available for the selected dates');
+            }
+
+            const booking = await tx.booking.create({
+              data: {
+                bookingReference: generateBookingReference(),
+                userId,
+                hotelId: hotel.id,
+                roomTypeId: roomType.id,
+                checkInDate,
+                checkOutDate,
+                numberOfRooms: dto.numberOfRooms,
+                adultCount: dto.adultCount,
+                childCount: dto.childCount ?? 0,
+                nightlyRateMinor: roomType.basePriceMinor,
+                totalAmountMinor,
+                currency: roomType.currency,
+                status: BookingStatus.PENDING,
+                specialRequests: dto.specialRequests?.trim() || null,
+              },
+              include: {
+                hotel: {
+                  select: {
+                    id: true,
+                    slug: true,
+                    name: true,
+                    city: true,
+                    country: true,
+                  },
+                },
+                roomType: {
+                  select: {
+                    id: true,
+                    name: true,
+                    basePriceMinor: true,
+                    currency: true,
+                  },
+                },
+              },
+            });
+
+            return booking;
+          },
+          {
+            isolationLevel: 'Serializable',
+          },
+        );
+      } catch (error) {
+        const isSerializationConflict =
+          typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2034';
+
+        if (isSerializationConflict && attempt < MAX_TRANSACTION_ATTEMPTS) {
+          continue;
+        }
+
+        if (isSerializationConflict) {
+          throw new ConflictException('Booking availability changed. Please try again.');
+        }
+
+        throw error;
+      }
+    }
+
+    throw new ConflictException('Unable to complete the booking. Please try again.');
+  }
+
+  /**
+   * Returns the authenticated customer's recent bookings.
+   */
+  async findMine(userId: string) {
+    return this.prisma.booking.findMany({
+      where: {
+        userId,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+      take: 100,
+      include: {
+        hotel: {
+          select: {
+            id: true,
+            slug: true,
+            name: true,
+            city: true,
+            country: true,
+          },
+        },
+        roomType: {
+          select: {
+            id: true,
+            name: true,
+            basePriceMinor: true,
+            currency: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * Retrieves one booking belonging to the authenticated customer.
+   */
+  async findOneMine(userId: string, bookingReference: string) {
+    const booking = await this.prisma.booking.findFirst({
+      where: {
+        userId,
+        bookingReference,
+      },
+      include: {
+        hotel: true,
+        roomType: true,
+      },
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    return booking;
+  }
+
+  /**
+   * Cancels a booking belonging to the authenticated customer.
+   */
+  async cancelMine(userId: string, bookingReference: string, dto: CancelBookingDto) {
+    const booking = await this.prisma.booking.findFirst({
+      where: {
+        userId,
+        bookingReference,
+      },
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    if (!isBookingTransitionAllowed(booking.status, BookingStatus.CANCELLED)) {
+      throw new ConflictException(`A booking with status ${booking.status} cannot be cancelled`);
+    }
+
+    const result = await this.prisma.booking.updateMany({
+      where: {
+        id: booking.id,
+        userId,
+        status: booking.status,
+      },
+      data: {
+        status: BookingStatus.CANCELLED,
+        cancellationReason: dto.cancellationReason?.trim() || null,
+      },
+    });
+
+    if (result.count === 0) {
+      throw new ConflictException('The booking status changed. Please refresh and try again.');
+    }
+
+    return this.prisma.booking.findUniqueOrThrow({
+      where: {
+        id: booking.id,
+      },
+      include: {
+        hotel: {
+          select: {
+            id: true,
+            slug: true,
+            name: true,
+          },
+        },
+        roomType: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * Parses a strict YYYY-MM-DD date without local timezone shifts.
+   */
+  private parseDate(value: string): Date {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      throw new BadRequestException('Dates must use the YYYY-MM-DD format');
+    }
+
+    const date = new Date(`${value}T00:00:00.000Z`);
+
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+      throw new BadRequestException('Invalid booking date');
+    }
+
+    return date;
+  }
+}
