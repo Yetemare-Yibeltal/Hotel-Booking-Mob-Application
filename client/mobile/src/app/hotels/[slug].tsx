@@ -4,39 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL || 'http://10.0.2.2:4000/api/v1';
-
-type RoomType = {
-  id: string;
-  name: string;
-  description?: string | null;
-  basePriceMinor: number;
-  currency: string;
-  maxAdults: number;
-  maxChildren: number;
-  maxGuests: number;
-  bedConfig?: unknown;
-  sizeSqm?: number | null;
-};
-
-type Hotel = {
-  id: string;
-  slug: string;
-  name: string;
-  description?: string | null;
-  address?: string | null;
-  city?: string | null;
-  region?: string | null;
-  country?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
-  phone?: string | null;
-  email?: string | null;
-  checkInTime?: string | null;
-  checkOutTime?: string | null;
-  currency?: string;
-  roomTypes: RoomType[];
-};
+import { getHotelBySlug, type Hotel } from '../../services/hotel-api';
 
 const COLORS = {
   background: '#F8FAFC',
@@ -46,17 +14,14 @@ const COLORS = {
   text: '#17211D',
   muted: '#84918A',
   border: '#E8EDE9',
-  error: '#B42318',
 };
 
 function formatPrice(amountMinor: number, currency: string) {
-  const amount = amountMinor / 100;
-
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: currency || 'ETB',
     maximumFractionDigits: 2,
-  }).format(amount);
+  }).format(amountMinor / 100);
 }
 
 export default function HotelDetailsScreen() {
@@ -68,44 +33,30 @@ export default function HotelDetailsScreen() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!slug || typeof slug !== 'string') {
-      setError('A valid hotel address was not provided.');
-      setLoading(false);
-      return;
-    }
-
-    const controller = new AbortController();
+    let active = true;
 
     async function loadHotel() {
+      if (!slug || typeof slug !== 'string') {
+        setError('A valid hotel address was not provided.');
+        setLoading(false);
+        return;
+      }
+
       try {
         setLoading(true);
         setError('');
 
-        const response = await fetch(`${API_BASE_URL}/hotels/${encodeURIComponent(slug)}`, {
-          signal: controller.signal,
-        });
+        const result = await getHotelBySlug(slug);
 
-        if (!response.ok) {
-          if (response.status === 404) {
-            throw new Error('This hotel could not be found.');
-          }
-
-          throw new Error(`Unable to load hotel information (${response.status}).`);
+        if (active) {
+          setHotel(result);
         }
-
-        const data: Hotel = await response.json();
-
-        setHotel(data);
       } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') {
-          return;
+        if (active) {
+          setError(err instanceof Error ? err.message : 'Unable to load hotel information.');
         }
-
-        setError(
-          err instanceof Error ? err.message : 'Something went wrong while loading this hotel.',
-        );
       } finally {
-        if (!controller.signal.aborted) {
+        if (active) {
           setLoading(false);
         }
       }
@@ -113,7 +64,9 @@ export default function HotelDetailsScreen() {
 
     loadHotel();
 
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
   if (loading) {
@@ -130,7 +83,6 @@ export default function HotelDetailsScreen() {
     return (
       <SafeAreaView style={styles.centered}>
         <StatusBar style="dark" />
-
         <Text style={styles.errorTitle}>Hotel unavailable</Text>
         <Text style={styles.errorMessage}>{error || 'Hotel information is not available.'}</Text>
 
@@ -144,6 +96,8 @@ export default function HotelDetailsScreen() {
   const location = [hotel.address, hotel.city, hotel.region, hotel.country]
     .filter(Boolean)
     .join(', ');
+
+  const rooms = hotel.roomTypes ?? [];
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -172,35 +126,23 @@ export default function HotelDetailsScreen() {
           <Text style={styles.sectionTitle}>Stay information</Text>
 
           <View style={styles.infoCard}>
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Check-in</Text>
-              <Text style={styles.infoValue}>{hotel.checkInTime || 'Not specified'}</Text>
-            </View>
+            <InfoRow label="Check-in" value={hotel.checkInTime || 'Not specified'} />
 
             <View style={styles.separator} />
 
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Check-out</Text>
-              <Text style={styles.infoValue}>{hotel.checkOutTime || 'Not specified'}</Text>
-            </View>
+            <InfoRow label="Check-out" value={hotel.checkOutTime || 'Not specified'} />
 
             {hotel.phone ? (
               <>
                 <View style={styles.separator} />
-                <View style={styles.infoRow}>
-                  <Text style={styles.infoLabel}>Phone</Text>
-                  <Text style={styles.infoValue}>{hotel.phone}</Text>
-                </View>
+                <InfoRow label="Phone" value={hotel.phone} />
               </>
             ) : null}
 
             {hotel.email ? (
               <>
                 <View style={styles.separator} />
-                <View style={styles.infoRow}>
-                  <Text style={styles.infoLabel}>Email</Text>
-                  <Text style={styles.infoValue}>{hotel.email}</Text>
-                </View>
+                <InfoRow label="Email" value={hotel.email} />
               </>
             ) : null}
           </View>
@@ -208,12 +150,12 @@ export default function HotelDetailsScreen() {
 
         <View style={styles.section}>
           <View style={styles.roomHeading}>
-            <Text style={styles.sectionTitle}>Available room types</Text>
-            <Text style={styles.roomCount}>{hotel.roomTypes?.length || 0} types</Text>
+            <Text style={styles.sectionTitle}>Room types</Text>
+            <Text style={styles.roomCount}>{rooms.length} types</Text>
           </View>
 
-          {hotel.roomTypes?.length ? (
-            hotel.roomTypes.map((room) => (
+          {rooms.length > 0 ? (
+            rooms.map((room) => (
               <View key={room.id} style={styles.roomCard}>
                 <Text style={styles.roomName}>{room.name}</Text>
 
@@ -253,6 +195,15 @@ export default function HotelDetailsScreen() {
         </Text>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.infoRow}>
+      <Text style={styles.infoLabel}>{label}</Text>
+      <Text style={styles.infoValue}>{value}</Text>
+    </View>
   );
 }
 
