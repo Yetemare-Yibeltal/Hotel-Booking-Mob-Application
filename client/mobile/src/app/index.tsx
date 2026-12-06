@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getHotels, type Hotel } from '../services/hotel-api';
+import { getFavoriteHotelIds, saveFavoriteHotelIds } from '../services/favorites-storage';
 
 const COLORS = {
   primary: '#173F35',
@@ -22,7 +23,6 @@ const COLORS = {
   muted: '#84918B',
   border: '#E9EEEA',
   gold: '#D5A85B',
-  error: '#B42318',
 };
 
 const HOTEL_PLACEHOLDER_IMAGE =
@@ -36,6 +36,7 @@ export default function HomeScreen() {
   const [selectedFilter, setSelectedFilter] = useState('All');
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [favoritesLoaded, setFavoritesLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,26 +57,52 @@ export default function HomeScreen() {
   };
 
   useEffect(() => {
+    let cancelled = false;
+
+    const loadFavorites = async () => {
+      const savedIds = await getFavoriteHotelIds();
+
+      if (!cancelled) {
+        setFavoriteIds(savedIds);
+        setFavoritesLoaded(true);
+      }
+    };
+
+    void loadFavorites();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     void loadHotels();
   }, []);
 
-const filteredHotels = useMemo(() => {
-  const keyword = search.trim().toLowerCase();
+  useEffect(() => {
+    if (favoritesLoaded) {
+      void saveFavoriteHotelIds(favoriteIds);
+    }
+  }, [favoriteIds, favoritesLoaded]);
 
-  return hotels.filter((hotel) => {
-    const matchesSearch =
-      !keyword ||
-      hotel.name.toLowerCase().includes(keyword) ||
-      (hotel.city ?? '').toLowerCase().includes(keyword) ||
-      (hotel.region ?? '').toLowerCase().includes(keyword) ||
-      (hotel.country ?? '').toLowerCase().includes(keyword);
+  const filteredHotels = useMemo(() => {
+    const keyword = search.trim().toLowerCase();
 
-    const matchesFilter =
-      selectedFilter === 'All' || (hotel.country ?? '').toLowerCase() === 'ethiopia';
+    return hotels.filter((hotel) => {
+      const matchesSearch =
+        !keyword ||
+        hotel.name.toLowerCase().includes(keyword) ||
+        (hotel.city ?? '').toLowerCase().includes(keyword) ||
+        (hotel.region ?? '').toLowerCase().includes(keyword) ||
+        (hotel.country ?? '').toLowerCase().includes(keyword);
 
-    return matchesSearch && matchesFilter;
-  });
-}, [hotels, search, selectedFilter]);
+      const matchesFilter =
+        selectedFilter === 'All' || (hotel.country ?? '').toLowerCase() === 'ethiopia';
+
+      return matchesSearch && matchesFilter;
+    });
+  }, [hotels, search, selectedFilter]);
+
   const toggleFavorite = (hotelId: string) => {
     setFavoriteIds((current) =>
       current.includes(hotelId) ? current.filter((id) => id !== hotelId) : [...current, hotelId],
@@ -96,7 +123,6 @@ const filteredHotels = useMemo(() => {
       <StatusBar barStyle="dark-content" />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        {/* HEADER */}
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backButton}>
             <Text style={styles.backIcon}>‹</Text>
@@ -112,7 +138,6 @@ const filteredHotels = useMemo(() => {
           </View>
         </View>
 
-        {/* INTRODUCTION */}
         <View style={styles.intro}>
           <Text style={styles.eyebrow}>WELCOME TO GRACE</Text>
           <Text style={styles.title}>Find your perfect stay.</Text>
@@ -122,7 +147,6 @@ const filteredHotels = useMemo(() => {
           </Text>
         </View>
 
-        {/* SEARCH */}
         <View style={styles.searchContainer}>
           <Text style={styles.searchIcon}>⌕</Text>
 
@@ -143,7 +167,6 @@ const filteredHotels = useMemo(() => {
           )}
         </View>
 
-        {/* FILTERS */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters}>
           {filters.map((filter) => {
             const active = selectedFilter === filter;
@@ -160,7 +183,6 @@ const filteredHotels = useMemo(() => {
           })}
         </ScrollView>
 
-        {/* HOTEL RESULTS */}
         <View style={styles.resultsHeader}>
           <View>
             <Text style={styles.resultsTitle}>Discover hotels</Text>
@@ -256,7 +278,6 @@ const filteredHotels = useMemo(() => {
           </View>
         )}
 
-        {/* IMAGE DISCLAIMER */}
         {!loading && !error && hotels.length > 0 && (
           <Text style={styles.demoNote}>
             Hotel information is provided by the platform. Images are illustrative until each hotel
@@ -265,7 +286,6 @@ const filteredHotels = useMemo(() => {
         )}
       </ScrollView>
 
-      {/* BOTTOM NAVIGATION */}
       <View style={styles.bottomNavigation}>
         <Pressable style={styles.navItem} onPress={() => router.replace('/')}>
           <Text style={styles.navIconActive}>⌂</Text>
