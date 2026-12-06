@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -11,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { getHotels, type Hotel } from '../services/hotel-api';
 
 const COLORS = {
   primary: '#173F35',
@@ -20,55 +22,74 @@ const COLORS = {
   muted: '#84918B',
   border: '#E9EEEA',
   gold: '#D5A85B',
+  error: '#B42318',
 };
 
-const hotels = [
-  {
-    id: '1',
-    name: 'Grace Hotel',
-    city: 'Ethiopia',
-    description: 'Comfort and hospitality for every journey.',
-    rating: '4.8',
-    image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=900',
-  },
-  {
-    id: '2',
-    name: 'Luxury Escape',
-    city: 'Bahir Dar',
-    description: 'A relaxing hotel experience.',
-    rating: '4.7',
-    image: 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=900',
-  },
-  {
-    id: '3',
-    name: 'City Comfort Hotel',
-    city: 'Addis Ababa',
-    description: 'A comfortable city stay.',
-    rating: '4.6',
-    image: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=900',
-  },
-];
+const HOTEL_PLACEHOLDER_IMAGE =
+  'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=900';
 
-export default function ExploreScreen() {
+export default function HomeScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ search?: string }>();
 
   const [search, setSearch] = useState(typeof params.search === 'string' ? params.search : '');
   const [selectedFilter, setSelectedFilter] = useState('All');
+  const [hotels, setHotels] = useState<Hotel[]>([]);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const filters = ['All', 'Luxury', 'Resorts', 'Business'];
+  const filters = ['All', 'Ethiopia'];
+
+  const loadHotels = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const response = await getHotels(1, 20);
+      setHotels(response.items);
+    } catch {
+      setError('We could not load hotels right now. Check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadHotels();
+  }, []);
 
   const filteredHotels = useMemo(() => {
     const keyword = search.trim().toLowerCase();
 
     return hotels.filter((hotel) => {
-      return (
+      const matchesSearch =
         !keyword ||
         hotel.name.toLowerCase().includes(keyword) ||
-        hotel.city.toLowerCase().includes(keyword)
-      );
+        hotel.city.toLowerCase().includes(keyword) ||
+        hotel.region.toLowerCase().includes(keyword) ||
+        hotel.country.toLowerCase().includes(keyword);
+
+      const matchesFilter = selectedFilter === 'All' || hotel.country.toLowerCase() === 'ethiopia';
+
+      return matchesSearch && matchesFilter;
     });
-  }, [search]);
+  }, [hotels, search, selectedFilter]);
+
+  const toggleFavorite = (hotelId: string) => {
+    setFavoriteIds((current) =>
+      current.includes(hotelId) ? current.filter((id) => id !== hotelId) : [...current, hotelId],
+    );
+  };
+
+  const formatStartingPrice = (hotel: Hotel) => {
+    if (hotel.priceFromMinor === null || hotel.priceFromMinor === undefined) {
+      return 'Price on request';
+    }
+
+    const amount = hotel.priceFromMinor / 100;
+    return `From ${hotel.currency} ${amount.toLocaleString()}`;
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -82,8 +103,8 @@ export default function ExploreScreen() {
           </Pressable>
 
           <View style={styles.headerTitleContainer}>
-            <Text style={styles.headerTitle}>Discover hotels</Text>
-            <Text style={styles.headerSubtitle}>Find your perfect stay</Text>
+            <Text style={styles.headerTitle}>Grace Hotel</Text>
+            <Text style={styles.headerSubtitle}>Discover your next stay</Text>
           </View>
 
           <View style={styles.headerLogo}>
@@ -93,20 +114,22 @@ export default function ExploreScreen() {
 
         {/* INTRODUCTION */}
         <View style={styles.intro}>
-          <Text style={styles.eyebrow}>EXPLORE WITH GRACE</Text>
-          <Text style={styles.title}>Where will you stay?</Text>
+          <Text style={styles.eyebrow}>WELCOME TO GRACE</Text>
+          <Text style={styles.title}>Find your perfect stay.</Text>
           <Text style={styles.description}>
-            Discover comfortable places and memorable experiences.
+            Explore hotels, compare accommodation options, and discover places for your next
+            journey.
           </Text>
         </View>
 
         {/* SEARCH */}
         <View style={styles.searchContainer}>
           <Text style={styles.searchIcon}>⌕</Text>
+
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder="Search by hotel or destination"
+            placeholder="Search hotels or destinations"
             placeholderTextColor={COLORS.muted}
             style={styles.searchInput}
             returnKeyType="search"
@@ -137,84 +160,129 @@ export default function ExploreScreen() {
           })}
         </ScrollView>
 
-        {/* RESULTS */}
+        {/* HOTEL RESULTS */}
         <View style={styles.resultsHeader}>
           <View>
-            <Text style={styles.resultsTitle}>Available discoveries</Text>
-            <Text style={styles.resultsSubtitle}>{filteredHotels.length} places to explore</Text>
+            <Text style={styles.resultsTitle}>Discover hotels</Text>
+            <Text style={styles.resultsSubtitle}>
+              {loading ? 'Loading hotel listings...' : `${filteredHotels.length} hotels available`}
+            </Text>
           </View>
 
-          <Text style={styles.sortLabel}>Recommended</Text>
+          <Text style={styles.sortLabel}>Explore</Text>
         </View>
 
-        {filteredHotels.length > 0 ? (
-          filteredHotels.map((hotel) => (
-            <Pressable
-              key={hotel.id}
-              style={styles.hotelCard}
-              onPress={() => router.push('/explore')}
-            >
-              <Image source={{ uri: hotel.image }} style={styles.hotelImage} />
+        {loading ? (
+          <View style={styles.loadingState}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+            <Text style={styles.stateDescription}>Finding available hotels...</Text>
+          </View>
+        ) : error ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>Unable to load hotels</Text>
+            <Text style={styles.emptyDescription}>{error}</Text>
 
-              <View style={styles.ratingBadge}>
-                <Text style={styles.ratingText}>★ {hotel.rating}</Text>
-              </View>
-
-              <Pressable style={styles.favoriteButton}>
-                <Text style={styles.favoriteIcon}>♡</Text>
-              </Pressable>
-
-              <View style={styles.hotelDetails}>
-                <View style={styles.hotelTitleRow}>
-                  <Text style={styles.hotelName}>{hotel.name}</Text>
-                  <Text style={styles.locationIcon}>⌖</Text>
-                </View>
-
-                <Text style={styles.hotelCity}>{hotel.city}</Text>
-                <Text style={styles.hotelDescription}>{hotel.description}</Text>
-
-                <View style={styles.cardFooter}>
-                  <Text style={styles.hotelCategory}>HOTEL</Text>
-                  <Text style={styles.viewDetails}>View details →</Text>
-                </View>
-              </View>
+            <Pressable style={styles.resetButton} onPress={loadHotels}>
+              <Text style={styles.resetButtonText}>Try again</Text>
             </Pressable>
-          ))
+          </View>
+        ) : filteredHotels.length > 0 ? (
+          filteredHotels.map((hotel) => {
+            const isFavorite = favoriteIds.includes(hotel.id);
+
+            return (
+              <Pressable
+                key={hotel.id}
+                style={styles.hotelCard}
+                onPress={() => router.push(`/hotels/${hotel.slug}`)}
+              >
+                <Image
+                  source={{ uri: HOTEL_PLACEHOLDER_IMAGE }}
+                  style={styles.hotelImage}
+                  resizeMode="cover"
+                />
+
+                <Pressable
+                  style={styles.favoriteButton}
+                  onPress={() => toggleFavorite(hotel.id)}
+                  hitSlop={8}
+                >
+                  <Text style={styles.favoriteIcon}>{isFavorite ? '♥' : '♡'}</Text>
+                </Pressable>
+
+                <View style={styles.hotelDetails}>
+                  <View style={styles.hotelTitleRow}>
+                    <Text style={styles.hotelName}>{hotel.name}</Text>
+                    <Text style={styles.locationIcon}>⌖</Text>
+                  </View>
+
+                  <Text style={styles.hotelCity}>
+                    {[hotel.city, hotel.region, hotel.country].filter(Boolean).join(', ')}
+                  </Text>
+
+                  {!!hotel.description && (
+                    <Text style={styles.hotelDescription} numberOfLines={2}>
+                      {hotel.description}
+                    </Text>
+                  )}
+
+                  <View style={styles.cardFooter}>
+                    <View>
+                      <Text style={styles.hotelCategory}>{hotel.roomTypeCount} ROOM TYPES</Text>
+                      <Text style={styles.hotelPrice}>{formatStartingPrice(hotel)}</Text>
+                    </View>
+
+                    <Text style={styles.viewDetails}>View details →</Text>
+                  </View>
+                </View>
+              </Pressable>
+            );
+          })
         ) : (
           <View style={styles.emptyState}>
             <Text style={styles.emptyIcon}>⌕</Text>
             <Text style={styles.emptyTitle}>No hotels found</Text>
             <Text style={styles.emptyDescription}>Try another hotel name or destination.</Text>
-            <Pressable style={styles.resetButton} onPress={() => setSearch('')}>
-              <Text style={styles.resetButtonText}>Clear search</Text>
+
+            <Pressable
+              style={styles.resetButton}
+              onPress={() => {
+                setSearch('');
+                setSelectedFilter('All');
+              }}
+            >
+              <Text style={styles.resetButtonText}>Clear filters</Text>
             </Pressable>
           </View>
         )}
 
-        {/* NOTE */}
-        <Text style={styles.demoNote}>
-          Sample discovery content — live hotel listings will be connected to the backend API.
-        </Text>
+        {/* IMAGE DISCLAIMER */}
+        {!loading && !error && hotels.length > 0 && (
+          <Text style={styles.demoNote}>
+            Hotel information is provided by the platform. Images are illustrative until each hotel
+            uploads its own photos.
+          </Text>
+        )}
       </ScrollView>
 
       {/* BOTTOM NAVIGATION */}
       <View style={styles.bottomNavigation}>
         <Pressable style={styles.navItem} onPress={() => router.replace('/')}>
-          <Text style={styles.navIcon}>⌂</Text>
-          <Text style={styles.navText}>Home</Text>
+          <Text style={styles.navIconActive}>⌂</Text>
+          <Text style={styles.navTextActive}>Home</Text>
         </Pressable>
 
-        <Pressable style={styles.navItem}>
-          <Text style={styles.navIconActive}>⌕</Text>
-          <Text style={styles.navTextActive}>Explore</Text>
+        <Pressable style={styles.navItem} onPress={() => router.push('/explore')}>
+          <Text style={styles.navIcon}>⌕</Text>
+          <Text style={styles.navText}>Explore</Text>
         </Pressable>
 
-        <Pressable style={styles.navItem}>
+        <Pressable style={styles.navItem} onPress={() => router.push('/favorites')}>
           <Text style={styles.navIcon}>♡</Text>
           <Text style={styles.navText}>Favorites</Text>
         </Pressable>
 
-        <Pressable style={styles.navItem}>
+        <Pressable style={styles.navItem} onPress={() => router.push('/account')}>
           <Text style={styles.navIcon}>♙</Text>
           <Text style={styles.navText}>Account</Text>
         </Pressable>
@@ -386,20 +454,6 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: '#E8F0EC',
   },
-  ratingBadge: {
-    position: 'absolute',
-    top: 13,
-    left: 13,
-    backgroundColor: COLORS.white,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-  },
-  ratingText: {
-    color: COLORS.text,
-    fontSize: 11,
-    fontWeight: '800',
-  },
   favoriteButton: {
     position: 'absolute',
     top: 11,
@@ -427,10 +481,12 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: 17,
     fontWeight: '800',
+    flex: 1,
   },
   locationIcon: {
     color: COLORS.gold,
     fontSize: 19,
+    marginLeft: 8,
   },
   hotelCity: {
     color: COLORS.primary,
@@ -441,6 +497,7 @@ const styles = StyleSheet.create({
   hotelDescription: {
     color: COLORS.muted,
     fontSize: 11,
+    lineHeight: 17,
     marginTop: 8,
   },
   cardFooter: {
@@ -450,6 +507,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
   },
   hotelCategory: {
     color: COLORS.muted,
@@ -457,14 +515,34 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     fontWeight: '800',
   },
+  hotelPrice: {
+    color: COLORS.primary,
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 5,
+  },
   viewDetails: {
     color: COLORS.primary,
     fontSize: 11,
     fontWeight: '800',
   },
+  loadingState: {
+    alignItems: 'center',
+    paddingVertical: 55,
+    backgroundColor: COLORS.white,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  stateDescription: {
+    color: COLORS.muted,
+    fontSize: 12,
+    marginTop: 13,
+  },
   emptyState: {
     alignItems: 'center',
     paddingVertical: 55,
+    paddingHorizontal: 20,
     backgroundColor: COLORS.white,
     borderRadius: 18,
     borderWidth: 1,
@@ -483,6 +561,8 @@ const styles = StyleSheet.create({
   emptyDescription: {
     color: COLORS.muted,
     fontSize: 12,
+    lineHeight: 19,
+    textAlign: 'center',
     marginTop: 7,
   },
   resetButton: {
