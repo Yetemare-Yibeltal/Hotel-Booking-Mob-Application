@@ -14,6 +14,10 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 
 import { getHotels, type Hotel } from '../services/hotel-api';
+import {
+  getFavoriteHotelIds,
+  saveFavoriteHotelIds,
+} from '../services/favorites-storage';
 
 const COLORS = {
   background: '#F8FAFC',
@@ -62,9 +66,35 @@ export default function ExploreScreen() {
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [favoritesLoaded, setFavoritesLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadFavorites() {
+      const savedIds = await getFavoriteHotelIds();
+
+      if (!cancelled) {
+        setFavoriteIds(savedIds);
+        setFavoritesLoaded(true);
+      }
+    }
+
+    void loadFavorites();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (favoritesLoaded) {
+      void saveFavoriteHotelIds(favoriteIds);
+    }
+  }, [favoriteIds, favoritesLoaded]);
 
   useEffect(() => {
     let active = true;
@@ -122,8 +152,10 @@ export default function ExploreScreen() {
   }, [hotels, search, selectedCategory]);
 
   const toggleFavorite = (hotelId: string) => {
-    setFavorites((current) =>
-      current.includes(hotelId) ? current.filter((id) => id !== hotelId) : [...current, hotelId],
+    setFavoriteIds((current) =>
+      current.includes(hotelId)
+        ? current.filter((id) => id !== hotelId)
+        : [...current, hotelId],
     );
   };
 
@@ -227,7 +259,7 @@ export default function ExploreScreen() {
         ) : filteredHotels.length > 0 ? (
           <View style={styles.hotelList}>
             {filteredHotels.map((hotel) => {
-              const isFavorite = favorites.includes(hotel.id);
+              const isFavorite = favoriteIds.includes(hotel.id);
               const location = [hotel.city, hotel.region, hotel.country].filter(Boolean).join(', ');
 
               return (
