@@ -176,6 +176,26 @@ export default function HotelDetailsScreen() {
                     </Text>
                     <Text style={styles.priceUnit}>Per night</Text>
                   </View>
+
+                  <Pressable
+                    style={styles.bookButton}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/booking',
+                        params: {
+                          slug: hotel.slug,
+                          hotelName: hotel.name,
+                          roomTypeId: room.id,
+                          roomName: room.name,
+                          priceMinor: String(room.basePriceMinor),
+                          currency: room.currency || hotel.currency || 'ETB',
+                          maxGuests: String(room.maxGuests),
+                        },
+                      })
+                    }
+                  >
+                    <Text style={styles.bookButtonText}>Book this room</Text>
+                  </Pressable>
                 </View>
               </View>
             ))
@@ -190,8 +210,7 @@ export default function HotelDetailsScreen() {
         </View>
 
         <Text style={styles.disclaimer}>
-          Room information and prices are provided by the hotel. Booking functionality will be
-          connected after the booking API is implemented.
+          Availability and final pricing are verified securely when you submit your reservation.
         </Text>
       </ScrollView>
     </SafeAreaView>
@@ -377,6 +396,21 @@ const styles = StyleSheet.create({
     borderTopColor: COLORS.border,
     marginTop: 15,
     paddingTop: 13,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 10,
+  },
+  bookButton: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 15,
+    paddingVertical: 11,
+    borderRadius: 9,
+  },
+  bookButtonText: {
+    color: COLORS.white,
+    fontSize: 12,
+    fontWeight: '800',
   },
   price: {
     color: COLORS.primary,
