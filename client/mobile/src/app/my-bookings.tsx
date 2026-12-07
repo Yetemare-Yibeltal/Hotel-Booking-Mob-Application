@@ -194,6 +194,20 @@ export default function MyBookingsScreen() {
           </Text>
         </View>
 
+        {status === 'PENDING' && (
+          <Pressable
+            style={styles.paymentButton}
+            onPress={() =>
+              router.push({
+                pathname: '/payment/[reference]',
+                params: { reference: booking.bookingReference },
+              })
+            }
+          >
+            <Text style={styles.paymentButtonText}>Make Payment</Text>
+          </Pressable>
+        )}
+
         {canCancel && (
           <Pressable
             style={[
@@ -454,6 +468,18 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '900',
     color: '#0f172a',
+  },
+  paymentButton: {
+    backgroundColor: '#173D35',
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 15,
+  },
+  paymentButtonText: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '800',
   },
   cancelButton: {
     borderWidth: 1,
