@@ -178,6 +178,13 @@ export default function AccountScreen() {
               <Text style={styles.secondaryButtonText}>View saved hotels</Text>
             </TouchableOpacity>
 
+            <TouchableOpacity
+              style={styles.secondaryButton}
+              onPress={() => router.push('/my-bookings')}
+            >
+              <Text style={styles.secondaryButtonText}>View my bookings</Text>
+            </TouchableOpacity>
+
             <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} disabled={loading}>
               {loading ? (
                 <ActivityIndicator color="#FFFFFF" />
