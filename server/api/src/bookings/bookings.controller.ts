@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -16,7 +17,16 @@ import { BookingsService } from './bookings.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { CancelBookingDto } from './dto/cancel-booking.dto';
 
-@ApiTags('Customer Bookings')
+interface HotelBookingListQuery {
+  page?: string;
+  limit?: string;
+  search?: string;
+  status?: string;
+  checkInFrom?: string;
+  checkInTo?: string;
+}
+
+@ApiTags('Bookings')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller()
@@ -53,5 +63,15 @@ export class BookingsController {
     @Body() dto: CancelBookingDto,
   ) {
     return this.bookingsService.cancelMine(user.id, reference, dto);
+  }
+
+  @Get('hotels/:hotelId/staff/bookings')
+  @ApiOperation({ summary: 'List bookings for authorized hotel staff' })
+  findForHotelStaff(
+    @CurrentUser() user: AuthUser,
+    @Param('hotelId', ParseUUIDPipe) hotelId: string,
+    @Query() query: HotelBookingListQuery,
+  ) {
+    return this.bookingsService.findForHotelStaff(user.id, hotelId, query);
   }
 }
