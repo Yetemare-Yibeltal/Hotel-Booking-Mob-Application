@@ -1,0 +1,243 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import {
+  HotelRole,
+  PaymentMethod,
+  PaymentStatus,
+} from '../generated/prisma';
+import { PrismaService } from '../prisma/prisma.service';
+import { InitiatePaymentDto } from './dto/initiate-payment.dto';
+
+@Injectable()
+export class PaymentsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async initiate(
+    userId: string,
+    bookingReference: string,
+    dto: InitiatePaymentDto,
+  ) {
+    const booking = await this.prisma.booking.findFirst({
+      where: {
+        bookingReference,
+        userId,
+      },
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found.');
+    }
+
+    if (booking.status !== 'PENDING') {
+      throw new BadRequestException(
+        'Payment can only be initiated for a pending booking.',
+      );
+    }
+
+    if (
+      dto.method !== PaymentMethod.PAY_AT_HOTEL &&
+      dto.method !== PaymentMethod.BANK_TRANSFER
+    ) {
+      throw new BadRequestException('Unsupported payment method.');
+    }
+
+    const existing = await this.prisma.payment.findFirst({
+      where: {
+        bookingId: booking.id,
+        method: dto.method,
+        status: PaymentStatus.PENDING,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (existing) {
+      return existing;
+    }
+
+    const instructions =
+      dto.method === PaymentMethod.PAY_AT_HOTEL
+        ? 'Your reservation is pending. Pay the hotel directly during check-in. The hotel must verify and record the payment.'
+        : 'Your transfer request is recorded as pending. Contact the hotel using its published contact details to obtain verified bank account information. Your payment will remain pending until the hotel verifies receipt.';
+
+    return this.prisma.payment.create({
+      data: {
+        paymentReference: `PAY-${randomUUID().replace(/-/g, '').slice(0, 16).toUpperCase()}`,
+        bookingId: booking.id,
+        method: dto.method,
+        status: PaymentStatus.PENDING,
+        amountMinor: booking.totalAmountMinor,
+        currency: booking.currency,
+        instructions,
+      },
+    });
+  }
+
+  async findMine(userId: string, bookingReference: string) {
+    const booking = await this.prisma.booking.findFirst({
+      where: {
+        bookingReference,
+        userId,
+      },
+      select: { id: true },
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found.');
+    }
+
+    return this.prisma.payment.findMany({
+      where: { bookingId: booking.id },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /**
+   * Only active hotel owners, managers and accountants
+   * may access payment management for their assigned hotel.
+   */
+  private async authorizeHotelStaff(userId: string, hotelId: string) {
+    const membership = await this.prisma.hotelMembership.findFirst({
+      where: {
+        userId,
+        hotelId,
+        isActive: true,
+        role: {
+          in: [
+            HotelRole.HOTEL_OWNER,
+            HotelRole.HOTEL_MANAGER,
+            HotelRole.ACCOUNTANT,
+          ],
+        },
+      },
+      select: {
+        id: true,
+        role: true,
+      },
+    });
+
+    if (!membership) {
+      throw new ForbiddenException(
+        'You do not have permission to manage payments for this hotel.',
+      );
+    }
+
+    return membership;
+  }
+
+  /**
+   * List pending payments belonging only to the selected hotel.
+   */
+  async findPendingForHotel(userId: string, hotelId: string) {
+    await this.authorizeHotelStaff(userId, hotelId);
+
+    return this.prisma.payment.findMany({
+      where: {
+        status: PaymentStatus.PENDING,
+        booking: {
+          hotelId,
+        },
+      },
+      include: {
+        booking: {
+          select: {
+            bookingReference: true,
+            status: true,
+            totalAmountMinor: true,
+            currency: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'asc',
+      },
+    });
+  }
+
+  /**
+   * Verify receipt of a payment and confirm its booking.
+   * Both changes happen in one database transaction.
+   */
+  async verifyForHotel(
+    userId: string,
+    hotelId: string,
+    paymentReference: string,
+  ) {
+    await this.authorizeHotelStaff(userId, hotelId);
+
+    return this.prisma.$transaction(async (transaction) => {
+      const payment = await transaction.payment.findFirst({
+        where: {
+          paymentReference,
+          status: PaymentStatus.PENDING,
+          booking: {
+            hotelId,
+          },
+        },
+        select: {
+          id: true,
+          bookingId: true,
+        },
+      });
+
+      if (!payment) {
+        throw new NotFoundException(
+          'Pending payment not found for this hotel.',
+        );
+      }
+
+      const paymentUpdate = await transaction.payment.updateMany({
+        where: {
+          id: payment.id,
+          status: PaymentStatus.PENDING,
+        },
+        data: {
+          status: PaymentStatus.PAID,
+          paidAt: new Date(),
+        },
+      });
+
+      if (paymentUpdate.count !== 1) {
+        throw new BadRequestException(
+          'This payment has already been processed.',
+        );
+      }
+
+      const bookingUpdate = await transaction.booking.updateMany({
+        where: {
+          id: payment.bookingId,
+          status: 'PENDING',
+        },
+        data: {
+          status: 'CONFIRMED',
+        },
+      });
+
+      if (bookingUpdate.count !== 1) {
+        throw new BadRequestException(
+          'The booking is no longer pending. Payment verification was cancelled.',
+        );
+      }
+
+      return transaction.payment.findUnique({
+        where: {
+          id: payment.id,
+        },
+        include: {
+          booking: {
+            select: {
+              bookingReference: true,
+              status: true,
+              totalAmountMinor: true,
+              currency: true,
+            },
+          },
+        },
+      });
+    });
+  }
+}
