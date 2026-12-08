@@ -1,10 +1,11 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { BookingStatus, RoomStatus } from '../generated/prisma';
+import { BookingStatus, HotelRole, RoomStatus } from '../generated/prisma';
 import { PrismaService } from '../prisma/prisma.service';
 import { generateBookingReference } from './booking-reference.util';
 import { isBookingTransitionAllowed } from './booking-state-machine';
@@ -13,12 +14,30 @@ import type { CancelBookingDto } from './dto/cancel-booking.dto';
 
 const MAX_TRANSACTION_ATTEMPTS = 3;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+const DEFAULT_PAGE_SIZE = 20;
+const MAX_PAGE_SIZE = 100;
 
 const BLOCKING_BOOKING_STATUSES: BookingStatus[] = [
   BookingStatus.PENDING,
   BookingStatus.CONFIRMED,
   BookingStatus.CHECKED_IN,
 ];
+
+const BOOKING_MANAGEMENT_ROLES: HotelRole[] = [
+  HotelRole.HOTEL_OWNER,
+  HotelRole.HOTEL_MANAGER,
+  HotelRole.RECEPTIONIST,
+  HotelRole.ACCOUNTANT,
+];
+
+interface HotelBookingListQuery {
+  page?: string;
+  limit?: string;
+  search?: string;
+  status?: string;
+  checkInFrom?: string;
+  checkInTo?: string;
+}
 
 @Injectable()
 export class BookingsService {
@@ -222,6 +241,205 @@ export class BookingsService {
   }
 
   /**
+   * Lists bookings belonging to a hotel for authorized hotel staff.
+   *
+   * Results are scoped to the requested hotel and include only
+   * the guest fields required by the hotel administration interface.
+   */
+  async findForHotelStaff(userId: string, hotelId: string, query: HotelBookingListQuery) {
+    const membership = await this.prisma.hotelMembership.findFirst({
+      where: {
+        userId,
+        hotelId,
+        isActive: true,
+        role: {
+          in: BOOKING_MANAGEMENT_ROLES,
+        },
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!membership) {
+      throw new ForbiddenException('You do not have permission to manage bookings for this hotel');
+    }
+
+    const hotel = await this.prisma.hotel.findFirst({
+      where: {
+        id: hotelId,
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+      },
+    });
+
+    if (!hotel) {
+      throw new NotFoundException('Hotel not found');
+    }
+
+    const page = this.parsePositiveInteger(query.page, 1, 'page');
+
+    const limit = Math.min(
+      this.parsePositiveInteger(query.limit, DEFAULT_PAGE_SIZE, 'limit'),
+      MAX_PAGE_SIZE,
+    );
+
+    const search = query.search?.trim();
+
+    if (search && search.length > 100) {
+      throw new BadRequestException('Search text cannot exceed 100 characters');
+    }
+
+    let status: BookingStatus | undefined;
+
+    if (query.status) {
+      const requestedStatus = query.status.trim().toUpperCase();
+
+      if (!Object.values(BookingStatus).includes(requestedStatus as BookingStatus)) {
+        throw new BadRequestException('Invalid booking status');
+      }
+
+      status = requestedStatus as BookingStatus;
+    }
+
+    const checkInFrom = query.checkInFrom ? this.parseDate(query.checkInFrom) : undefined;
+
+    const checkInTo = query.checkInTo ? this.parseDate(query.checkInTo) : undefined;
+
+    if (checkInFrom && checkInTo && checkInTo < checkInFrom) {
+      throw new BadRequestException('The end date cannot be earlier than the start date');
+    }
+
+    const where = {
+      hotelId,
+      ...(status ? { status } : {}),
+      ...(search
+        ? {
+            OR: [
+              {
+                bookingReference: {
+                  contains: search,
+                  mode: 'insensitive' as const,
+                },
+              },
+              {
+                user: {
+                  is: {
+                    fullName: {
+                      contains: search,
+                      mode: 'insensitive' as const,
+                    },
+                  },
+                },
+              },
+              {
+                user: {
+                  is: {
+                    email: {
+                      contains: search,
+                      mode: 'insensitive' as const,
+                    },
+                  },
+                },
+              },
+              {
+                user: {
+                  is: {
+                    phone: {
+                      contains: search,
+                    },
+                  },
+                },
+              },
+            ],
+          }
+        : {}),
+      ...(checkInFrom || checkInTo
+        ? {
+            checkInDate: {
+              ...(checkInFrom ? { gte: checkInFrom } : {}),
+              ...(checkInTo ? { lte: checkInTo } : {}),
+            },
+          }
+        : {}),
+    };
+
+    const skip = (page - 1) * limit;
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.booking.findMany({
+        where,
+        orderBy: [{ checkInDate: 'asc' }, { createdAt: 'desc' }],
+        skip,
+        take: limit,
+        select: {
+          id: true,
+          bookingReference: true,
+          checkInDate: true,
+          checkOutDate: true,
+          numberOfRooms: true,
+          adultCount: true,
+          childCount: true,
+          nightlyRateMinor: true,
+          totalAmountMinor: true,
+          currency: true,
+          status: true,
+          specialRequests: true,
+          cancellationReason: true,
+          createdAt: true,
+          updatedAt: true,
+          user: {
+            select: {
+              id: true,
+              fullName: true,
+              email: true,
+              phone: true,
+            },
+          },
+          roomType: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          payments: {
+            select: {
+              paymentReference: true,
+              method: true,
+              status: true,
+              amountMinor: true,
+              currency: true,
+              createdAt: true,
+              paidAt: true,
+            },
+            orderBy: {
+              createdAt: 'desc',
+            },
+          },
+        },
+      }),
+      this.prisma.booking.count({ where }),
+    ]);
+
+    return {
+      hotel,
+      items,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: page * limit < total,
+        hasPreviousPage: page > 1,
+      },
+    };
+  }
+
+  /**
    * Returns the authenticated customer's recent bookings.
    */
   async findMine(userId: string) {
@@ -332,6 +550,27 @@ export class BookingsService {
         },
       },
     });
+  }
+
+  /**
+   * Parses a positive integer query parameter.
+   */
+  private parsePositiveInteger(
+    value: string | undefined,
+    defaultValue: number,
+    fieldName: string,
+  ): number {
+    if (value === undefined || value === '') {
+      return defaultValue;
+    }
+
+    const parsed = Number(value);
+
+    if (!Number.isSafeInteger(parsed) || parsed < 1) {
+      throw new BadRequestException(`${fieldName} must be a positive integer`);
+    }
+
+    return parsed;
   }
 
   /**
