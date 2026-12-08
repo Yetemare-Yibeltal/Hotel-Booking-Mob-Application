@@ -1,32 +1,59 @@
-import { Controller, Get, Param, Query, Req } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Param, ParseUUIDPipe, Query, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
+
+import { AuthUser } from '../auth/auth.types';
+import { CurrentUser } from '../auth/current-user.decorator';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { resolveLanguage } from '../common/utils/language.util';
+
+import { HotelDashboardService } from './hotel-dashboard.service';
 import { HotelDetailQueryDto } from './dto/hotel-detail.query.dto';
 import { ListHotelsQueryDto } from './dto/list-hotels.query.dto';
 import { HotelsService } from './hotels.service';
 
-// Public endpoints: no login needed. Only published hotels are ever returned.
 @ApiTags('hotels')
 @Controller('hotels')
 export class HotelsController {
-  constructor(private readonly hotels: HotelsService) {}
+  constructor(
+    private readonly hotels: HotelsService,
+    private readonly hotelDashboard: HotelDashboardService,
+  ) {}
 
   @Get()
-  @ApiOperation({ summary: 'List published hotels (search, filter, pagination)' })
+  @ApiOperation({
+    summary: 'List published hotels (search, filter, pagination)',
+  })
   list(@Query() query: ListHotelsQueryDto, @Req() request: Request) {
     const language = resolveLanguage(query.lang, request.headers['accept-language']);
+
     return this.hotels.list(query, language);
   }
 
   @Get(':slug')
-  @ApiOperation({ summary: 'Hotel details with its published room types' })
+  @ApiOperation({
+    summary: 'Hotel details with its published room types',
+  })
   detail(
     @Param('slug') slug: string,
     @Query() query: HotelDetailQueryDto,
     @Req() request: Request,
   ) {
     const language = resolveLanguage(query.lang, request.headers['accept-language']);
+
     return this.hotels.findBySlug(slug, language);
+  }
+
+  @Get(':hotelId/staff/dashboard-summary')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Get dashboard summary for authorized hotel staff',
+  })
+  getDashboardSummary(
+    @CurrentUser() user: AuthUser,
+    @Param('hotelId', ParseUUIDPipe) hotelId: string,
+  ) {
+    return this.hotelDashboard.getSummary(user.id, hotelId);
   }
 }
