@@ -8,6 +8,8 @@ import { validateEnv } from './config/env.validation';
 import { HealthModule } from './health/health.module';
 import { HotelsModule } from './hotels/hotels.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { PaymentsModule } from './payments/payments.module';
+import { RoomTypesModule } from './room-types/room-types.module';
 
 @Module({
   imports: [
@@ -22,6 +24,8 @@ import { PrismaModule } from './prisma/prisma.module';
     AuthModule,
     HotelsModule,
     BookingsModule,
+    PaymentsModule,
+    RoomTypesModule,
     HealthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
