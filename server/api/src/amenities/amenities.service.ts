@@ -31,7 +31,11 @@ export class AmenitiesService {
       throw new ForbiddenException('You do not have access to this hotel.');
     }
 
-    if (canManage && ![HotelRole.HOTEL_OWNER, HotelRole.HOTEL_MANAGER].includes(membership.role)) {
+    if (
+      canManage &&
+      membership.role !== HotelRole.HOTEL_OWNER &&
+      membership.role !== HotelRole.HOTEL_MANAGER
+    ) {
       throw new ForbiddenException('Only hotel owners and managers can manage amenities.');
     }
 
