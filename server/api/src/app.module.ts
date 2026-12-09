@@ -11,6 +11,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { PaymentsModule } from './payments/payments.module';
 import { RoomTypesModule } from './room-types/room-types.module';
 import { RoomsModule } from './rooms/rooms.module';
+import { AmenitiesModule } from './amenities/amenities.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { RoomsModule } from './rooms/rooms.module';
     PaymentsModule,
     RoomTypesModule,
     RoomsModule,
+    AmenitiesModule,
     HealthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
