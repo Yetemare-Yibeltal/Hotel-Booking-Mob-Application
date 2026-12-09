@@ -55,6 +55,18 @@ enum BookingStatus {
   NO_SHOW
 }
 
+enum PaymentMethod {
+  PAY_AT_HOTEL
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+}
+
 // ---------- Identity ----------
 
 model User {
@@ -144,6 +156,7 @@ model Hotel {
   roomTypes   RoomType[]
   rooms       Room[]
   bookings    Booking[]
+  amenities   HotelAmenity[]
 
   @@index([status, city])
   @@map("hotels")
@@ -164,27 +177,69 @@ model HotelMembership {
   @@map("hotel_memberships")
 }
 
+// ---------- Shared Amenity Catalog ----------
+
+// Standard amenities shared across hotels.
+// Hotel-specific availability and pricing live in HotelAmenity.
+model Amenity {
+  id        String   @id @default(uuid()) @db.Uuid
+  slug      String   @unique
+  name      String
+  nameAm    String?
+  category  String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  hotels HotelAmenity[]
+
+  @@index([category, isActive])
+  @@map("amenities")
+}
+
+// Connects a standard amenity to a hotel.
+// extraChargeMinor is stored in the hotel's currency and minor units.
+model HotelAmenity {
+  id               String   @id @default(uuid()) @db.Uuid
+  hotelId          String   @db.Uuid
+  amenityId        String   @db.Uuid
+  isAvailable      Boolean  @default(true)
+  isIncluded       Boolean  @default(true)
+  extraChargeMinor Int?
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  hotel   Hotel   @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  amenity Amenity @relation(fields: [amenityId], references: [id], onDelete: Restrict)
+
+  @@unique([hotelId, amenityId])
+  @@index([hotelId, isAvailable])
+  @@index([amenityId])
+  @@map("hotel_amenities")
+}
+
 // ---------- Rooms ----------
 
 // What customers choose (for example "Double").
 // Names are stored in English and Amharic.
 model RoomType {
-  id             String   @id @default(uuid()) @db.Uuid
-  hotelId        String   @db.Uuid
+  id             String    @id @default(uuid()) @db.Uuid
+  hotelId        String    @db.Uuid
   name           String
   nameAm         String?
   description    String?
   descriptionAm  String?
   basePriceMinor Int
-  currency       String   @default("ETB") @db.VarChar(3)
+  currency       String    @default("ETB") @db.VarChar(3)
   maxAdults      Int
-  maxChildren    Int      @default(0)
+  maxChildren    Int       @default(0)
   bedConfig      String?
   sizeSqm        Int?
-  isActive       Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  hotel          Hotel    @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  hotel          Hotel     @relation(fields: [hotelId], references: [id], onDelete: Restrict)
   rooms          Room[]
   bookings       Booking[]
 
@@ -207,7 +262,7 @@ model Room {
   hotel      Hotel      @relation(fields: [hotelId], references: [id], onDelete: Restrict)
 
   // The room type must belong to the same hotel as the room.
-  roomType   RoomType   @relation(fields: [roomTypeId, hotelId], references: [id, hotelId], onDelete: Restrict)
+  roomType RoomType @relation(fields: [roomTypeId, hotelId], references: [id, hotelId], onDelete: Restrict)
 
   @@unique([hotelId, roomNumber])
   @@index([hotelId, roomTypeId])
@@ -217,40 +272,63 @@ model Room {
 // ---------- Customer Bookings ----------
 
 model Booking {
-  id                 String        @id @default(uuid()) @db.Uuid
-  bookingReference   String        @unique
-  userId             String        @db.Uuid
-  hotelId            String        @db.Uuid
-  roomTypeId         String        @db.Uuid
+  id               String @id @default(uuid()) @db.Uuid
+  bookingReference String @unique
+  userId           String @db.Uuid
+  hotelId          String @db.Uuid
+  roomTypeId       String @db.Uuid
 
-  checkInDate        DateTime      @db.Date
-  checkOutDate       DateTime      @db.Date
+  checkInDate  DateTime @db.Date
+  checkOutDate DateTime @db.Date
 
-  numberOfRooms      Int           @default(1)
-  adultCount         Int
-  childCount         Int           @default(0)
+  numberOfRooms Int @default(1)
+  adultCount    Int
+  childCount    Int @default(0)
 
   // Price snapshot in santim, captured when the booking is created.
-  nightlyRateMinor   Int
-  totalAmountMinor   Int
-  currency           String        @default("ETB") @db.VarChar(3)
+  nightlyRateMinor Int
+  totalAmountMinor Int
+  currency         String @default("ETB") @db.VarChar(3)
 
   status             BookingStatus @default(PENDING)
   specialRequests    String?
   cancellationReason String?
 
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  user               User          @relation(fields: [userId], references: [id], onDelete: Restrict)
-  hotel              Hotel         @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Restrict)
 
   // Ensures the selected room type belongs to the selected hotel.
-  roomType           RoomType      @relation(fields: [roomTypeId, hotelId], references: [id, hotelId], onDelete: Restrict)
+  roomType RoomType @relation(fields: [roomTypeId, hotelId], references: [id, hotelId], onDelete: Restrict)
+  payments Payment[]
 
   @@index([userId, createdAt])
   @@index([hotelId, checkInDate, checkOutDate])
   @@index([hotelId, status])
   @@index([roomTypeId, checkInDate, checkOutDate])
   @@map("bookings")
+}
+
+// ---------- Customer Payments ----------
+
+model Payment {
+  id               String        @id @default(uuid()) @db.Uuid
+  paymentReference String        @unique
+  bookingId        String        @db.Uuid
+  method           PaymentMethod
+  status           PaymentStatus @default(PENDING)
+  amountMinor      Int
+  currency         String        @db.VarChar(3)
+  instructions     String?
+  paidAt           DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId, createdAt])
+  @@index([status, createdAt])
+  @@map("payments")
 }
