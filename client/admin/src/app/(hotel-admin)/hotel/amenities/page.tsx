@@ -983,14 +983,7 @@ export default function AmenitiesPage() {
                 </div>
 
                 <div className="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end">
-                  <button
-                    type="button"
-                    onClick={closeModal}
-                    disabled={saving}
-                    className={`${buttonClass} border border-gray-200 bg-white text-gray-700 hover:bg-gray-50`}
-                  >
-                    Cancel
-                  </button>
+                  
 
                   <button
                     type="submit"
