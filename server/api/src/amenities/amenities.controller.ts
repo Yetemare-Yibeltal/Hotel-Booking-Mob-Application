@@ -1,4 +1,3 @@
-
 import {
   Body,
   Controller,
@@ -10,14 +9,10 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { AuthUser } from '../auth/interfaces/auth-user.interface';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from '../auth/current-user.decorator';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { AuthUser } from '../auth/auth.types';
 import { CreateHotelAmenityDto } from './dto/create-hotel-amenity.dto';
 import { UpdateHotelAmenityDto } from './dto/update-hotel-amenity.dto';
 import { AmenitiesService } from './amenities.service';
@@ -33,10 +28,7 @@ export class AmenitiesController {
   @ApiOperation({
     summary: 'List active amenities and their hotel assignments',
   })
-  findAll(
-    @CurrentUser() user: AuthUser,
-    @Param('hotelId', ParseUUIDPipe) hotelId: string,
-  ) {
+  findAll(@CurrentUser() user: AuthUser, @Param('hotelId', ParseUUIDPipe) hotelId: string) {
     return this.amenitiesService.findAllForHotel(user.id, hotelId);
   }
 
@@ -49,11 +41,7 @@ export class AmenitiesController {
     @Param('hotelId', ParseUUIDPipe) hotelId: string,
     @Param('amenityId', ParseUUIDPipe) amenityId: string,
   ) {
-    return this.amenitiesService.findOneForHotel(
-      user.id,
-      hotelId,
-      amenityId,
-    );
+    return this.amenitiesService.findOneForHotel(user.id, hotelId, amenityId);
   }
 
   @Post()
@@ -65,11 +53,7 @@ export class AmenitiesController {
     @Param('hotelId', ParseUUIDPipe) hotelId: string,
     @Body() input: CreateHotelAmenityDto,
   ) {
-    return this.amenitiesService.createForHotel(
-      user.id,
-      hotelId,
-      input,
-    );
+    return this.amenitiesService.createForHotel(user.id, hotelId, input);
   }
 
   @Patch(':amenityId')
@@ -82,12 +66,7 @@ export class AmenitiesController {
     @Param('amenityId', ParseUUIDPipe) amenityId: string,
     @Body() input: UpdateHotelAmenityDto,
   ) {
-    return this.amenitiesService.updateForHotel(
-      user.id,
-      hotelId,
-      amenityId,
-      input,
-    );
+    return this.amenitiesService.updateForHotel(user.id, hotelId, amenityId, input);
   }
 
   @Delete(':amenityId')
@@ -99,10 +78,6 @@ export class AmenitiesController {
     @Param('hotelId', ParseUUIDPipe) hotelId: string,
     @Param('amenityId', ParseUUIDPipe) amenityId: string,
   ) {
-    return this.amenitiesService.removeFromHotel(
-      user.id,
-      hotelId,
-      amenityId,
-    );
+    return this.amenitiesService.removeFromHotel(user.id, hotelId, amenityId);
   }
 }

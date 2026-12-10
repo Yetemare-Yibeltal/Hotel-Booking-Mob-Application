@@ -15,6 +15,7 @@
     "tsx": "^4.23.15"
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3"
   }
 }
