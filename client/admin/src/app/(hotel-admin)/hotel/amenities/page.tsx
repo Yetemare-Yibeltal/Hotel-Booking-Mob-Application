@@ -992,7 +992,23 @@ export default function AmenitiesPage() {
                     Cancel
                   </button>
 
-                
+                  <button
+                    type="submit"
+                    disabled={saving || (!editingAmenity && !form.amenityId)}
+                    className={`${buttonClass} bg-blue-600 text-white hover:bg-blue-700`}
+                  >
+                    {saving ? (
+                      <>
+                        <Loader2 size={16} className="animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Check size={16} />
+                        {editingAmenity ? 'Save Changes' : 'Add Amenity'}
+                      </>
+                    )}
+                  </button>
                 </div>
               </form>
             </div>
