@@ -979,6 +979,7 @@ export default function AmenitiesPage() {
                     className={inputClass}
                   />
 
+                  <p className="mt-1 text-right text-xs text-gray-400">{form.notes.length}/1000</p>
                 </div>
 
                 <div className="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end">
