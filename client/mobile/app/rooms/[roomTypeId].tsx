@@ -1,0 +1,378 @@
+import { useCallback, useEffect, useMemo } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRoomAvailability } from '../../src/features/rooms/rooms.hooks';
+
+function getParam(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
+}
+
+function formatPrice(amountMinor: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat('en', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 2,
+    }).format(amountMinor / 100);
+  } catch {
+    return `${(amountMinor / 100).toFixed(2)} ${currency}`;
+  }
+}
+
+export default function RoomSelectionScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams();
+
+  const roomTypeId = getParam(params.roomTypeId);
+  const hotelSlug = getParam(params.hotelSlug);
+  const checkInDate = getParam(params.checkInDate);
+  const checkOutDate = getParam(params.checkOutDate);
+  const adultCount = getParam(params.adultCount);
+  const childCount = getParam(params.childCount);
+  const numberOfRooms = getParam(params.numberOfRooms);
+
+  const { selectedRoom, loading, error, selectRoom } = useRoomAvailability(hotelSlug);
+
+  const criteria = useMemo(
+    () => ({
+      checkInDate,
+      checkOutDate,
+      adultCount: Number(adultCount),
+      childCount: Number(childCount),
+      numberOfRooms: Number(numberOfRooms),
+    }),
+    [checkInDate, checkOutDate, adultCount, childCount, numberOfRooms],
+  );
+
+  const validParams =
+    Boolean(roomTypeId) &&
+    Boolean(hotelSlug) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(checkInDate) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(checkOutDate) &&
+    checkOutDate > checkInDate &&
+    Number.isInteger(criteria.adultCount) &&
+    criteria.adultCount >= 1 &&
+    criteria.adultCount <= 50 &&
+    Number.isInteger(criteria.childCount) &&
+    criteria.childCount >= 0 &&
+    criteria.childCount <= 50 &&
+    Number.isInteger(criteria.numberOfRooms) &&
+    criteria.numberOfRooms >= 1 &&
+    criteria.numberOfRooms <= 20;
+
+  const loadRoom = useCallback(() => {
+    if (validParams) {
+      void selectRoom(roomTypeId, criteria);
+    }
+  }, [validParams, selectRoom, roomTypeId, criteria]);
+
+  useEffect(() => {
+    loadRoom();
+  }, [loadRoom]);
+
+  function continueToCheckout() {
+    if (!selectedRoom) {
+      return;
+    }
+
+    router.push({
+      pathname: '/booking/checkout',
+      params: {
+        hotelSlug,
+        roomTypeId,
+        checkInDate,
+        checkOutDate,
+        adultCount,
+        childCount: String(criteria.childCount),
+        numberOfRooms,
+      },
+    });
+  }
+
+  if (!validParams) {
+    return (
+      <View style={styles.centered}>
+        <Text style={styles.errorTitle}>Invalid room selection</Text>
+        <Text style={styles.message}>
+          The room information or search details are missing. Return to the hotel page and search
+          for available rooms again.
+        </Text>
+        <Pressable style={styles.primaryButton} onPress={() => router.back()}>
+          <Text style={styles.primaryButtonText}>Back to hotel</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (loading && !selectedRoom) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color="#0F766E" />
+        <Text style={styles.message}>Checking room availability...</Text>
+      </View>
+    );
+  }
+
+  if (error || !selectedRoom) {
+    return (
+      <View style={styles.centered}>
+        <Text style={styles.errorTitle}>Unable to load this room</Text>
+        <Text style={styles.message}>{error ?? 'Room information could not be retrieved.'}</Text>
+
+        <Pressable style={styles.primaryButton} onPress={loadRoom} disabled={loading}>
+          <Text style={styles.primaryButtonText}>{loading ? 'Checking...' : 'Try again'}</Text>
+        </Pressable>
+
+        <Pressable style={styles.secondaryButton} onPress={() => router.back()}>
+          <Text style={styles.secondaryButtonText}>Go back</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  const room = selectedRoom.roomType;
+  const search = selectedRoom.search;
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Text style={styles.eyebrow}>ROOM SELECTION</Text>
+      <Text style={styles.title}>{room.name}</Text>
+
+      {room.description ? <Text style={styles.description}>{room.description}</Text> : null}
+
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Room information</Text>
+
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Maximum adults</Text>
+          <Text style={styles.detailValue}>{room.maxAdults}</Text>
+        </View>
+
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Maximum children</Text>
+          <Text style={styles.detailValue}>{room.maxChildren}</Text>
+        </View>
+
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Room size</Text>
+          <Text style={styles.detailValue}>
+            {room.sizeSqm !== null ? `${room.sizeSqm} m²` : 'Not specified'}
+          </Text>
+        </View>
+
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Available rooms</Text>
+          <Text style={styles.detailValue}>{room.availableRooms}</Text>
+        </View>
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Your stay</Text>
+
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Check-in</Text>
+          <Text style={styles.detailValue}>{search.checkInDate}</Text>
+        </View>
+
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Check-out</Text>
+          <Text style={styles.detailValue}>{search.checkOutDate}</Text>
+        </View>
+
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Duration</Text>
+          <Text style={styles.detailValue}>{search.numberOfNights} nights</Text>
+        </View>
+
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Adults</Text>
+          <Text style={styles.detailValue}>{search.adultCount}</Text>
+        </View>
+
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Children</Text>
+          <Text style={styles.detailValue}>{search.childCount}</Text>
+        </View>
+
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Rooms requested</Text>
+          <Text style={styles.detailValue}>{search.numberOfRooms}</Text>
+        </View>
+      </View>
+
+      <View style={styles.priceCard}>
+        <Text style={styles.sectionTitle}>Price summary</Text>
+
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Base price per night</Text>
+          <Text style={styles.detailValue}>{formatPrice(room.basePriceMinor, room.currency)}</Text>
+        </View>
+
+        <Text style={styles.totalLabel}>Estimated stay total</Text>
+        <Text style={styles.totalPrice}>
+          {room.totalPriceMinor !== null
+            ? formatPrice(room.totalPriceMinor, room.currency)
+            : 'Price unavailable'}
+        </Text>
+
+        <Text style={styles.priceNote}>
+          Final pricing and availability are confirmed by the booking server.
+        </Text>
+      </View>
+
+      <Pressable
+        accessibilityRole="button"
+        disabled={!room.isAvailable || room.totalPriceMinor === null}
+        onPress={continueToCheckout}
+        style={({ pressed }) => [
+          styles.primaryButton,
+          pressed && styles.pressed,
+          (!room.isAvailable || room.totalPriceMinor === null) && styles.disabledButton,
+        ]}
+      >
+        <Text style={styles.primaryButtonText}>Continue to checkout</Text>
+      </Pressable>
+
+      <Pressable style={styles.secondaryButton} onPress={() => router.back()}>
+        <Text style={styles.secondaryButtonText}>Back to hotel</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  content: {
+    padding: 20,
+    paddingBottom: 40,
+  },
+  centered: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 25,
+  },
+  eyebrow: {
+    color: '#0F766E',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+  },
+  title: {
+    color: '#0F172A',
+    fontSize: 26,
+    fontWeight: '800',
+    marginTop: 8,
+  },
+  description: {
+    color: '#64748B',
+    fontSize: 14,
+    lineHeight: 22,
+    marginTop: 10,
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 15,
+    padding: 17,
+    marginTop: 18,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  sectionTitle: {
+    color: '#0F172A',
+    fontSize: 16,
+    fontWeight: '800',
+    marginBottom: 14,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 9,
+    gap: 12,
+  },
+  detailLabel: {
+    color: '#64748B',
+    fontSize: 13,
+    flex: 1,
+  },
+  detailValue: {
+    color: '#0F172A',
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'right',
+  },
+  priceCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 15,
+    padding: 18,
+    marginTop: 18,
+    borderWidth: 1,
+    borderColor: '#99F6E4',
+  },
+  totalLabel: {
+    color: '#64748B',
+    fontSize: 13,
+    marginTop: 12,
+  },
+  totalPrice: {
+    color: '#0F766E',
+    fontSize: 27,
+    fontWeight: '900',
+    marginTop: 5,
+  },
+  priceNote: {
+    color: '#64748B',
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: 9,
+  },
+  primaryButton: {
+    backgroundColor: '#0F766E',
+    minHeight: 51,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    marginTop: 22,
+  },
+  primaryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  secondaryButton: {
+    minHeight: 45,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  secondaryButtonText: {
+    color: '#0F766E',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  errorTitle: {
+    color: '#991B1B',
+    fontSize: 20,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  message: {
+    color: '#64748B',
+    fontSize: 13,
+    lineHeight: 21,
+    textAlign: 'center',
+    marginTop: 12,
+  },
+  disabledButton: {
+    opacity: 0.5,
+  },
+  pressed: {
+    opacity: 0.75,
+  },
+});
