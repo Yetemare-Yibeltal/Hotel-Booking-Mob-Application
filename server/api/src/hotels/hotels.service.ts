@@ -1,8 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma';
 import { AppLanguage, localized } from '../common/utils/language.util';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ListHotelsQueryDto } from './dto/list-hotels.query.dto';
+import { HotelRole } from '../generated/prisma';
+import type { UpdateHotelProfileDto } from './dto/update-hotel-profile.dto';
 
 const DEFAULT_LIMIT = 10;
 
@@ -160,4 +162,91 @@ export class HotelsService {
       })),
     };
   }
+
+  async updateProfile(userId: string, hotelId: string, input: UpdateHotelProfileDto) {
+    const membership = await this.prisma.hotelMembership.findFirst({
+      where: {
+        userId,
+        hotelId,
+        isActive: true,
+      },
+      select: {
+        role: true,
+      },
+    });
+
+    if (!membership) {
+      throw new ForbiddenException('You do not have access to this hotel.');
+    }
+
+    if (
+      membership.role !== HotelRole.HOTEL_OWNER &&
+      membership.role !== HotelRole.HOTEL_MANAGER
+    ) {
+      throw new ForbiddenException('Only hotel owners and managers can update the hotel profile.');
+    }
+
+    const hotel = await this.prisma.hotel.findFirst({
+      where: {
+        id: hotelId,
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!hotel) {
+      throw new NotFoundException('Hotel not found.');
+    }
+
+    const data: Prisma.HotelUpdateInput = {};
+
+    if (input.name !== undefined) data.name = input.name.trim();
+    if (input.nameAm !== undefined) data.nameAm = input.nameAm?.trim() || null;
+    if (input.description !== undefined) data.description = input.description?.trim() || null;
+    if (input.descriptionAm !== undefined) data.descriptionAm = input.descriptionAm?.trim() || null;
+    if (input.address !== undefined) data.address = input.address?.trim() || null;
+    if (input.city !== undefined) data.city = input.city?.trim() || null;
+    if (input.region !== undefined) data.region = input.region?.trim() || null;
+    if (input.country !== undefined) data.country = input.country.toUpperCase();
+    if (input.latitude !== undefined) data.latitude = input.latitude;
+    if (input.longitude !== undefined) data.longitude = input.longitude;
+    if (input.phone !== undefined) data.phone = input.phone?.trim() || null;
+    if (input.email !== undefined) data.email = input.email?.trim().toLowerCase() || null;
+    if (input.checkInTime !== undefined) data.checkInTime = input.checkInTime;
+    if (input.checkOutTime !== undefined) data.checkOutTime = input.checkOutTime;
+    if (input.currency !== undefined) data.currency = input.currency.toUpperCase();
+
+    if (Object.keys(data).length === 0) {
+      throw new NotFoundException('No hotel profile fields were provided to update.');
+    }
+
+    return this.prisma.hotel.update({
+      where: { id: hotelId },
+      data,
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        nameAm: true,
+        description: true,
+        descriptionAm: true,
+        status: true,
+        address: true,
+        city: true,
+        region: true,
+        country: true,
+        latitude: true,
+        longitude: true,
+        phone: true,
+        email: true,
+        checkInTime: true,
+        checkOutTime: true,
+        currency: true,
+        updatedAt: true,
+      },
+    });
+  }
+
 }
