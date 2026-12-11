@@ -171,10 +171,13 @@ export class AuthService {
     });
 
     const appUrl = this.config.get('APP_PUBLIC_URL', { infer: true });
-    const resetUrl = `${appUrl.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(rawToken)}`;
+    const encodedToken = encodeURIComponent(rawToken);
+
+    const webResetUrl = `${appUrl.replace(/\/$/, '')}/reset-password?token=${encodedToken}`;
+    const mobileResetUrl = `gracehotel://reset-password?token=${encodedToken}`;
 
     try {
-      await this.emailService.sendPasswordResetEmail(user.email, resetUrl);
+      await this.emailService.sendPasswordResetEmail(user.email, webResetUrl, mobileResetUrl);
     } catch (error) {
       // Do not leave a usable reset link when email delivery fails.
       await this.prisma.passwordResetToken.updateMany({
