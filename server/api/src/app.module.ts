@@ -12,6 +12,7 @@ import { PaymentsModule } from './payments/payments.module';
 import { RoomTypesModule } from './room-types/room-types.module';
 import { RoomsModule } from './rooms/rooms.module';
 import { AmenitiesModule } from './amenities/amenities.module';
+import { AvailabilityModule } from './availability/availability.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { AmenitiesModule } from './amenities/amenities.module';
     RoomTypesModule,
     RoomsModule,
     AmenitiesModule,
+    AvailabilityModule,
     HealthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
