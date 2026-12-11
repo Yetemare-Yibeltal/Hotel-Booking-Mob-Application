@@ -12,7 +12,7 @@ import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger'
 import { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { AssignRoomsDto } from './dto';
+import { AssignRoomsDto, ReleaseRoomsDto } from './dto';
 import { RoomAssignmentsService } from './room-assignments.service';
 
 @ApiTags('Hotel Room Assignments')
@@ -26,20 +26,18 @@ export class RoomAssignmentsController {
   @ApiOperation({
     summary: 'View physical room assignments for a hotel booking',
   })
-  @ApiParam({
-    name: 'hotelId',
-    description: 'Hotel UUID',
-  })
-  @ApiParam({
-    name: 'bookingId',
-    description: 'Booking UUID',
-  })
+  @ApiParam({ name: 'hotelId', description: 'Hotel UUID' })
+  @ApiParam({ name: 'bookingId', description: 'Booking UUID' })
   findAssignments(
     @CurrentUser() user: AuthUser,
     @Param('hotelId', ParseUUIDPipe) hotelId: string,
     @Param('bookingId', ParseUUIDPipe) bookingId: string,
   ) {
-    return this.roomAssignmentsService.findAssignmentsForBooking(user.id, hotelId, bookingId);
+    return this.roomAssignmentsService.findAssignmentsForBooking(
+      user.id,
+      hotelId,
+      bookingId,
+    );
   }
 
   @Post()
@@ -68,13 +66,13 @@ export class RoomAssignmentsController {
     @CurrentUser() user: AuthUser,
     @Param('hotelId', ParseUUIDPipe) hotelId: string,
     @Param('bookingId', ParseUUIDPipe) bookingId: string,
-    @Body('releaseReason') releaseReason?: string,
+    @Body() dto: ReleaseRoomsDto,
   ) {
     return this.roomAssignmentsService.releaseRoomsForBooking(
       user.id,
       hotelId,
       bookingId,
-      releaseReason,
+      dto?.releaseReason,
     );
   }
 }
