@@ -11,6 +11,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useHotelDetails } from '../../src/features/hotels/hotels.hooks';
 import type { HotelRoomType } from '../../src/types/hotel.types';
+import AvailabilitySearch from '../../src/features/availability/AvailabilitySearch';
 
 function formatPrice(amountMinor: number, currency: string): string {
   try {
@@ -154,6 +155,8 @@ export default function HotelDetailsScreen() {
               <Text style={styles.infoValue}>{hotel.checkOutTime}</Text>
             </View>
           </View>
+
+          <AvailabilitySearch hotelSlug={hotel.slug} onSelectRoom={(roomTypeId) => router.push({ pathname: '/rooms/[roomTypeId]' as never, params: { roomTypeId } })} />
 
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Available room types</Text>
