@@ -249,4 +249,59 @@ export class HotelsService {
     });
   }
 
+
+  async getStaffProfile(userId: string, hotelId: string) {
+    const membership = await this.prisma.hotelMembership.findFirst({
+      where: { userId, hotelId, isActive: true },
+      select: { role: true },
+    });
+
+    if (!membership) {
+      throw new ForbiddenException('You do not have access to this hotel.');
+    }
+
+    if (
+      membership.role !== HotelRole.HOTEL_OWNER &&
+      membership.role !== HotelRole.HOTEL_MANAGER
+    ) {
+      throw new ForbiddenException('Only hotel owners and managers can view hotel profile settings.');
+    }
+
+    const hotel = await this.prisma.hotel.findFirst({
+      where: { id: hotelId, deletedAt: null },
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        nameAm: true,
+        description: true,
+        descriptionAm: true,
+        status: true,
+        address: true,
+        city: true,
+        region: true,
+        country: true,
+        latitude: true,
+        longitude: true,
+        phone: true,
+        email: true,
+        checkInTime: true,
+        checkOutTime: true,
+        currency: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (!hotel) {
+      throw new NotFoundException('Hotel not found.');
+    }
+
+    return {
+      ...hotel,
+      latitude: hotel.latitude === null ? null : Number(hotel.latitude),
+      longitude: hotel.longitude === null ? null : Number(hotel.longitude),
+    };
+  }
+
 }
