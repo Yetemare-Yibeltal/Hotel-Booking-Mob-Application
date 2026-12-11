@@ -52,8 +52,8 @@ export default function HomeScreen() {
 
   const openHotel = (hotel: HotelSummary) => {
     router.push({
-      pathname: '/hotels/[hotelId]',
-      params: { hotelId: hotel.slug },
+      pathname: '/hotels/[slug]',
+      params: { slug: hotel.slug },
     });
   };
 
