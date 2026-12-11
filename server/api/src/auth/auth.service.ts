@@ -12,11 +12,14 @@ import { createHash, randomBytes } from 'crypto';
 import type { Env } from '../config/env.validation';
 import { normalizeEthiopianPhone } from '../common/utils/phone.util';
 import { PrismaService } from '../prisma/prisma.service';
+import { EmailService } from '../integrations/email/email.service';
+import type { ForgotPasswordDto } from './dto/forgot-password.dto';
+import type { ResetPasswordDto } from './dto/reset-password.dto';
 import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
 
 const BCRYPT_COST = 12;
-// Compared against when the account does not exist, so response time does not reveal it.
+const RESET_TOKEN_MINUTES = 30;
 const DUMMY_HASH = hashSync('not-a-real-password', BCRYPT_COST);
 const INVALID_LOGIN = 'Invalid email, phone or password';
 
@@ -39,11 +42,13 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService<Env, true>,
+    private readonly emailService: EmailService,
   ) {}
 
   async register(dto: RegisterDto, deviceName?: string) {
     const email = dto.email ? dto.email.trim().toLowerCase() : null;
     const phone = dto.phone ? normalizeEthiopianPhone(dto.phone) : null;
+
     if (!email && !phone) {
       throw new BadRequestException('Provide an email address or a phone number');
     }
@@ -51,12 +56,19 @@ export class AuthService {
     const conditions: Array<{ email: string } | { phone: string }> = [];
     if (email) conditions.push({ email });
     if (phone) conditions.push({ phone });
-    const existing = await this.prisma.user.findFirst({ where: { OR: conditions } });
+
+    const existing = await this.prisma.user.findFirst({
+      where: { OR: conditions },
+    });
+
     if (existing) {
       throw new ConflictException('An account with this email or phone already exists');
     }
 
-    const role = await this.prisma.role.findUnique({ where: { code: 'CUSTOMER' } });
+    const role = await this.prisma.role.findUnique({
+      where: { code: 'CUSTOMER' },
+    });
+
     if (!role) {
       throw new InternalServerErrorException(
         'Platform roles are not set up. Run the database seed.',
@@ -64,6 +76,7 @@ export class AuthService {
     }
 
     const passwordHash = await hash(dto.password, BCRYPT_COST);
+
     try {
       const user = await this.prisma.user.create({
         data: {
@@ -76,9 +89,9 @@ export class AuthService {
         },
         include: { roles: { include: { role: true } } },
       });
+
       return this.issueTokens(user, deviceName);
     } catch (error) {
-      // Two people registering the same email at the same moment.
       if ((error as { code?: string }).code === 'P2002') {
         throw new ConflictException('An account with this email or phone already exists');
       }
@@ -88,6 +101,7 @@ export class AuthService {
 
   async login(dto: LoginDto, deviceName?: string) {
     const identifier = dto.identifier.trim();
+
     const where = identifier.includes('@')
       ? { email: identifier.toLowerCase() }
       : { phone: normalizeEthiopianPhone(identifier) ?? '__invalid__' };
@@ -98,49 +112,219 @@ export class AuthService {
     });
 
     const passwordOk = await compare(dto.password, user?.passwordHash ?? DUMMY_HASH);
+
     if (!user || !passwordOk || !user.isActive) {
       throw new UnauthorizedException(INVALID_LOGIN);
     }
+
     return this.issueTokens(user, deviceName);
+  }
+
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const email = dto.email.trim().toLowerCase();
+
+    const genericResponse = {
+      message:
+        'If an account exists with that email address, password reset instructions will be sent.',
+    };
+
+    const user = await this.prisma.user.findFirst({
+      where: {
+        email,
+        deletedAt: null,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        email: true,
+      },
+    });
+
+    if (!user?.email) {
+      return genericResponse;
+    }
+
+    const rawToken = randomBytes(32).toString('base64url');
+    const tokenHash = sha256(rawToken);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + RESET_TOKEN_MINUTES * 60 * 1000);
+
+    await this.prisma.$transaction(async (tx) => {
+      // Invalidate older outstanding reset links for this account.
+      await tx.passwordResetToken.updateMany({
+        where: {
+          userId: user.id,
+          usedAt: null,
+        },
+        data: {
+          usedAt: now,
+        },
+      });
+
+      await tx.passwordResetToken.create({
+        data: {
+          userId: user.id,
+          tokenHash,
+          expiresAt,
+        },
+      });
+    });
+
+    const appUrl = this.config.get('APP_PUBLIC_URL', { infer: true });
+    const resetUrl = `${appUrl.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(rawToken)}`;
+
+    try {
+      await this.emailService.sendPasswordResetEmail(user.email, resetUrl);
+    } catch (error) {
+      // Do not leave a usable reset link when email delivery fails.
+      await this.prisma.passwordResetToken.updateMany({
+        where: {
+          userId: user.id,
+          tokenHash,
+          usedAt: null,
+        },
+        data: {
+          usedAt: new Date(),
+        },
+      });
+
+      throw error;
+    }
+
+    return genericResponse;
+  }
+
+  async resetPassword(dto: ResetPasswordDto) {
+    const now = new Date();
+    const tokenHash = sha256(dto.token);
+
+    const resetRecord = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      select: {
+        id: true,
+        userId: true,
+        expiresAt: true,
+        usedAt: true,
+        user: {
+          select: {
+            id: true,
+            isActive: true,
+            deletedAt: true,
+          },
+        },
+      },
+    });
+
+    if (
+      !resetRecord ||
+      resetRecord.usedAt ||
+      resetRecord.expiresAt <= now ||
+      !resetRecord.user.isActive ||
+      resetRecord.user.deletedAt
+    ) {
+      throw new BadRequestException('This password reset link is invalid or has expired.');
+    }
+
+    const passwordHash = await hash(dto.password, BCRYPT_COST);
+
+    await this.prisma.$transaction(async (tx) => {
+      // Atomic claim prevents two simultaneous requests using one token.
+      const claimed = await tx.passwordResetToken.updateMany({
+        where: {
+          id: resetRecord.id,
+          userId: resetRecord.userId,
+          usedAt: null,
+          expiresAt: { gt: now },
+        },
+        data: {
+          usedAt: now,
+        },
+      });
+
+      if (claimed.count !== 1) {
+        throw new BadRequestException('This password reset link is invalid or has expired.');
+      }
+
+      await tx.user.update({
+        where: { id: resetRecord.userId },
+        data: { passwordHash },
+      });
+
+      // Invalidate all other outstanding reset links.
+      await tx.passwordResetToken.updateMany({
+        where: {
+          userId: resetRecord.userId,
+          usedAt: null,
+        },
+        data: {
+          usedAt: now,
+        },
+      });
+
+      // Force every existing device to authenticate again.
+      await tx.refreshToken.updateMany({
+        where: {
+          userId: resetRecord.userId,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: now,
+        },
+      });
+    });
+
+    return {
+      success: true,
+      message: 'Your password has been reset. Please log in again.',
+    };
   }
 
   async refresh(refreshToken: string) {
     const record = await this.prisma.refreshToken.findUnique({
       where: { tokenHash: sha256(refreshToken) },
-      include: { user: { include: { roles: { include: { role: true } } } } },
+      include: {
+        user: { include: { roles: { include: { role: true } } } },
+      },
     });
+
     if (!record) {
       throw new UnauthorizedException('Invalid session');
     }
 
-    // A used token being presented again means it may have been stolen: end all sessions.
     if (record.revokedAt) {
       await this.prisma.refreshToken.updateMany({
         where: { userId: record.userId, revokedAt: null },
         data: { revokedAt: new Date() },
       });
+
       throw new UnauthorizedException('Session expired, please log in again');
     }
+
     if (record.expiresAt < new Date() || !record.user.isActive || record.user.deletedAt) {
       throw new UnauthorizedException('Session expired, please log in again');
     }
 
-    // Rotation: the old token can be used only once.
     const rotated = await this.prisma.refreshToken.updateMany({
       where: { id: record.id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+
     if (rotated.count === 0) {
       throw new UnauthorizedException('Session expired, please log in again');
     }
+
     return this.issueTokens(record.user, record.deviceName ?? undefined);
   }
 
   async logout(refreshToken: string) {
     await this.prisma.refreshToken.updateMany({
-      where: { tokenHash: sha256(refreshToken), revokedAt: null },
+      where: {
+        tokenHash: sha256(refreshToken),
+        revokedAt: null,
+      },
       data: { revokedAt: new Date() },
     });
+
     return { success: true };
   }
 
@@ -151,18 +335,32 @@ export class AuthService {
         roles: { include: { role: true } },
         hotelMemberships: {
           where: { isActive: true },
-          include: { hotel: { select: { id: true, slug: true, name: true, nameAm: true } } },
+          include: {
+            hotel: {
+              select: {
+                id: true,
+                slug: true,
+                name: true,
+                nameAm: true,
+              },
+            },
+          },
         },
       },
     });
+
     if (!user || user.deletedAt || !user.isActive) {
       throw new UnauthorizedException('Account not available');
     }
+
     return {
       ...this.publicUser(user),
       emailVerified: user.emailVerifiedAt !== null,
       phoneVerified: user.phoneVerifiedAt !== null,
-      hotels: user.hotelMemberships.map((m) => ({ role: m.role, hotel: m.hotel })),
+      hotels: user.hotelMemberships.map((m) => ({
+        role: m.role,
+        hotel: m.hotel,
+      })),
     };
   }
 
@@ -180,6 +378,7 @@ export class AuthService {
   private async issueTokens(user: UserWithRoles, deviceName?: string) {
     const accessMinutes = this.config.get('ACCESS_TOKEN_MINUTES', { infer: true });
     const refreshDays = this.config.get('REFRESH_TOKEN_DAYS', { infer: true });
+
     const roles = user.roles.map((r) => r.role.code);
 
     const accessToken = await this.jwt.signAsync(
@@ -187,8 +386,8 @@ export class AuthService {
       { expiresIn: accessMinutes * 60 },
     );
 
-    // The refresh token is random; only its hash is stored in the database.
     const refreshToken = randomBytes(48).toString('base64url');
+
     await this.prisma.refreshToken.create({
       data: {
         userId: user.id,
