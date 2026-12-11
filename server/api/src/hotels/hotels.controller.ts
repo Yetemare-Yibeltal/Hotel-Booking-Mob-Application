@@ -1,8 +1,9 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 
 import { AuthUser } from '../auth/auth.types';
+import { UpdateHotelProfileDto } from './dto/update-hotel-profile.dto';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { resolveLanguage } from '../common/utils/language.util';
@@ -42,6 +43,21 @@ export class HotelsController {
     const language = resolveLanguage(query.lang, request.headers['accept-language']);
 
     return this.hotels.findBySlug(slug, language);
+  }
+
+
+  @Patch(':hotelId/staff/profile')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Update hotel profile (hotel owners and managers only)',
+  })
+  updateProfile(
+    @CurrentUser() user: AuthUser,
+    @Param('hotelId', ParseUUIDPipe) hotelId: string,
+    @Body() input: UpdateHotelProfileDto,
+  ) {
+    return this.hotels.updateProfile(user.id, hotelId, input);
   }
 
   @Get(':hotelId/staff/dashboard-summary')
