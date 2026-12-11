@@ -46,6 +46,19 @@ export class HotelsController {
   }
 
 
+  @Get(':hotelId/staff/profile')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Get hotel profile for authorized hotel owners and managers',
+  })
+  getStaffProfile(
+    @CurrentUser() user: AuthUser,
+    @Param('hotelId', ParseUUIDPipe) hotelId: string,
+  ) {
+    return this.hotels.getStaffProfile(user.id, hotelId);
+  }
+
   @Patch(':hotelId/staff/profile')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
