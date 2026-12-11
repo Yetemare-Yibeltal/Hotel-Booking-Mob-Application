@@ -1,0 +1,587 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+
+import { usePayments } from '../../src/features/payments/payments.hooks';
+import type { Payment, PaymentMethod } from '../../src/features/payments/payments.types';
+
+function getParam(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
+}
+
+function formatPrice(amountMinor: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat('en', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 2,
+    }).format(amountMinor / 100);
+  } catch {
+    return `${(amountMinor / 100).toFixed(2)} ${currency}`;
+  }
+}
+
+function getStatusColor(status: string): string {
+  switch (status) {
+    case 'PAID':
+      return '#047857';
+    case 'FAILED':
+      return '#B91C1C';
+    case 'CANCELLED':
+      return '#64748B';
+    default:
+      return '#B45309';
+  }
+}
+
+function getMethodLabel(method: PaymentMethod): string {
+  return method === 'PAY_AT_HOTEL' ? 'Pay at Hotel' : 'Bank Transfer';
+}
+
+export default function PaymentScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams();
+
+  const bookingReference = getParam(params.bookingReference);
+
+  const { payments, loading, submitting, error, fetchPayments, addPayment, clearError } =
+    usePayments(bookingReference);
+
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('PAY_AT_HOTEL');
+
+  const [activePayment, setActivePayment] = useState<Payment | null>(null);
+
+  const loadPayments = useCallback(() => {
+    if (bookingReference.trim()) {
+      void fetchPayments();
+    }
+  }, [bookingReference, fetchPayments]);
+
+  useEffect(() => {
+    loadPayments();
+  }, [loadPayments]);
+
+  useEffect(() => {
+    if (!activePayment && payments.length > 0) {
+      setActivePayment(payments[0]);
+    }
+  }, [activePayment, payments]);
+
+  const handleInitiatePayment = async () => {
+    clearError();
+
+    try {
+      const payment = await addPayment({
+        method: selectedMethod,
+      });
+
+      setActivePayment(payment);
+
+      Alert.alert(
+        'Payment request created',
+        'Your payment request has been recorded. Its status will remain pending until the hotel verifies and records payment.',
+      );
+    } catch {
+      // The hook exposes the actual API error on the screen.
+    }
+  };
+
+  if (!bookingReference.trim()) {
+    return (
+      <View style={styles.centered}>
+        <Text style={styles.errorTitle}>Booking reference missing</Text>
+        <Text style={styles.description}>
+          We cannot identify the reservation for this payment. Please open your booking details and
+          try again.
+        </Text>
+
+        <Pressable
+          style={styles.primaryButton}
+          onPress={() => router.replace('/(tabs)/bookings' as never)}
+        >
+          <Text style={styles.primaryButtonText}>My bookings</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (loading && payments.length === 0 && !activePayment) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color="#0F766E" />
+        <Text style={styles.description}>Loading payment information...</Text>
+      </View>
+    );
+  }
+
+  const displayedPayment = activePayment ?? payments[0] ?? null;
+
+  const statusColor = displayedPayment ? getStatusColor(displayedPayment.status) : '#B45309';
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <View style={styles.header}>
+        <Text style={styles.eyebrow}>GRACE HOTEL</Text>
+        <Text style={styles.title}>Payment</Text>
+        <Text style={styles.description}>
+          Choose how you would like to pay for your reservation. Your payment will be recorded
+          securely through the hotel booking system.
+        </Text>
+      </View>
+
+      <View style={styles.referenceCard}>
+        <Text style={styles.label}>BOOKING REFERENCE</Text>
+        <Text selectable style={styles.reference}>
+          {bookingReference}
+        </Text>
+      </View>
+
+      {error ? (
+        <View style={styles.errorCard}>
+          <Text style={styles.errorTitle}>Payment information</Text>
+          <Text style={styles.errorText}>{error}</Text>
+
+          <Pressable onPress={loadPayments} disabled={loading}>
+            <Text style={styles.retryText}>{loading ? 'Loading...' : 'Try again'}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      <Text style={styles.sectionTitle}>Choose a payment method</Text>
+
+      <Pressable
+        style={[styles.methodCard, selectedMethod === 'PAY_AT_HOTEL' && styles.methodSelected]}
+        onPress={() => setSelectedMethod('PAY_AT_HOTEL')}
+        disabled={submitting}
+      >
+        <View style={styles.methodHeader}>
+          <View style={styles.radioOuter}>
+            {selectedMethod === 'PAY_AT_HOTEL' ? <View style={styles.radioInner} /> : null}
+          </View>
+
+          <View style={styles.methodContent}>
+            <Text style={styles.methodTitle}>Pay at Hotel</Text>
+            <Text style={styles.methodDescription}>Pay directly at the hotel during check-in.</Text>
+          </View>
+
+          <Text style={styles.methodIcon}>🏨</Text>
+        </View>
+
+        <View style={styles.methodDivider} />
+
+        <Text style={styles.methodNote}>
+          Your payment remains pending until authorized hotel staff verify and record the payment.
+        </Text>
+      </Pressable>
+
+      <Pressable
+        style={[styles.methodCard, selectedMethod === 'BANK_TRANSFER' && styles.methodSelected]}
+        onPress={() => setSelectedMethod('BANK_TRANSFER')}
+        disabled={submitting}
+      >
+        <View style={styles.methodHeader}>
+          <View style={styles.radioOuter}>
+            {selectedMethod === 'BANK_TRANSFER' ? <View style={styles.radioInner} /> : null}
+          </View>
+
+          <View style={styles.methodContent}>
+            <Text style={styles.methodTitle}>Bank Transfer</Text>
+            <Text style={styles.methodDescription}>
+              Request bank transfer instructions from the hotel.
+            </Text>
+          </View>
+
+          <Text style={styles.methodIcon}>🏦</Text>
+        </View>
+
+        <View style={styles.methodDivider} />
+
+        <Text style={styles.methodNote}>
+          Contact the hotel using its published contact details to obtain verified bank account
+          information before transferring money.
+        </Text>
+      </Pressable>
+
+      <Pressable
+        style={[styles.primaryButton, submitting && styles.buttonDisabled]}
+        onPress={handleInitiatePayment}
+        disabled={submitting}
+      >
+        {submitting ? (
+          <ActivityIndicator color="#FFFFFF" />
+        ) : (
+          <Text style={styles.primaryButtonText}>
+            {displayedPayment ? 'Submit another payment request' : 'Continue with selected method'}
+          </Text>
+        )}
+      </Pressable>
+
+      {displayedPayment ? (
+        <View style={styles.paymentCard}>
+          <Text style={styles.sectionTitle}>Payment information</Text>
+
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Payment reference</Text>
+            <Text selectable style={styles.detailValue}>
+              {displayedPayment.paymentReference}
+            </Text>
+          </View>
+
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Payment method</Text>
+            <Text style={styles.detailValue}>{getMethodLabel(displayedPayment.method)}</Text>
+          </View>
+
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Amount</Text>
+            <Text style={styles.detailValue}>
+              {formatPrice(displayedPayment.amountMinor, displayedPayment.currency)}
+            </Text>
+          </View>
+
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Payment status</Text>
+            <Text style={[styles.statusText, { color: statusColor }]}>
+              {displayedPayment.status.replaceAll('_', ' ')}
+            </Text>
+          </View>
+
+          {displayedPayment.instructions ? (
+            <>
+              <View style={styles.methodDivider} />
+              <Text style={styles.instructionsTitle}>Payment instructions</Text>
+              <Text style={styles.instructionsText}>{displayedPayment.instructions}</Text>
+            </>
+          ) : null}
+
+          {displayedPayment.status === 'PENDING' ? (
+            <View style={styles.pendingNotice}>
+              <Text style={styles.pendingTitle}>Awaiting hotel verification</Text>
+              <Text style={styles.pendingText}>
+                Your payment has not yet been confirmed. Contact the hotel if you need assistance.
+              </Text>
+            </View>
+          ) : null}
+
+          {displayedPayment.status === 'PAID' ? (
+            <View style={styles.paidNotice}>
+              <Text style={styles.paidTitle}>Payment recorded</Text>
+              <Text style={styles.paidText}>The hotel has recorded this payment as paid.</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      <Pressable
+        style={styles.secondaryButton}
+        onPress={() => router.replace('/(tabs)/bookings' as never)}
+      >
+        <Text style={styles.secondaryButtonText}>View my bookings</Text>
+      </Pressable>
+
+      <Pressable
+        style={styles.backButton}
+        onPress={() =>
+          router.replace(
+            `/booking/confirmation?bookingReference=${encodeURIComponent(
+              bookingReference,
+            )}` as never,
+          )
+        }
+      >
+        <Text style={styles.backButtonText}>Back to booking confirmation</Text>
+      </Pressable>
+
+      <Text style={styles.footer}>
+        Grace Hotel only displays payment statuses returned by the booking server. Never transfer
+        money to unverified bank accounts.
+      </Text>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  content: {
+    padding: 20,
+    paddingBottom: 45,
+  },
+  centered: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 25,
+  },
+  header: {
+    paddingTop: 12,
+    marginBottom: 22,
+  },
+  eyebrow: {
+    color: '#0F766E',
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 2,
+  },
+  title: {
+    color: '#0F172A',
+    fontSize: 29,
+    fontWeight: '900',
+    marginTop: 8,
+  },
+  description: {
+    color: '#64748B',
+    fontSize: 13,
+    lineHeight: 21,
+    marginTop: 10,
+    textAlign: 'center',
+  },
+  referenceCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 17,
+    borderWidth: 1,
+    borderColor: '#99F6E4',
+    marginBottom: 23,
+  },
+  label: {
+    color: '#64748B',
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1.3,
+  },
+  reference: {
+    color: '#0F172A',
+    fontSize: 17,
+    fontWeight: '900',
+    marginTop: 8,
+  },
+  sectionTitle: {
+    color: '#0F172A',
+    fontSize: 16,
+    fontWeight: '900',
+    marginBottom: 13,
+  },
+  methodCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 15,
+    padding: 17,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    marginBottom: 13,
+  },
+  methodSelected: {
+    borderColor: '#0F766E',
+    backgroundColor: '#F0FDFA',
+  },
+  methodHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  radioOuter: {
+    width: 21,
+    height: 21,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: '#0F766E',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioInner: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    backgroundColor: '#0F766E',
+  },
+  methodContent: {
+    flex: 1,
+  },
+  methodTitle: {
+    color: '#0F172A',
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  methodDescription: {
+    color: '#64748B',
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 4,
+  },
+  methodIcon: {
+    fontSize: 25,
+  },
+  methodDivider: {
+    height: 1,
+    backgroundColor: '#E2E8F0',
+    marginVertical: 13,
+  },
+  methodNote: {
+    color: '#475569',
+    fontSize: 12,
+    lineHeight: 19,
+  },
+  primaryButton: {
+    minHeight: 53,
+    backgroundColor: '#0F766E',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    marginTop: 10,
+  },
+  buttonDisabled: {
+    opacity: 0.65,
+  },
+  primaryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+  paymentCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 15,
+    padding: 18,
+    marginTop: 24,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 12,
+    paddingVertical: 10,
+  },
+  detailLabel: {
+    color: '#64748B',
+    fontSize: 12,
+    flex: 1,
+  },
+  detailValue: {
+    color: '#0F172A',
+    fontSize: 12,
+    fontWeight: '800',
+    flex: 1.5,
+    textAlign: 'right',
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '900',
+    flex: 1.5,
+    textAlign: 'right',
+  },
+  instructionsTitle: {
+    color: '#0F172A',
+    fontSize: 14,
+    fontWeight: '900',
+    marginBottom: 8,
+  },
+  instructionsText: {
+    color: '#475569',
+    fontSize: 13,
+    lineHeight: 21,
+  },
+  pendingNotice: {
+    backgroundColor: '#FFFBEB',
+    borderRadius: 11,
+    padding: 13,
+    marginTop: 16,
+  },
+  pendingTitle: {
+    color: '#92400E',
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  pendingText: {
+    color: '#78350F',
+    fontSize: 12,
+    lineHeight: 19,
+    marginTop: 5,
+  },
+  paidNotice: {
+    backgroundColor: '#ECFDF5',
+    borderRadius: 11,
+    padding: 13,
+    marginTop: 16,
+  },
+  paidTitle: {
+    color: '#047857',
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  paidText: {
+    color: '#065F46',
+    fontSize: 12,
+    lineHeight: 19,
+    marginTop: 5,
+  },
+  errorCard: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 13,
+    padding: 15,
+    marginBottom: 17,
+  },
+  errorTitle: {
+    color: '#991B1B',
+    fontSize: 15,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+  errorText: {
+    color: '#7F1D1D',
+    fontSize: 12,
+    lineHeight: 19,
+    marginTop: 7,
+    textAlign: 'center',
+  },
+  retryText: {
+    color: '#0F766E',
+    fontSize: 13,
+    fontWeight: '900',
+    textAlign: 'center',
+    marginTop: 12,
+  },
+  secondaryButton: {
+    minHeight: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 13,
+  },
+  secondaryButtonText: {
+    color: '#0F766E',
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  backButton: {
+    minHeight: 43,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  backButtonText: {
+    color: '#64748B',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  footer: {
+    color: '#94A3B8',
+    fontSize: 11,
+    lineHeight: 18,
+    textAlign: 'center',
+    marginTop: 15,
+  },
+});
