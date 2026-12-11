@@ -5,15 +5,16 @@ import type { Request } from 'express';
 import { AuthService } from './auth.service';
 import type { AuthUser } from './auth.types';
 import { CurrentUser } from './current-user.decorator';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { RegisterDto } from './dto/register.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
-// At most 10 attempts per minute per IP address on the sensitive routes.
 const STRICT_LIMIT = { default: { limit: 10, ttl: 60_000 } };
+const PASSWORD_RESET_LIMIT = { default: { limit: 5, ttl: 60_000 } };
 
-// The device name shown in the session list is taken from the User-Agent header, if present.
 function deviceOf(request: Request): string | undefined {
   return request.headers['user-agent']?.slice(0, 120);
 }
@@ -38,10 +39,28 @@ export class AuthController {
     return this.auth.login(dto, deviceOf(request));
   }
 
+  @Post('forgot-password')
+  @HttpCode(200)
+  @Throttle(PASSWORD_RESET_LIMIT)
+  @ApiOperation({ summary: 'Request a password reset email' })
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.auth.forgotPassword(dto);
+  }
+
+  @Post('reset-password')
+  @HttpCode(200)
+  @Throttle(PASSWORD_RESET_LIMIT)
+  @ApiOperation({ summary: 'Reset password using a one-time email token' })
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.auth.resetPassword(dto);
+  }
+
   @Post('refresh')
   @HttpCode(200)
   @Throttle(STRICT_LIMIT)
-  @ApiOperation({ summary: 'Exchange a refresh token for new tokens (rotation)' })
+  @ApiOperation({
+    summary: 'Exchange a refresh token for new tokens (rotation)',
+  })
   refresh(@Body() dto: RefreshDto) {
     return this.auth.refresh(dto.refreshToken);
   }
