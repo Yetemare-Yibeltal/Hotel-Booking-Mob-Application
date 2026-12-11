@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useHotelAvailability } from './availability.hooks';
-import type { AvailableRoomType } from './availability.api';
+import type { AvailableRoomType, AvailabilitySearchInput } from './availability.api';
 
 interface Props {
   hotelSlug: string;
-  onSelectRoom?: (roomTypeId: string) => void;
+  onSelectRoom?: (roomTypeId: string, search: AvailabilitySearchInput) => void;
 }
 
 function getDateOffset(days: number): string {
@@ -251,7 +251,7 @@ export default function AvailabilitySearch({ hotelSlug, onSelectRoom }: Props) {
                 key={room.id}
                 room={room}
                 onSelect={
-                  room.isAvailable && onSelectRoom ? () => onSelectRoom(room.id) : undefined
+                  room.isAvailable && onSelectRoom ? () => onSelectRoom(room.id, availability.search) : undefined
                 }
               />
             ))
