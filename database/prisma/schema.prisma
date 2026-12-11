@@ -168,11 +168,12 @@ model Hotel {
   updatedAt     DateTime    @updatedAt
   deletedAt     DateTime?
 
-  memberships HotelMembership[]
-  roomTypes   RoomType[]
-  rooms       Room[]
-  bookings    Booking[]
-  amenities   HotelAmenity[]
+  memberships   HotelMembership[]
+  roomTypes     RoomType[]
+  rooms         Room[]
+  bookings      Booking[]
+  amenities     HotelAmenity[]
+  galleryImages HotelGalleryImage[]
 
   @@index([status, city])
   @@map("hotels")
@@ -374,4 +375,22 @@ model Payment {
   @@index([bookingId, createdAt])
   @@index([status, createdAt])
   @@map("payments")
+}
+
+model HotelGalleryImage {
+  id        String   @id @default(uuid()) @db.Uuid
+  hotelId   String   @db.Uuid
+  imageUrl  String   @db.VarChar(2048)
+  altText   String?  @db.VarChar(300)
+  caption   String?  @db.VarChar(500)
+  isCover   Boolean  @default(false)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@index([hotelId, sortOrder])
+  @@index([hotelId, isCover])
+  @@map("hotel_gallery_images")
 }
