@@ -497,59 +497,111 @@ export class BookingsService {
 
   /**
    * Cancels a booking belonging to the authenticated customer.
+   *
+   * Booking cancellation and physical room release happen in one
+   * serializable transaction so room assignments cannot remain active.
    */
   async cancelMine(userId: string, bookingReference: string, dto: CancelBookingDto) {
-    const booking = await this.prisma.booking.findFirst({
-      where: {
-        userId,
-        bookingReference,
-      },
-    });
+    for (let attempt = 1; attempt <= MAX_TRANSACTION_ATTEMPTS; attempt++) {
+      try {
+        return await this.prisma.$transaction(
+          async (tx) => {
+            const booking = await tx.booking.findFirst({
+              where: {
+                userId,
+                bookingReference,
+              },
+            });
 
-    if (!booking) {
-      throw new NotFoundException('Booking not found');
-    }
+            if (!booking) {
+              throw new NotFoundException('Booking not found');
+            }
 
-    if (!isBookingTransitionAllowed(booking.status, BookingStatus.CANCELLED)) {
-      throw new ConflictException(`A booking with status ${booking.status} cannot be cancelled`);
-    }
+            if (!isBookingTransitionAllowed(booking.status, BookingStatus.CANCELLED)) {
+              throw new ConflictException(
+                `A booking with status ${booking.status} cannot be cancelled`,
+              );
+            }
 
-    const result = await this.prisma.booking.updateMany({
-      where: {
-        id: booking.id,
-        userId,
-        status: booking.status,
-      },
-      data: {
-        status: BookingStatus.CANCELLED,
-        cancellationReason: dto.cancellationReason?.trim() || null,
-      },
-    });
+            const result = await tx.booking.updateMany({
+              where: {
+                id: booking.id,
+                userId,
+                status: booking.status,
+              },
+              data: {
+                status: BookingStatus.CANCELLED,
+                cancellationReason: dto.cancellationReason?.trim() || null,
+              },
+            });
 
-    if (result.count === 0) {
-      throw new ConflictException('The booking status changed. Please refresh and try again.');
-    }
+            if (result.count === 0) {
+              throw new ConflictException(
+                'The booking status changed. Please refresh and try again.',
+              );
+            }
 
-    return this.prisma.booking.findUniqueOrThrow({
-      where: {
-        id: booking.id,
-      },
-      include: {
-        hotel: {
-          select: {
-            id: true,
-            slug: true,
-            name: true,
+            await tx.roomAssignment.updateMany({
+              where: {
+                bookingId: booking.id,
+                hotelId: booking.hotelId,
+                releasedAt: null,
+              },
+              data: {
+                releasedAt: new Date(),
+                releaseReason:
+                  dto.cancellationReason?.trim() ||
+                  'Automatically released because the customer cancelled the booking.',
+              },
+            });
+
+            return tx.booking.findUniqueOrThrow({
+              where: {
+                id: booking.id,
+              },
+              include: {
+                hotel: {
+                  select: {
+                    id: true,
+                    slug: true,
+                    name: true,
+                  },
+                },
+                roomType: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+              },
+            });
           },
-        },
-        roomType: {
-          select: {
-            id: true,
-            name: true,
+          {
+            isolationLevel: 'Serializable',
           },
-        },
-      },
-    });
+        );
+      } catch (error) {
+        const isSerializationConflict =
+          typeof error === 'object' &&
+          error !== null &&
+          'code' in error &&
+          error.code === 'P2034';
+
+        if (isSerializationConflict && attempt < MAX_TRANSACTION_ATTEMPTS) {
+          continue;
+        }
+
+        if (isSerializationConflict) {
+          throw new ConflictException(
+            'The booking changed while it was being cancelled. Please refresh and try again.',
+          );
+        }
+
+        throw error;
+      }
+    }
+
+    throw new ConflictException('Unable to cancel the booking. Please try again.');
   }
 
   /**
