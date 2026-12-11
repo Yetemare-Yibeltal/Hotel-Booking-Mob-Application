@@ -133,7 +133,7 @@ export default function ResetPasswordScreen() {
 
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => router.replace('/login')}
+                  onPress={() => router.replace('/login' as never)}
                   style={styles.submitButton}
                 >
                   <Text style={styles.submitButtonText}>Go to login</Text>
@@ -155,7 +155,7 @@ export default function ResetPasswordScreen() {
                       new password reset.
                     </Text>
                     <Pressable
-                      onPress={() => router.replace('/forgot-password')}
+                      onPress={() => router.replace('/forgot-password' as never)}
                       style={styles.submitButton}
                     >
                       <Text style={styles.submitButtonText}>Request a new link</Text>
