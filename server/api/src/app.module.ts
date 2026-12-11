@@ -11,6 +11,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { PaymentsModule } from './payments/payments.module';
 import { RoomTypesModule } from './room-types/room-types.module';
 import { RoomsModule } from './rooms/rooms.module';
+import { RoomAssignmentsModule } from './room-assignments/room-assignments.module';
 import { AmenitiesModule } from './amenities/amenities.module';
 import { AvailabilityModule } from './availability/availability.module';
 
@@ -30,6 +31,7 @@ import { AvailabilityModule } from './availability/availability.module';
     PaymentsModule,
     RoomTypesModule,
     RoomsModule,
+    RoomAssignmentsModule,
     AmenitiesModule,
     AvailabilityModule,
     HealthModule,
