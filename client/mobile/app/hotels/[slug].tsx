@@ -156,7 +156,23 @@ export default function HotelDetailsScreen() {
             </View>
           </View>
 
-          <AvailabilitySearch hotelSlug={hotel.slug} onSelectRoom={(roomTypeId) => router.push({ pathname: '/rooms/[roomTypeId]' as never, params: { roomTypeId } })} />
+          <AvailabilitySearch
+            hotelSlug={hotel.slug}
+            onSelectRoom={(roomTypeId, search) =>
+              router.push({
+                pathname: '/rooms/[roomTypeId]' as never,
+                params: {
+                  roomTypeId,
+                  hotelSlug: hotel.slug,
+                  checkInDate: search.checkInDate,
+                  checkOutDate: search.checkOutDate,
+                  adultCount: String(search.adultCount),
+                  childCount: String(search.childCount ?? 0),
+                  numberOfRooms: String(search.numberOfRooms),
+                },
+              })
+            }
+          />
 
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Available room types</Text>
