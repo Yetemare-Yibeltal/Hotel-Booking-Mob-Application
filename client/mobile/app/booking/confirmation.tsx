@@ -243,6 +243,22 @@ export default function BookingConfirmationScreen() {
         </View>
       ) : null}
 
+      {booking.status === 'PENDING' ? (
+        <Pressable
+          style={styles.primaryButton}
+          onPress={() =>
+            router.push({
+              pathname: '/booking/payment',
+              params: {
+                bookingReference: booking.bookingReference,
+              },
+            } as never)
+          }
+        >
+          <Text style={styles.primaryButtonText}>Continue to payment</Text>
+        </Pressable>
+      ) : null}
+
       <Pressable
         style={styles.primaryButton}
         onPress={() => router.replace('/(tabs)/bookings' as never)}
