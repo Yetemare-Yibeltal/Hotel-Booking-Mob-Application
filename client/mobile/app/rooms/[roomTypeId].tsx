@@ -76,7 +76,7 @@ export default function RoomSelectionScreen() {
     }
 
     router.push({
-      pathname: '/booking/checkout',
+      pathname: '/booking/checkout' as never,
       params: {
         hotelSlug,
         roomTypeId,
@@ -181,7 +181,7 @@ export default function RoomSelectionScreen() {
 
         <View style={styles.detailRow}>
           <Text style={styles.detailLabel}>Duration</Text>
-          <Text style={styles.detailValue}>{search.numberOfNights} nights</Text>
+          <Text style={styles.detailValue}>{Math.round((new Date(search.checkOutDate).getTime() - new Date(search.checkInDate).getTime()) / 86400000)} nights</Text>
         </View>
 
         <View style={styles.detailRow}>
