@@ -1,4 +1,3 @@
-
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -15,25 +14,20 @@ async function forwardGalleryRequest(
     const { hotelId } = await context.params;
 
     if (!hotelId) {
-      return NextResponse.json(
-        { message: 'Hotel ID is required.' },
-        { status: 400 },
-      );
+      return NextResponse.json({ message: 'Hotel ID is required.' }, { status: 400 });
     }
 
     const cookieStore = await cookies();
     const accessToken = cookieStore.get('grace_access')?.value;
 
     if (!accessToken) {
-      return NextResponse.json(
-        { message: 'Authentication required.' },
-        { status: 401 },
-      );
+      return NextResponse.json({ message: 'Authentication required.' }, { status: 401 });
     }
 
-    const apiBaseUrl = (
-      process.env.API_BASE_URL || 'http://localhost:4000/api/v1'
-    ).replace(/\/+$/, '');
+    const apiBaseUrl = (process.env.API_BASE_URL || 'http://localhost:4000/api/v1').replace(
+      /\/+$/,
+      '',
+    );
 
     const imageId = request.nextUrl.searchParams.get('imageId');
 
@@ -64,8 +58,7 @@ async function forwardGalleryRequest(
     return new NextResponse(responseBody || null, {
       status: response.status,
       headers: {
-        'Content-Type':
-          response.headers.get('content-type') || 'application/json',
+        'Content-Type': response.headers.get('content-type') || 'application/json',
       },
     });
   } catch {
