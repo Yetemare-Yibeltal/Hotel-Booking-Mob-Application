@@ -53,5 +53,6 @@ export class StaffController {
     @Param('membershipId', ParseUUIDPipe) membershipId: string,
     @Body() input: UpdateHotelStaffDto,
   ) {
+    return this.staffService.updateStaff(user.id, hotelId, membershipId, input);
   }
 }
