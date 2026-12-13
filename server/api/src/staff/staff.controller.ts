@@ -21,7 +21,6 @@ import { StaffService } from './staff.service';
 @UseGuards(JwtAuthGuard)
 @Controller('hotels/:hotelId/staff/members')
 export class StaffController {
-  constructor(private readonly staffService: StaffService) {}
 
   @Get()
   @ApiOperation({
