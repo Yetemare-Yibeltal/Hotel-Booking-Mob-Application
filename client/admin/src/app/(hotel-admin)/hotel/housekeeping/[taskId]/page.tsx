@@ -1,15 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import {
   ArrowLeft,
   BedDouble,
   CalendarClock,
   CheckCircle2,
-  CircleAlert,
-  ClipboardList,
+  Clock,
   Loader2,
   Play,
   RefreshCw,
@@ -17,41 +16,35 @@ import {
   XCircle,
 } from 'lucide-react';
 
-type Role = 'HOTEL_OWNER' | 'HOTEL_MANAGER' | 'RECEPTIONIST' | 'ACCOUNTANT' | 'HOUSEKEEPING';
-
 type TaskStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
 type TaskPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
 
-interface Membership {
-  role: Role;
+type Membership = {
+  role: string;
   hotel: {
     id: string;
     name: string;
-    nameAm?: string | null;
+    nameAm?: string;
   };
-}
+};
 
-interface StaffMember {
+type StaffMember = {
   id?: string;
-  userId?: string;
   membershipId?: string;
-  role?: Role;
-  fullName?: string;
+  userId?: string;
+  role?: string;
+  isActive?: boolean;
   user?: {
     id: string;
     fullName: string;
-    email?: string | null;
-    phone?: string | null;
+    email?: string;
+    phone?: string;
   };
-  email?: string | null;
-}
+  fullName?: string;
+};
 
-interface HousekeepingTask {
+type HousekeepingTask = {
   id: string;
-  hotelId: string;
-  roomId: string;
-  assignedToUserId?: string | null;
-  createdByUserId: string;
   title: string;
   description?: string | null;
   status: TaskStatus;
@@ -61,25 +54,43 @@ interface HousekeepingTask {
   completedAt?: string | null;
   createdAt: string;
   updatedAt: string;
-  room?: {
+  room: {
     id: string;
     roomNumber: string;
     floor?: number | null;
     status?: string;
+    roomType?: {
+      name?: string;
+      nameAm?: string;
+    };
   };
   assignedTo?: {
     id: string;
     fullName: string;
-    email?: string | null;
-    phone?: string | null;
+    email?: string;
+    phone?: string;
   } | null;
   createdBy?: {
     id: string;
     fullName: string;
   };
+};
+
+function unwrap(value: any): any {
+  let result = value;
+
+  for (let index = 0; index < 4; index += 1) {
+    if (result?.data !== undefined) {
+      result = result.data;
+    } else {
+      break;
+    }
+  }
+
+  return result;
 }
 
-async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
+async function requestJson(url: string, options?: RequestInit) {
   const response = await fetch(url, {
     ...options,
     headers: {
@@ -89,7 +100,7 @@ async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
     cache: 'no-store',
   });
 
-  const body = await response.json().catch(() => null);
+  const body = await response.json().catch(() => ({}));
 
   if (!response.ok) {
     throw new Error(
@@ -97,95 +108,57 @@ async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
     );
   }
 
-  return body as T;
-}
-
-function unwrap<T>(value: unknown): T {
-  let current = value as Record<string, unknown>;
-
-  for (let index = 0; index < 3; index += 1) {
-    if (current && typeof current === 'object' && 'data' in current && current.data !== undefined) {
-      current = current.data as Record<string, unknown>;
-    } else {
-      break;
-    }
-  }
-
-  return current as T;
-}
-
-function getArray<T>(value: unknown): T[] {
-  const result = unwrap<unknown>(value);
-
-  if (Array.isArray(result)) return result as T[];
-
-  if (result && typeof result === 'object') {
-    const record = result as Record<string, unknown>;
-    if (Array.isArray(record.items)) return record.items as T[];
-    if (Array.isArray(record.members)) return record.members as T[];
-    if (Array.isArray(record.staff)) return record.staff as T[];
-  }
-
-  return [];
+  return unwrap(body);
 }
 
 function formatDate(value?: string | null) {
   if (!value) return 'Not set';
 
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Not available';
 
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
+  if (Number.isNaN(date.getTime())) return 'Not set';
+
+  return date.toLocaleString();
 }
 
 function statusLabel(status: TaskStatus) {
   return status.replaceAll('_', ' ');
 }
 
-function priorityLabel(priority: TaskPriority) {
-  return priority.charAt(0) + priority.slice(1).toLowerCase();
-}
-
-function statusClass(status: TaskStatus) {
+function statusStyle(status: TaskStatus) {
   switch (status) {
     case 'COMPLETED':
-      return 'bg-emerald-50 text-emerald-700';
+      return 'bg-green-100 text-green-800';
     case 'IN_PROGRESS':
-      return 'bg-blue-50 text-blue-700';
+      return 'bg-blue-100 text-blue-800';
     case 'CANCELLED':
-      return 'bg-gray-100 text-gray-600';
+      return 'bg-red-100 text-red-800';
     default:
-      return 'bg-amber-50 text-amber-700';
+      return 'bg-amber-100 text-amber-800';
   }
 }
 
-function priorityClass(priority: TaskPriority) {
+function priorityStyle(priority: TaskPriority) {
   switch (priority) {
     case 'URGENT':
-      return 'bg-red-50 text-red-700';
+      return 'bg-red-100 text-red-800';
     case 'HIGH':
-      return 'bg-orange-50 text-orange-700';
+      return 'bg-orange-100 text-orange-800';
     case 'LOW':
-      return 'bg-gray-100 text-gray-600';
+      return 'bg-gray-100 text-gray-700';
     default:
-      return 'bg-blue-50 text-blue-700';
+      return 'bg-blue-100 text-blue-800';
   }
 }
 
 export default function HousekeepingTaskDetailPage() {
   const params = useParams<{ taskId: string }>();
-  const searchParams = useSearchParams();
   const taskId = params.taskId;
-  const requestedHotelId = searchParams.get('hotelId');
 
+  const [task, setTask] = useState<HousekeepingTask | null>(null);
   const [hotelId, setHotelId] = useState('');
   const [hotelName, setHotelName] = useState('');
-  const [role, setRole] = useState<Role | null>(null);
-  const [currentUserId, setCurrentUserId] = useState('');
-  const [task, setTask] = useState<HousekeepingTask | null>(null);
+  const [role, setRole] = useState('');
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [selectedAssignee, setSelectedAssignee] = useState('');
   const [loading, setLoading] = useState(true);
@@ -194,133 +167,123 @@ export default function HousekeepingTaskDetailPage() {
   const [notice, setNotice] = useState('');
 
   const canManage = role === 'HOTEL_OWNER' || role === 'HOTEL_MANAGER';
+  const isHousekeeping = role === 'HOUSEKEEPING';
 
-  const loadPage = useCallback(async () => {
+  const loadTask = useCallback(async () => {
     if (!taskId) return;
 
     setLoading(true);
     setError('');
 
     try {
-      const profileResponse = await requestJson<unknown>('/api/auth/me');
-      const profile = unwrap<Record<string, unknown>>(profileResponse);
-      const user = (profile.user ?? profile) as Record<string, unknown>;
-      const memberships = Array.isArray(user.hotels) ? (user.hotels as Membership[]) : [];
+      const profile = await requestJson('/api/auth/me');
+      const user = profile?.user ?? profile;
+      const memberships: Membership[] = user?.hotels ?? [];
 
-      const membership = requestedHotelId
-        ? memberships.find((item) => item.hotel.id === requestedHotelId)
-        : memberships.find((item) =>
-            ['HOTEL_OWNER', 'HOTEL_MANAGER', 'HOUSEKEEPING'].includes(item.role),
-          );
-
-      if (!membership) {
-        throw new Error('You do not have an active hotel membership for this task.');
-      }
-
-      if (!['HOTEL_OWNER', 'HOTEL_MANAGER', 'HOUSEKEEPING'].includes(membership.role)) {
-        throw new Error('Your hotel role cannot access housekeeping tasks.');
-      }
-
-      const activeHotelId = membership.hotel.id;
-      setHotelId(activeHotelId);
-      setHotelName(membership.hotel.name);
-      setRole(membership.role);
-      setCurrentUserId(String(user.id ?? ''));
-
-      const taskResponse = await requestJson<unknown>(
-        `/api/hotels/${activeHotelId}/housekeeping/tasks/${taskId}`,
+      const membership = memberships.find(
+        (item) =>
+          item.role === 'HOTEL_OWNER' ||
+          item.role === 'HOTEL_MANAGER' ||
+          item.role === 'HOUSEKEEPING',
       );
-      const taskData = unwrap<HousekeepingTask>(taskResponse);
 
-      if (!taskData?.id || taskData.hotelId !== activeHotelId) {
-        throw new Error('The requested task was not found for this hotel.');
+      if (!membership?.hotel?.id) {
+        throw new Error('You do not have an active hotel membership.');
       }
+
+      const currentHotelId = membership.hotel.id;
+
+      setHotelId(currentHotelId);
+      setHotelName(membership.hotel.nameAm || membership.hotel.name || 'Hotel');
+      setRole(membership.role);
+
+      const taskData = (await requestJson(
+        `/api/hotels/${currentHotelId}/housekeeping/tasks/${taskId}`,
+      )) as HousekeepingTask;
 
       setTask(taskData);
-      setSelectedAssignee(taskData.assignedToUserId ?? '');
+      setSelectedAssignee(taskData.assignedTo?.id ?? '');
 
       if (membership.role === 'HOTEL_OWNER' || membership.role === 'HOTEL_MANAGER') {
         try {
-          const staffResponse = await requestJson<unknown>(
-            `/api/hotels/${activeHotelId}/staff/members`,
+          const staffData = await requestJson(`/api/hotels/${currentHotelId}/staff/members`);
+
+          const staffItems = Array.isArray(staffData)
+            ? staffData
+            : Array.isArray(staffData?.members)
+              ? staffData.members
+              : Array.isArray(staffData?.items)
+                ? staffData.items
+                : [];
+
+          setStaff(
+            staffItems.filter(
+              (member: StaffMember) => member.role === 'HOUSEKEEPING' && member.isActive !== false,
+            ),
           );
-          const members = getArray<StaffMember>(staffResponse).filter(
-            (member) => member.role === 'HOUSEKEEPING',
-          );
-          setStaff(members);
         } catch {
-          // Task details remain usable if the staff directory is unavailable.
           setStaff([]);
         }
-      } else {
-        setStaff([]);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load task details.');
     } finally {
       setLoading(false);
     }
-  }, [requestedHotelId, taskId]);
+  }, [taskId]);
 
   useEffect(() => {
-    void loadPage();
-  }, [loadPage]);
+    void loadTask();
+  }, [loadTask]);
 
-  async function performAction(action: 'start' | 'complete' | 'cancel') {
-    if (!hotelId || !task) return;
+  async function runAction(action: 'start' | 'complete' | 'cancel') {
+    if (!hotelId || !taskId) return;
 
-    const confirmation =
-      action === 'cancel'
-        ? window.confirm('Are you sure you want to cancel this task?')
-        : action === 'complete'
-          ? window.confirm('Mark this housekeeping task as completed?')
-          : true;
+    const messages = {
+      start: 'Start this housekeeping task?',
+      complete: 'Mark this housekeeping task as completed?',
+      cancel: 'Cancel this housekeeping task?',
+    };
 
-    if (!confirmation) return;
+    if (!window.confirm(messages[action])) return;
 
     setSaving(true);
     setError('');
     setNotice('');
 
     try {
-      await requestJson(`/api/hotels/${hotelId}/housekeeping/tasks/${task.id}/${action}`, {
+      await requestJson(`/api/hotels/${hotelId}/housekeeping/tasks/${taskId}/${action}`, {
         method: 'POST',
       });
 
       setNotice(
-        action === 'start'
-          ? 'Task started.'
-          : action === 'complete'
-            ? 'Task completed.'
-            : 'Task cancelled.',
+        `Task ${action === 'start' ? 'started' : action === 'complete' ? 'completed' : 'cancelled'} successfully.`,
       );
-
-      await loadPage();
+      await loadTask();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The action failed.');
+      setError(err instanceof Error ? err.message : 'Unable to update this task.');
     } finally {
       setSaving(false);
     }
   }
 
-  async function saveAssignment(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!hotelId || !task) return;
+  async function updateAssignment() {
+    if (!hotelId || !taskId) return;
 
     setSaving(true);
     setError('');
     setNotice('');
 
     try {
-      await requestJson(`/api/hotels/${hotelId}/housekeeping/tasks/${task.id}/assignment`, {
+      await requestJson(`/api/hotels/${hotelId}/housekeeping/tasks/${taskId}/assignment`, {
         method: 'PATCH',
         body: JSON.stringify({
           assignedToUserId: selectedAssignee || null,
         }),
       });
 
-      setNotice('Task assignment updated.');
-      await loadPage();
+      setNotice('Task assignment updated successfully.');
+      await loadTask();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to update assignment.');
     } finally {
@@ -328,152 +291,199 @@ export default function HousekeepingTaskDetailPage() {
     }
   }
 
-  const isAssignedEmployee =
-    role === 'HOUSEKEEPING' && Boolean(currentUserId) && task?.assignedToUserId === currentUserId;
-
-  const canStart = task?.status === 'PENDING' && (canManage || isAssignedEmployee);
-  const canComplete = task?.status === 'IN_PROGRESS' && (canManage || isAssignedEmployee);
-  const canCancel = canManage && task?.status === 'PENDING';
-
   if (loading) {
     return (
-      <main className="flex min-h-[60vh] items-center justify-center">
-        <div className="flex items-center gap-3 text-sm text-gray-500">
-          <Loader2 className="h-5 w-5 animate-spin" />
-          Loading housekeeping task...
-        </div>
-      </main>
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <Loader2 className="h-7 w-7 animate-spin text-gray-500" />
+        <span className="ml-3 text-sm text-gray-600">Loading housekeeping task...</span>
+      </div>
     );
   }
 
   if (error && !task) {
     return (
-      <main className="mx-auto max-w-4xl p-6">
+      <div className="mx-auto max-w-3xl p-6">
         <Link
           href="/hotel/housekeeping"
-          className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900"
+          className="mb-6 inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to housekeeping
         </Link>
-        <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+
+        <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
           {error}
         </div>
+
         <button
-          onClick={() => void loadPage()}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-gray-50"
+          onClick={() => void loadTask()}
+          className="mt-4 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-gray-50"
         >
-          <RefreshCw className="h-4 w-4" />
           Try again
         </button>
-      </main>
+      </div>
     );
   }
 
   if (!task) return null;
 
-  const staffUser = (member: StaffMember) => member.user ?? member;
-  const staffId = (member: StaffMember) => member.userId ?? member.user?.id ?? member.id ?? '';
+  const assignedName = task.assignedTo?.fullName || 'Unassigned';
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
-      <div>
-        <Link
-          href={`/hotel/housekeeping?hotelId=${encodeURIComponent(hotelId)}`}
-          className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900"
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <Link
+            href="/hotel/housekeeping"
+            className="mb-3 inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to housekeeping
+          </Link>
+
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900">Housekeeping task</h1>
+          <p className="mt-1 text-sm text-gray-500">{hotelName}</p>
+        </div>
+
+        <button
+          onClick={() => void loadTask()}
+          disabled={saving}
+          className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
         >
-          <ArrowLeft className="h-4 w-4" />
-          Back to housekeeping
-        </Link>
+          <RefreshCw className="h-4 w-4" />
+          Refresh
+        </button>
       </div>
 
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-        <div>
-          <p className="text-sm text-gray-500">{hotelName}</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-900">{task.title}</h1>
-          <p className="mt-2 text-sm text-gray-500">Task reference: {task.id}</p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <span
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold ${statusClass(task.status)}`}
-          >
-            {statusLabel(task.status)}
-          </span>
-          <span
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold ${priorityClass(task.priority)}`}
-          >
-            {priorityLabel(task.priority)} priority
-          </span>
-        </div>
-      </header>
-
       {error && (
-        <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {error}
         </div>
       )}
 
       {notice && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
+        <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
           {notice}
         </div>
       )}
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-xl border bg-white p-5 shadow-sm">
-          <div className="mb-4 flex items-center gap-2">
-            <BedDouble className="h-5 w-5 text-gray-500" />
-            <h2 className="font-semibold text-gray-900">Room information</h2>
-          </div>
-          <p className="text-2xl font-bold text-gray-900">Room {task.room?.roomNumber ?? '—'}</p>
-          <p className="mt-1 text-sm text-gray-500">
-            {task.room?.floor != null ? `Floor ${task.room.floor}` : 'Floor not specified'}
-          </p>
-          {task.room?.status && (
-            <p className="mt-3 text-sm text-gray-600">
-              Current room status: <span className="font-medium">{task.room.status}</span>
+      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+              Task title
             </p>
-          )}
+            <h2 className="mt-2 text-xl font-semibold text-gray-900">{task.title}</h2>
+            <p className="mt-2 max-w-2xl whitespace-pre-wrap text-sm leading-6 text-gray-600">
+              {task.description || 'No additional description provided.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${statusStyle(task.status)}`}
+            >
+              {statusLabel(task.status)}
+            </span>
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${priorityStyle(task.priority)}`}
+            >
+              {task.priority} priority
+            </span>
+          </div>
         </div>
 
-        <div className="rounded-xl border bg-white p-5 shadow-sm">
-          <div className="mb-4 flex items-center gap-2">
-            <UserRound className="h-5 w-5 text-gray-500" />
-            <h2 className="font-semibold text-gray-900">Assigned employee</h2>
+        <div className="mt-6 grid gap-4 border-t border-gray-100 pt-5 sm:grid-cols-2">
+          <div className="flex items-start gap-3">
+            <BedDouble className="mt-0.5 h-5 w-5 text-gray-400" />
+            <div>
+              <p className="text-xs text-gray-500">Room</p>
+              <p className="font-semibold text-gray-900">Room {task.room?.roomNumber ?? '—'}</p>
+              <p className="text-sm text-gray-500">
+                {task.room?.roomType?.name || 'Room type not available'}
+                {task.room?.floor != null ? ` · Floor ${task.room.floor}` : ''}
+              </p>
+            </div>
           </div>
-          <p className="text-lg font-semibold text-gray-900">
-            {task.assignedTo?.fullName ?? 'Not assigned'}
-          </p>
-          {task.assignedTo?.email && (
-            <p className="mt-1 text-sm text-gray-500">{task.assignedTo.email}</p>
-          )}
-          {task.assignedTo?.phone && (
-            <p className="mt-1 text-sm text-gray-500">{task.assignedTo.phone}</p>
-          )}
+
+          <div className="flex items-start gap-3">
+            <UserRound className="mt-0.5 h-5 w-5 text-gray-400" />
+            <div>
+              <p className="text-xs text-gray-500">Assigned employee</p>
+              <p className="font-semibold text-gray-900">{assignedName}</p>
+              <p className="text-sm text-gray-500">
+                {task.assignedTo?.email || task.assignedTo?.phone || 'No contact information'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <CalendarClock className="mt-0.5 h-5 w-5 text-gray-400" />
+            <div>
+              <p className="text-xs text-gray-500">Due date</p>
+              <p className="font-medium text-gray-900">{formatDate(task.dueAt)}</p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <Clock className="mt-0.5 h-5 w-5 text-gray-400" />
+            <div>
+              <p className="text-xs text-gray-500">Created</p>
+              <p className="font-medium text-gray-900">{formatDate(task.createdAt)}</p>
+              <p className="text-xs text-gray-500">
+                By {task.createdBy?.fullName || 'Hotel staff'}
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="rounded-xl border bg-white p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2">
-          <ClipboardList className="h-5 w-5 text-gray-500" />
-          <h2 className="font-semibold text-gray-900">Task description</h2>
+      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 className="font-semibold text-gray-900">Task timeline</h2>
+
+        <div className="mt-5 space-y-5">
+          <div className="flex gap-3">
+            <div className="mt-1 h-2.5 w-2.5 rounded-full bg-gray-400" />
+            <div>
+              <p className="text-sm font-medium text-gray-900">Task created</p>
+              <p className="text-sm text-gray-500">{formatDate(task.createdAt)}</p>
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <div
+              className={`mt-1 h-2.5 w-2.5 rounded-full ${
+                task.startedAt ? 'bg-blue-500' : 'bg-gray-200'
+              }`}
+            />
+            <div>
+              <p className="text-sm font-medium text-gray-900">Work started</p>
+              <p className="text-sm text-gray-500">{formatDate(task.startedAt)}</p>
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <div
+              className={`mt-1 h-2.5 w-2.5 rounded-full ${
+                task.completedAt ? 'bg-green-500' : 'bg-gray-200'
+              }`}
+            />
+            <div>
+              <p className="text-sm font-medium text-gray-900">Work completed</p>
+              <p className="text-sm text-gray-500">{formatDate(task.completedAt)}</p>
+            </div>
+          </div>
         </div>
-        <p className="whitespace-pre-wrap text-sm leading-6 text-gray-700">
-          {task.description || 'No additional description was provided.'}
-        </p>
       </section>
 
       {canManage && task.status !== 'COMPLETED' && task.status !== 'CANCELLED' && (
-        <section className="rounded-xl border bg-white p-5 shadow-sm">
-          <h2 className="font-semibold text-gray-900">Manage assignment</h2>
+        <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+          <h2 className="font-semibold text-gray-900">Employee assignment</h2>
           <p className="mt-1 text-sm text-gray-500">
             Assign this task to an active housekeeping employee.
           </p>
 
-          <form onSubmit={saveAssignment} className="mt-4 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
             <select
               value={selectedAssignee}
               onChange={(event) => setSelectedAssignee(event.target.value)}
@@ -481,133 +491,93 @@ export default function HousekeepingTaskDetailPage() {
             >
               <option value="">Unassigned</option>
               {staff.map((member) => {
-                const person = staffUser(member);
-                const id = staffId(member);
+                const userId = member.user?.id || member.userId || member.id;
+                const name = member.user?.fullName || member.fullName || 'Housekeeping employee';
 
-                if (!id) return null;
+                if (!userId) return null;
 
                 return (
-                  <option key={id} value={id}>
-                    {person.fullName ?? person.email ?? id}
+                  <option key={userId} value={userId}>
+                    {name}
                   </option>
                 );
               })}
             </select>
 
             <button
-              type="submit"
-              disabled={saving || selectedAssignee === (task.assignedToUserId ?? '')}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 text-sm font-semibold text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={() => void updateAssignment()}
+              disabled={saving || selectedAssignee === (task.assignedTo?.id ?? '')}
+              className="rounded-lg bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              Save assignment
+              {saving ? 'Saving...' : 'Save assignment'}
             </button>
-          </form>
+          </div>
+
           {staff.length === 0 && (
             <p className="mt-3 text-xs text-amber-700">
-              The staff directory returned no housekeeping employees. You can still unassign this
-              task.
+              No active housekeeping employees were returned. Add or activate a housekeeping
+              employee before assigning this task.
             </p>
           )}
         </section>
       )}
 
-      <section className="rounded-xl border bg-white p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2">
-          <CalendarClock className="h-5 w-5 text-gray-500" />
-          <h2 className="font-semibold text-gray-900">Task timeline</h2>
-        </div>
-
-        <dl className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">Created</dt>
-            <dd className="mt-1 text-sm text-gray-900">{formatDate(task.createdAt)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">Due date</dt>
-            <dd className="mt-1 text-sm text-gray-900">{formatDate(task.dueAt)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">Started</dt>
-            <dd className="mt-1 text-sm text-gray-900">{formatDate(task.startedAt)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">Completed</dt>
-            <dd className="mt-1 text-sm text-gray-900">{formatDate(task.completedAt)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">
-              Created by
-            </dt>
-            <dd className="mt-1 text-sm text-gray-900">
-              {task.createdBy?.fullName ?? 'Not available'}
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <section className="rounded-xl border bg-white p-5 shadow-sm">
+      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 className="font-semibold text-gray-900">Task actions</h2>
         <p className="mt-1 text-sm text-gray-500">
-          Available actions depend on your hotel role and this task&apos;s current status.
+          Available actions depend on your hotel role and the current task status.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-3">
-          {canStart && (
+          {task.status === 'PENDING' && (canManage || isHousekeeping) && (
             <button
-              onClick={() => void performAction('start')}
+              onClick={() => void runAction('start')}
               disabled={saving}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
             >
               <Play className="h-4 w-4" />
               Start task
             </button>
           )}
 
-          {canComplete && (
+          {task.status === 'IN_PROGRESS' && (canManage || isHousekeeping) && (
             <button
-              onClick={() => void performAction('complete')}
+              onClick={() => void runAction('complete')}
               disabled={saving}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
             >
               <CheckCircle2 className="h-4 w-4" />
               Complete task
             </button>
           )}
 
-          {canCancel && (
+          {task.status === 'PENDING' && canManage && (
             <button
-              onClick={() => void performAction('cancel')}
+              onClick={() => void runAction('cancel')}
               disabled={saving}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-red-200 px-4 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
             >
               <XCircle className="h-4 w-4" />
               Cancel task
             </button>
           )}
 
-          {!canStart && !canComplete && !canCancel && (
-            <p className="text-sm text-gray-500">
-              No actions are available for your role and the current task status.
-            </p>
+          {task.status === 'COMPLETED' && (
+            <span className="inline-flex items-center gap-2 rounded-lg bg-green-50 px-4 py-2.5 text-sm font-medium text-green-800">
+              <CheckCircle2 className="h-4 w-4" />
+              This task is completed
+            </span>
           )}
 
-          <button
-            onClick={() => void loadPage()}
-            disabled={loading || saving}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-          >
-            <RefreshCw className="h-4 w-4" />
-            Refresh
-          </button>
+          {task.status === 'CANCELLED' && (
+            <span className="inline-flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2.5 text-sm font-medium text-red-800">
+              <XCircle className="h-4 w-4" />
+              This task is cancelled
+            </span>
+          )}
         </div>
 
-        {saving && (
-          <p className="mt-3 flex items-center gap-2 text-xs text-gray-500">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            Saving changes...
-          </p>
-        )}
+        {saving && <p className="mt-3 text-xs text-gray-500">Saving task changes...</p>}
       </section>
     </main>
   );
