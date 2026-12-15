@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -860,7 +862,14 @@ export default function HousekeepingPage() {
                   <div className="flex flex-col justify-between gap-3 md:flex-row md:items-start">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-semibold">{task.title}</h3>
+                        <h3 className="font-semibold">
+                          <Link
+                            href={`/hotel/housekeeping/${encodeURIComponent(task.id)}`}
+                            className="hover:text-[var(--primary)] hover:underline"
+                          >
+                            {task.title}
+                          </Link>
+                        </h3>
 
                         <span
                           className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(task.status)}`}
