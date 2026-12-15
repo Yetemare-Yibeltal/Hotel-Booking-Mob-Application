@@ -51,6 +51,15 @@ enum HousekeepingTaskStatus {
   CANCELLED
 }
 
+enum HousekeepingTaskEventType {
+  CREATED
+  ASSIGNED
+  UNASSIGNED
+  STARTED
+  COMPLETED
+  CANCELLED
+}
+
 enum HousekeepingTaskPriority {
   LOW
   NORMAL
@@ -102,8 +111,9 @@ model User {
   hotelMemberships          HotelMembership[]
   bookings                  Booking[]
   roomAssignmentsMade       RoomAssignment[]
-  housekeepingTasksAssigned HousekeepingTask[]   @relation("HousekeepingTaskAssignee")
-  housekeepingTasksCreated  HousekeepingTask[]   @relation("HousekeepingTaskCreator")
+  housekeepingTasksAssigned HousekeepingTask[]      @relation("HousekeepingTaskAssignee")
+  housekeepingTasksCreated  HousekeepingTask[]      @relation("HousekeepingTaskCreator")
+  housekeepingTaskEvents    HousekeepingTaskEvent[]
 
   @@map("users")
 }
@@ -184,13 +194,14 @@ model Hotel {
   updatedAt     DateTime    @updatedAt
   deletedAt     DateTime?
 
-  memberships       HotelMembership[]
-  roomTypes         RoomType[]
-  rooms             Room[]
-  bookings          Booking[]
-  amenities         HotelAmenity[]
-  galleryImages     HotelGalleryImage[]
-  housekeepingTasks HousekeepingTask[]
+  memberships            HotelMembership[]
+  roomTypes              RoomType[]
+  rooms                  Room[]
+  bookings               Booking[]
+  amenities              HotelAmenity[]
+  galleryImages          HotelGalleryImage[]
+  housekeepingTasks      HousekeepingTask[]
+  housekeepingTaskEvents HousekeepingTaskEvent[]
 
   @@index([status, city])
   @@map("hotels")
@@ -368,10 +379,11 @@ model HousekeepingTask {
   createdAt        DateTime                 @default(now())
   updatedAt        DateTime                 @updatedAt
 
-  hotel      Hotel @relation(fields: [hotelId], references: [id], onDelete: Restrict)
-  room       Room  @relation(fields: [roomId, hotelId], references: [id, hotelId], onDelete: Restrict)
-  assignedTo User? @relation("HousekeepingTaskAssignee", fields: [assignedToUserId], references: [id], onDelete: SetNull)
-  createdBy  User  @relation("HousekeepingTaskCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  hotel      Hotel                   @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  room       Room                    @relation(fields: [roomId, hotelId], references: [id, hotelId], onDelete: Restrict)
+  assignedTo User?                   @relation("HousekeepingTaskAssignee", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  createdBy  User                    @relation("HousekeepingTaskCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  events     HousekeepingTaskEvent[]
 
   @@index([hotelId, status, createdAt])
   @@index([hotelId, assignedToUserId, status])
@@ -438,4 +450,22 @@ model HotelGalleryImage {
   @@index([hotelId, sortOrder])
   @@index([hotelId, isCover])
   @@map("hotel_gallery_images")
+}
+
+model HousekeepingTaskEvent {
+  id          String                    @id @default(uuid()) @db.Uuid
+  hotelId     String                    @db.Uuid
+  taskId      String                    @db.Uuid
+  actorUserId String                    @db.Uuid
+  eventType   HousekeepingTaskEventType
+  description String?
+  createdAt   DateTime                  @default(now())
+
+  hotel Hotel            @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  task  HousekeepingTask @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  actor User             @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([hotelId, taskId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("housekeeping_task_events")
 }
