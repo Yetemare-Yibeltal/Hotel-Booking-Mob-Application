@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  HousekeepingTaskEventType,
   HousekeepingTaskPriority,
   HousekeepingTaskStatus,
   HotelRole,
@@ -80,7 +81,7 @@ export class HousekeepingService {
     throw new ForbiddenException('You are not authorized to perform this housekeeping task.');
   }
 
-  private async validateAssignee(hotelId: string, assignedToUserId?: string) {
+  private async validateAssignee(hotelId: string, assignedToUserId?: string | null) {
     if (!assignedToUserId) return;
 
     const membership = await this.prisma.hotelMembership.findUnique({
@@ -137,6 +138,19 @@ export class HousekeepingService {
         select: {
           id: true,
           fullName: true,
+        },
+      },
+      events: {
+        include: {
+          actor: {
+            select: {
+              id: true,
+              fullName: true,
+            },
+          },
+        },
+        orderBy: {
+          createdAt: 'desc' as const,
         },
       },
     };
@@ -219,18 +233,46 @@ export class HousekeepingService {
       }
     }
 
-    return this.prisma.housekeepingTask.create({
-      data: {
-        hotelId,
-        roomId: input.roomId,
-        createdByUserId: userId,
-        assignedToUserId: input.assignedToUserId,
-        title,
-        description: input.description?.trim() || null,
-        priority: input.priority ?? HousekeepingTaskPriority.NORMAL,
-        dueAt,
-      },
-      include: this.taskInclude(),
+    return this.prisma.$transaction(async (tx) => {
+      const task = await tx.housekeepingTask.create({
+        data: {
+          hotelId,
+          roomId: input.roomId,
+          createdByUserId: userId,
+          assignedToUserId: input.assignedToUserId,
+          title,
+          description: input.description?.trim() || null,
+          priority: input.priority ?? HousekeepingTaskPriority.NORMAL,
+          dueAt,
+        },
+      });
+
+      await tx.housekeepingTaskEvent.create({
+        data: {
+          hotelId,
+          taskId: task.id,
+          actorUserId: userId,
+          eventType: HousekeepingTaskEventType.CREATED,
+          description: `Created housekeeping task: ${title}`,
+        },
+      });
+
+      if (input.assignedToUserId) {
+        await tx.housekeepingTaskEvent.create({
+          data: {
+            hotelId,
+            taskId: task.id,
+            actorUserId: userId,
+            eventType: HousekeepingTaskEventType.ASSIGNED,
+            description: 'Task assigned to a housekeeping employee.',
+          },
+        });
+      }
+
+      return tx.housekeepingTask.findUniqueOrThrow({
+        where: { id: task.id },
+        include: this.taskInclude(),
+      });
     });
   }
 
@@ -252,12 +294,32 @@ export class HousekeepingService {
       throw new BadRequestException('Completed or cancelled tasks cannot be reassigned.');
     }
 
-    await this.validateAssignee(hotelId, assignedToUserId ?? undefined);
+    await this.validateAssignee(hotelId, assignedToUserId);
 
-    return this.prisma.housekeepingTask.update({
-      where: { id: taskId },
-      data: { assignedToUserId },
-      include: this.taskInclude(),
+    return this.prisma.$transaction(async (tx) => {
+      await tx.housekeepingTask.update({
+        where: { id: taskId },
+        data: { assignedToUserId },
+      });
+
+      await tx.housekeepingTaskEvent.create({
+        data: {
+          hotelId,
+          taskId,
+          actorUserId: userId,
+          eventType: assignedToUserId
+            ? HousekeepingTaskEventType.ASSIGNED
+            : HousekeepingTaskEventType.UNASSIGNED,
+          description: assignedToUserId
+            ? 'Task assigned to a housekeeping employee.'
+            : 'Task assignment removed.',
+        },
+      });
+
+      return tx.housekeepingTask.findUniqueOrThrow({
+        where: { id: taskId },
+        include: this.taskInclude(),
+      });
     });
   }
 
@@ -300,13 +362,12 @@ export class HousekeepingService {
         );
       }
 
-      const updated = await tx.housekeepingTask.update({
+      await tx.housekeepingTask.update({
         where: { id: taskId },
         data: {
           status: HousekeepingTaskStatus.IN_PROGRESS,
           startedAt: new Date(),
         },
-        include: this.taskInclude(),
       });
 
       await tx.room.update({
@@ -314,7 +375,20 @@ export class HousekeepingService {
         data: { status: RoomStatus.CLEANING },
       });
 
-      return updated;
+      await tx.housekeepingTaskEvent.create({
+        data: {
+          hotelId,
+          taskId,
+          actorUserId: userId,
+          eventType: HousekeepingTaskEventType.STARTED,
+          description: 'Housekeeping work started.',
+        },
+      });
+
+      return tx.housekeepingTask.findUniqueOrThrow({
+        where: { id: taskId },
+        include: this.taskInclude(),
+      });
     });
   }
 
@@ -334,13 +408,12 @@ export class HousekeepingService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.housekeepingTask.update({
+      await tx.housekeepingTask.update({
         where: { id: taskId },
         data: {
           status: HousekeepingTaskStatus.COMPLETED,
           completedAt: new Date(),
         },
-        include: this.taskInclude(),
       });
 
       const remainingTasks = await tx.housekeepingTask.count({
@@ -365,7 +438,20 @@ export class HousekeepingService {
         });
       }
 
-      return updated;
+      await tx.housekeepingTaskEvent.create({
+        data: {
+          hotelId,
+          taskId,
+          actorUserId: userId,
+          eventType: HousekeepingTaskEventType.COMPLETED,
+          description: 'Housekeeping task completed.',
+        },
+      });
+
+      return tx.housekeepingTask.findUniqueOrThrow({
+        where: { id: taskId },
+        include: this.taskInclude(),
+      });
     });
   }
 
@@ -384,10 +470,26 @@ export class HousekeepingService {
       throw new BadRequestException('Only pending tasks can be cancelled.');
     }
 
-    return this.prisma.housekeepingTask.update({
-      where: { id: taskId },
-      data: { status: HousekeepingTaskStatus.CANCELLED },
-      include: this.taskInclude(),
+    return this.prisma.$transaction(async (tx) => {
+      await tx.housekeepingTask.update({
+        where: { id: taskId },
+        data: { status: HousekeepingTaskStatus.CANCELLED },
+      });
+
+      await tx.housekeepingTaskEvent.create({
+        data: {
+          hotelId,
+          taskId,
+          actorUserId: userId,
+          eventType: HousekeepingTaskEventType.CANCELLED,
+          description: 'Housekeeping task cancelled.',
+        },
+      });
+
+      return tx.housekeepingTask.findUniqueOrThrow({
+        where: { id: taskId },
+        include: this.taskInclude(),
+      });
     });
   }
 }
