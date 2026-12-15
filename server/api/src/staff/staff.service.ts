@@ -69,11 +69,20 @@ export class StaffService {
   }
 
   async addStaff(userId: string, hotelId: string, input: CreateHotelStaffDto) {
-    await this.authorizeManager(userId, hotelId);
+    const manager = await this.authorizeManager(userId, hotelId);
 
     if (input.role === HotelRole.HOTEL_OWNER) {
       throw new ForbiddenException(
         'Hotel owner assignments require a separate ownership transfer process.',
+      );
+    }
+
+    if (
+      manager.role === HotelRole.HOTEL_MANAGER &&
+      input.role === HotelRole.HOTEL_MANAGER
+    ) {
+      throw new ForbiddenException(
+        'Only the hotel owner can assign the hotel manager role.',
       );
     }
 
