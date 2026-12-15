@@ -10,7 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateHotelStaffDto } from './dto/create-hotel-staff.dto';
 import { UpdateHotelStaffDto } from './dto/update-hotel-staff.dto';
 
-const MANAGER_ROLES = [HotelRole.HOTEL_OWNER, HotelRole.HOTEL_MANAGER];
+const MANAGER_ROLES: HotelRole[] = [HotelRole.HOTEL_OWNER, HotelRole.HOTEL_MANAGER];
 
 @Injectable()
 export class StaffService {
