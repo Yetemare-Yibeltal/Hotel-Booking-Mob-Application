@@ -14,6 +14,7 @@ import { RoomsModule } from './rooms/rooms.module';
 import { RoomAssignmentsModule } from './room-assignments/room-assignments.module';
 import { AmenitiesModule } from './amenities/amenities.module';
 import { AvailabilityModule } from './availability/availability.module';
+import { StaffModule } from './staff/staff.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { AvailabilityModule } from './availability/availability.module';
     RoomAssignmentsModule,
     AmenitiesModule,
     AvailabilityModule,
+    StaffModule,
     HealthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
