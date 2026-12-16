@@ -5,6 +5,10 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { PlatformAdminGuard } from './platform-admin.guard';
 import { PlatformAdminService } from './platform-admin.service';
 import { PlatformBookingsService, type PlatformBookingsQuery } from './platform-bookings.service';
+import {
+  PlatformCustomersService,
+  type PlatformCustomersQuery,
+} from './platform-customers.service';
 import { PlatformHotelsService, type PlatformHotelQuery } from './platform-hotels.service';
 import { PlatformPaymentsService, type PlatformPaymentsQuery } from './platform-payments.service';
 import { PlatformRefundsService, type PlatformRefundsQuery } from './platform-refunds.service';
@@ -20,6 +24,7 @@ export class PlatformAdminController {
     private readonly platformBookingsService: PlatformBookingsService,
     private readonly platformPaymentsService: PlatformPaymentsService,
     private readonly platformRefundsService: PlatformRefundsService,
+    private readonly platformCustomersService: PlatformCustomersService,
   ) {}
 
   @Get('overview')
@@ -109,5 +114,25 @@ export class PlatformAdminController {
   })
   getRefund(@Param('refundId', ParseUUIDPipe) refundId: string) {
     return this.platformRefundsService.getById(refundId);
+  }
+
+  @Get('customers')
+  @ApiOperation({
+    summary: 'List customer accounts for platform administration',
+  })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'q', required: false, type: String })
+  @ApiQuery({ name: 'status', required: false, type: String })
+  listCustomers(@Query() query: PlatformCustomersQuery) {
+    return this.platformCustomersService.list(query);
+  }
+
+  @Get('customers/:customerId')
+  @ApiOperation({
+    summary: 'Get customer profile and recent bookings',
+  })
+  getCustomer(@Param('customerId', ParseUUIDPipe) customerId: string) {
+    return this.platformCustomersService.getById(customerId);
   }
 }
