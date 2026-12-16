@@ -1,4 +1,4 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Patch, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -32,17 +32,13 @@ export class PlatformAdminController {
   ) {}
 
   @Get('overview')
-  @ApiOperation({
-    summary: 'Get platform-wide administration overview',
-  })
+  @ApiOperation({ summary: 'Get platform-wide administration overview' })
   getOverview() {
     return this.platformAdminService.getOverview();
   }
 
   @Get('hotels')
-  @ApiOperation({
-    summary: 'List all non-deleted hotels for platform administration',
-  })
+  @ApiOperation({ summary: 'List all non-deleted hotels for platform administration' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'q', required: false, type: String })
@@ -52,17 +48,13 @@ export class PlatformAdminController {
   }
 
   @Get('hotels/:hotelId')
-  @ApiOperation({
-    summary: 'Get complete hotel details for platform administration',
-  })
+  @ApiOperation({ summary: 'Get complete hotel details for platform administration' })
   getHotel(@Param('hotelId', ParseUUIDPipe) hotelId: string) {
     return this.platformHotelsService.getById(hotelId);
   }
 
   @Get('hotel-applications')
-  @ApiOperation({
-    summary: 'List hotel applications for platform administration',
-  })
+  @ApiOperation({ summary: 'List hotel applications for platform administration' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'q', required: false, type: String })
@@ -72,17 +64,25 @@ export class PlatformAdminController {
   }
 
   @Get('hotel-applications/:applicationId')
-  @ApiOperation({
-    summary: 'Get hotel application details for platform administration',
-  })
+  @ApiOperation({ summary: 'Get hotel application details for platform administration' })
   getHotelApplication(@Param('applicationId', ParseUUIDPipe) applicationId: string) {
     return this.platformHotelsService.getApplicationById(applicationId);
   }
 
+  @Patch('hotel-applications/:applicationId/approve')
+  @ApiOperation({ summary: 'Approve a pending hotel application' })
+  approveHotelApplication(@Param('applicationId', ParseUUIDPipe) applicationId: string) {
+    return this.platformHotelsService.approveApplication(applicationId);
+  }
+
+  @Patch('hotel-applications/:applicationId/reject')
+  @ApiOperation({ summary: 'Reject a pending hotel application' })
+  rejectHotelApplication(@Param('applicationId', ParseUUIDPipe) applicationId: string) {
+    return this.platformHotelsService.rejectApplication(applicationId);
+  }
+
   @Get('bookings')
-  @ApiOperation({
-    summary: 'List platform-wide bookings',
-  })
+  @ApiOperation({ summary: 'List platform-wide bookings' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'q', required: false, type: String })
@@ -93,17 +93,13 @@ export class PlatformAdminController {
   }
 
   @Get('bookings/:bookingId')
-  @ApiOperation({
-    summary: 'Get complete booking details for platform administration',
-  })
+  @ApiOperation({ summary: 'Get complete booking details for platform administration' })
   getBooking(@Param('bookingId', ParseUUIDPipe) bookingId: string) {
     return this.platformBookingsService.getById(bookingId);
   }
 
   @Get('payments')
-  @ApiOperation({
-    summary: 'List platform-wide payments',
-  })
+  @ApiOperation({ summary: 'List platform-wide payments' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'q', required: false, type: String })
@@ -113,17 +109,13 @@ export class PlatformAdminController {
   }
 
   @Get('payments/:paymentId')
-  @ApiOperation({
-    summary: 'Get complete payment details for platform administration',
-  })
+  @ApiOperation({ summary: 'Get complete payment details for platform administration' })
   getPayment(@Param('paymentId', ParseUUIDPipe) paymentId: string) {
     return this.platformPaymentsService.getById(paymentId);
   }
 
   @Get('refunds')
-  @ApiOperation({
-    summary: 'List platform-wide refunds',
-  })
+  @ApiOperation({ summary: 'List platform-wide refunds' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'q', required: false, type: String })
@@ -133,17 +125,13 @@ export class PlatformAdminController {
   }
 
   @Get('refunds/:refundId')
-  @ApiOperation({
-    summary: 'Get complete refund details for platform administration',
-  })
+  @ApiOperation({ summary: 'Get complete refund details for platform administration' })
   getRefund(@Param('refundId', ParseUUIDPipe) refundId: string) {
     return this.platformRefundsService.getById(refundId);
   }
 
   @Get('customers')
-  @ApiOperation({
-    summary: 'List customer accounts for platform administration',
-  })
+  @ApiOperation({ summary: 'List customer accounts for platform administration' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'q', required: false, type: String })
@@ -153,9 +141,7 @@ export class PlatformAdminController {
   }
 
   @Get('customers/:customerId')
-  @ApiOperation({
-    summary: 'Get customer profile and recent bookings',
-  })
+  @ApiOperation({ summary: 'Get customer profile and recent bookings' })
   getCustomer(@Param('customerId', ParseUUIDPipe) customerId: string) {
     return this.platformCustomersService.getById(customerId);
   }
