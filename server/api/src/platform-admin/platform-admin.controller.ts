@@ -6,6 +6,7 @@ import { PlatformAdminGuard } from './platform-admin.guard';
 import { PlatformAdminService } from './platform-admin.service';
 import { PlatformBookingsService, type PlatformBookingsQuery } from './platform-bookings.service';
 import { PlatformHotelsService, type PlatformHotelQuery } from './platform-hotels.service';
+import { PlatformPaymentsService, type PlatformPaymentsQuery } from './platform-payments.service';
 
 @ApiTags('platform-admin')
 @ApiBearerAuth()
@@ -16,6 +17,7 @@ export class PlatformAdminController {
     private readonly platformAdminService: PlatformAdminService,
     private readonly platformHotelsService: PlatformHotelsService,
     private readonly platformBookingsService: PlatformBookingsService,
+    private readonly platformPaymentsService: PlatformPaymentsService,
   ) {}
 
   @Get('overview')
@@ -65,5 +67,25 @@ export class PlatformAdminController {
   })
   getBooking(@Param('bookingId', ParseUUIDPipe) bookingId: string) {
     return this.platformBookingsService.getById(bookingId);
+  }
+
+  @Get('payments')
+  @ApiOperation({
+    summary: 'List platform-wide payments',
+  })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'q', required: false, type: String })
+  @ApiQuery({ name: 'status', required: false, type: String })
+  listPayments(@Query() query: PlatformPaymentsQuery) {
+    return this.platformPaymentsService.list(query);
+  }
+
+  @Get('payments/:paymentId')
+  @ApiOperation({
+    summary: 'Get complete payment details for platform administration',
+  })
+  getPayment(@Param('paymentId', ParseUUIDPipe) paymentId: string) {
+    return this.platformPaymentsService.getById(paymentId);
   }
 }
