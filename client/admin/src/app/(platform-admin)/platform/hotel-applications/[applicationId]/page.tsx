@@ -115,6 +115,9 @@ export default function HotelApplicationDetailPage() {
   const [application, setApplication] = useState<HotelApplication | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [actionSuccess, setActionSuccess] = useState('');
+  const [processing, setProcessing] = useState(false);
 
   const loadApplication = useCallback(async () => {
     if (!applicationId) return;
@@ -146,7 +149,55 @@ export default function HotelApplicationDetailPage() {
     void loadApplication();
   }, [loadApplication]);
 
-  if (loading) {
+  const decideApplication = async (decision: 'approve' | 'reject') => {
+    if (!application || application.status !== 'PENDING_APPROVAL' || processing) {
+      return;
+    }
+
+    const actionLabel = decision === 'approve' ? 'approve' : 'reject';
+
+    const confirmed = window.confirm(
+      `Are you sure you want to ${actionLabel} "${application.name}"?`,
+    );
+
+    if (!confirmed) return;
+
+    setProcessing(true);
+    setActionError('');
+    setActionSuccess('');
+
+    try {
+      const response = await fetch(
+        `/api/platform/hotel-applications/${encodeURIComponent(application.id)}/${decision}`,
+        {
+          method: 'PATCH',
+          headers: {
+            Accept: 'application/json',
+          },
+        },
+      );
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(result?.message || `Unable to ${actionLabel} this hotel application.`);
+      }
+
+      setActionSuccess(
+        decision === 'approve'
+          ? 'Hotel application approved successfully.'
+          : 'Hotel application rejected successfully.',
+      );
+
+      await loadApplication();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'An unexpected error occurred.');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  if (loading && !application) {
     return <div className="p-6 text-sm text-slate-500">Loading hotel application...</div>;
   }
 
@@ -184,6 +235,8 @@ export default function HotelApplicationDetailPage() {
     .filter(Boolean)
     .join(', ');
 
+  const canDecide = application.status === 'PENDING_APPROVAL';
+
   return (
     <div className="space-y-6 p-4 md:p-6">
       <Link
@@ -211,6 +264,51 @@ export default function HotelApplicationDetailPage() {
           {formatStatus(application.status)}
         </span>
       </div>
+
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+        >
+          {actionError}
+        </div>
+      )}
+
+      {actionSuccess && (
+        <div
+          role="status"
+          className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800"
+        >
+          {actionSuccess}
+        </div>
+      )}
+
+      {canDecide && (
+        <Section
+          title="Application decision"
+          description="Review the submitted details before making a decision."
+        >
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              disabled={processing}
+              onClick={() => void decideApplication('approve')}
+              className="rounded-lg bg-green-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {processing ? 'Processing...' : 'Approve application'}
+            </button>
+
+            <button
+              type="button"
+              disabled={processing}
+              onClick={() => void decideApplication('reject')}
+              className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {processing ? 'Processing...' : 'Reject application'}
+            </button>
+          </div>
+        </Section>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[
