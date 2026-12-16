@@ -12,11 +12,9 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import {
-  CreateSeasonalRateInput,
-  SeasonalRatesService,
-  UpdateSeasonalRateInput,
-} from './seasonal-rates.service';
+import { SeasonalRatesService } from './seasonal-rates.service';
+import { CreateSeasonalRateDto } from './dto/create-seasonal-rate.dto';
+import { UpdateSeasonalRateDto } from './dto/update-seasonal-rate.dto';
 
 @ApiTags('Hotel Staff Seasonal Rates')
 @ApiBearerAuth()
@@ -53,7 +51,7 @@ export class SeasonalRatesController {
   create(
     @CurrentUser() user: AuthUser,
     @Param('hotelId', ParseUUIDPipe) hotelId: string,
-    @Body() input: CreateSeasonalRateInput,
+    @Body() input: CreateSeasonalRateDto,
   ) {
     return this.seasonalRatesService.createForHotel(user.id, hotelId, input);
   }
@@ -64,7 +62,7 @@ export class SeasonalRatesController {
     @CurrentUser() user: AuthUser,
     @Param('hotelId', ParseUUIDPipe) hotelId: string,
     @Param('seasonalRateId', ParseUUIDPipe) seasonalRateId: string,
-    @Body() input: UpdateSeasonalRateInput,
+    @Body() input: UpdateSeasonalRateDto,
   ) {
     return this.seasonalRatesService.updateForHotel(
       user.id,
