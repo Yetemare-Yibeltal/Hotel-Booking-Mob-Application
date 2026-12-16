@@ -13,6 +13,7 @@ import { HotelsModule } from './hotels/hotels.module';
 import { HousekeepingModule } from './housekeeping/housekeeping.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { PaymentsModule } from './payments/payments.module';
+import { PlatformAdminModule } from './platform-admin/platform-admin.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RefundsModule } from './refunds/refunds.module';
 import { ReviewsModule } from './reviews/reviews.module';
@@ -33,6 +34,7 @@ import { StaffModule } from './staff/staff.module';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     PrismaModule,
     AuthModule,
+    PlatformAdminModule,
     HotelsModule,
     BookingsModule,
     PaymentsModule,
