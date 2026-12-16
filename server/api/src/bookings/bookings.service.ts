@@ -9,6 +9,7 @@ import { BookingStatus, HotelRole, RoomStatus } from '../generated/prisma';
 import { PrismaService } from '../prisma/prisma.service';
 import { generateBookingReference } from './booking-reference.util';
 import { isBookingTransitionAllowed } from './booking-state-machine';
+import { calculateStayPricing } from '../pricing/seasonal-pricing.util';
 import type { CreateBookingDto } from './dto/create-booking.dto';
 import type { CancelBookingDto } from './dto/cancel-booking.dto';
 
@@ -119,15 +120,37 @@ export class BookingsService {
               );
             }
 
-            if (!Number.isSafeInteger(roomType.basePriceMinor) || roomType.basePriceMinor < 0) {
-              throw new ConflictException('The room price is not valid for booking');
+            const seasonalRates = await tx.seasonalRate.findMany({
+              where: {
+                hotelId: hotel.id,
+                roomTypeId: roomType.id,
+                isActive: true,
+                startDate: { lt: checkOutDate },
+                endDate: { gte: checkInDate },
+              },
+              select: {
+                name: true,
+                startDate: true,
+                endDate: true,
+                pricePerNightMinor: true,
+              },
+              orderBy: { startDate: 'asc' },
+            });
+
+            let stayPricing;
+            try {
+              stayPricing = calculateStayPricing(
+                checkInDate,
+                checkOutDate,
+                roomType.basePriceMinor,
+                dto.numberOfRooms,
+                seasonalRates,
+              );
+            } catch {
+              throw new ConflictException('The room pricing is invalid for this booking.');
             }
 
-            const totalAmountMinor = roomType.basePriceMinor * dto.numberOfRooms * numberOfNights;
-
-            if (!Number.isSafeInteger(totalAmountMinor)) {
-              throw new BadRequestException('The calculated booking amount is too large');
-            }
+            const totalAmountMinor = stayPricing.totalAmountMinor;
 
             // Count physical rooms that are not out of service
             // or under maintenance.
@@ -188,7 +211,7 @@ export class BookingsService {
                 numberOfRooms: dto.numberOfRooms,
                 adultCount: dto.adultCount,
                 childCount: dto.childCount ?? 0,
-                nightlyRateMinor: roomType.basePriceMinor,
+                nightlyRateMinor: stayPricing.averageNightlyRateMinor,
                 totalAmountMinor,
                 currency: roomType.currency,
                 status: BookingStatus.PENDING,
