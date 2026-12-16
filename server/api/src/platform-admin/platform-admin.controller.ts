@@ -16,6 +16,7 @@ import {
 } from './platform-hotels.service';
 import { PlatformPaymentsService, type PlatformPaymentsQuery } from './platform-payments.service';
 import { PlatformRefundsService, type PlatformRefundsQuery } from './platform-refunds.service';
+import { PlatformRolesService } from './platform-roles.service';
 
 @ApiTags('platform-admin')
 @ApiBearerAuth()
@@ -29,12 +30,19 @@ export class PlatformAdminController {
     private readonly platformPaymentsService: PlatformPaymentsService,
     private readonly platformRefundsService: PlatformRefundsService,
     private readonly platformCustomersService: PlatformCustomersService,
+    private readonly platformRolesService: PlatformRolesService,
   ) {}
 
   @Get('overview')
   @ApiOperation({ summary: 'Get platform-wide administration overview' })
   getOverview() {
     return this.platformAdminService.getOverview();
+  }
+
+  @Get('roles')
+  @ApiOperation({ summary: 'List platform roles and assigned user counts' })
+  listRoles() {
+    return this.platformRolesService.list();
   }
 
   @Get('hotels')
