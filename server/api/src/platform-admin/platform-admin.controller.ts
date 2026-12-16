@@ -4,6 +4,7 @@ import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { PlatformAdminGuard } from './platform-admin.guard';
 import { PlatformAdminService } from './platform-admin.service';
+import { PlatformBookingsService, type PlatformBookingsQuery } from './platform-bookings.service';
 import { PlatformHotelsService, type PlatformHotelQuery } from './platform-hotels.service';
 
 @ApiTags('platform-admin')
@@ -14,6 +15,7 @@ export class PlatformAdminController {
   constructor(
     private readonly platformAdminService: PlatformAdminService,
     private readonly platformHotelsService: PlatformHotelsService,
+    private readonly platformBookingsService: PlatformBookingsService,
   ) {}
 
   @Get('overview')
@@ -42,5 +44,26 @@ export class PlatformAdminController {
   })
   getHotel(@Param('hotelId', ParseUUIDPipe) hotelId: string) {
     return this.platformHotelsService.getById(hotelId);
+  }
+
+  @Get('bookings')
+  @ApiOperation({
+    summary: 'List platform-wide bookings',
+  })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'q', required: false, type: String })
+  @ApiQuery({ name: 'status', required: false, type: String })
+  @ApiQuery({ name: 'hotelId', required: false, type: String })
+  listBookings(@Query() query: PlatformBookingsQuery) {
+    return this.platformBookingsService.list(query);
+  }
+
+  @Get('bookings/:bookingId')
+  @ApiOperation({
+    summary: 'Get complete booking details for platform administration',
+  })
+  getBooking(@Param('bookingId', ParseUUIDPipe) bookingId: string) {
+    return this.platformBookingsService.getById(bookingId);
   }
 }
