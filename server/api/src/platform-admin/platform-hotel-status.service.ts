@@ -1,13 +1,13 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
-  BadRequestException,
 } from '@nestjs/common';
-import { HotelStatus, Prisma } from '../generated/prisma';
+import { HotelStatus } from '../generated/prisma';
 import { PrismaService } from '../prisma/prisma.service';
 
-const manageableStatuses = [
+const manageableStatuses: HotelStatus[] = [
   HotelStatus.APPROVED,
   HotelStatus.ACTIVE,
   HotelStatus.INACTIVE,
