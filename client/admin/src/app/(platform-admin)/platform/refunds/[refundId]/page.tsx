@@ -79,7 +79,11 @@ function formatDate(value?: string | null) {
   });
 }
 
-function fullName(person?: { firstName?: string; lastName?: string; email?: string }) {
+function fullName(person?: {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+} | null)  {
   if (!person) return '—';
 
   const name = [person.firstName, person.lastName].filter(Boolean).join(' ');
