@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { HotelStatus, Prisma } from '../generated/prisma';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -32,7 +32,6 @@ export class PlatformHotelsService {
     const parsedLimit = Number.parseInt(query.limit ?? '20', 10);
 
     const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
-
     const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 100) : 20;
 
     return { page, limit, skip: (page - 1) * limit };
@@ -302,6 +301,53 @@ export class PlatformHotelsService {
         galleryImages: hotel._count.galleryImages,
       },
     };
+  }
+
+  private async changeApplicationStatus(
+    hotelId: string,
+    nextStatus: HotelStatus.APPROVED | HotelStatus.REJECTED,
+  ) {
+    const result = await this.prisma.hotel.updateMany({
+      where: {
+        id: hotelId,
+        deletedAt: null,
+        status: HotelStatus.PENDING_APPROVAL,
+      },
+      data: {
+        status: nextStatus,
+      },
+    });
+
+    if (result.count === 0) {
+      const hotel = await this.prisma.hotel.findFirst({
+        where: {
+          id: hotelId,
+          deletedAt: null,
+        },
+        select: {
+          id: true,
+          status: true,
+        },
+      });
+
+      if (!hotel) {
+        throw new NotFoundException('Hotel application not found.');
+      }
+
+      throw new ConflictException(
+        `This application cannot be ${nextStatus.toLowerCase()} because its current status is ${hotel.status}. Only pending applications can be reviewed.`,
+      );
+    }
+
+    return this.getApplicationById(hotelId);
+  }
+
+  async approveApplication(hotelId: string) {
+    return this.changeApplicationStatus(hotelId, HotelStatus.APPROVED);
+  }
+
+  async rejectApplication(hotelId: string) {
+    return this.changeApplicationStatus(hotelId, HotelStatus.REJECTED);
   }
 
   async getById(hotelId: string) {
