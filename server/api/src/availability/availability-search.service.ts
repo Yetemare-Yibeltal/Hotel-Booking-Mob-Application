@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { BookingStatus, RoomStatus } from '../generated/prisma';
 import { PrismaService } from '../prisma/prisma.service';
+import { calculateStayPricing } from '../pricing/seasonal-pricing.util';
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -151,6 +152,31 @@ export class AvailabilitySearchService {
       overlappingBookings.map((item) => [item.roomTypeId, item._sum.numberOfRooms ?? 0]),
     );
 
+    const seasonalRates = await this.prisma.seasonalRate.findMany({
+      where: {
+        hotelId: hotel.id,
+        roomTypeId: { in: roomTypes.map((roomType) => roomType.id) },
+        isActive: true,
+        startDate: { lt: checkOutDate },
+        endDate: { gte: checkInDate },
+      },
+      select: {
+        roomTypeId: true,
+        name: true,
+        startDate: true,
+        endDate: true,
+        pricePerNightMinor: true,
+      },
+      orderBy: { startDate: 'asc' },
+    });
+
+    const seasonalRatesByRoomType = new Map<string, typeof seasonalRates>();
+    for (const rate of seasonalRates) {
+      const existing = seasonalRatesByRoomType.get(rate.roomTypeId) ?? [];
+      existing.push(rate);
+      seasonalRatesByRoomType.set(rate.roomTypeId, existing);
+    }
+
     const results = roomTypes.map((roomType) => {
       const totalRooms = physicalRoomMap.get(roomType.id) ?? 0;
       const bookedRooms = bookedRoomMap.get(roomType.id) ?? 0;
@@ -163,17 +189,27 @@ export class AvailabilitySearchService {
 
       const hasEnoughChildCapacity = roomType.maxChildren * input.numberOfRooms >= childCount;
 
-      const isPriceValid =
-        Number.isSafeInteger(roomType.basePriceMinor) && roomType.basePriceMinor >= 0;
+      let stayPricing = null;
 
-      const totalPriceMinor = roomType.basePriceMinor * input.numberOfRooms * numberOfNights;
+      try {
+        stayPricing = calculateStayPricing(
+          checkInDate,
+          checkOutDate,
+          roomType.basePriceMinor,
+          input.numberOfRooms,
+          seasonalRatesByRoomType.get(roomType.id) ?? [],
+        );
+      } catch {
+        stayPricing = null;
+      }
+
+      const isPriceValid = stayPricing !== null;
 
       const isAvailable =
         hasEnoughRooms &&
         hasEnoughAdultCapacity &&
         hasEnoughChildCapacity &&
-        isPriceValid &&
-        Number.isSafeInteger(totalPriceMinor);
+        isPriceValid;
 
       return {
         ...roomType,
@@ -185,8 +221,9 @@ export class AvailabilitySearchService {
         hasEnoughChildCapacity,
         isAvailable,
         numberOfNights,
-        totalPriceMinor:
-          isPriceValid && Number.isSafeInteger(totalPriceMinor) ? totalPriceMinor : null,
+        totalPriceMinor: stayPricing?.totalAmountMinor ?? null,
+        averageNightlyRateMinor: stayPricing?.averageNightlyRateMinor ?? null,
+        nightlyPrices: stayPricing?.nightlyPrices ?? [],
       };
     });
 
