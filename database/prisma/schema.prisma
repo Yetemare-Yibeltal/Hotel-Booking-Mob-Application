@@ -44,6 +44,21 @@ enum RoomStatus {
   OUT_OF_SERVICE
 }
 
+enum MaintenanceTaskStatus {
+  REPORTED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum MaintenanceTaskPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
 enum HousekeepingTaskStatus {
   PENDING
   IN_PROGRESS
@@ -89,6 +104,13 @@ enum PaymentStatus {
   CANCELLED
 }
 
+enum RefundStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PROCESSED
+}
+
 // ---------- Identity ----------
 
 model User {
@@ -114,6 +136,10 @@ model User {
   housekeepingTasksAssigned HousekeepingTask[]      @relation("HousekeepingTaskAssignee")
   housekeepingTasksCreated  HousekeepingTask[]      @relation("HousekeepingTaskCreator")
   housekeepingTaskEvents    HousekeepingTaskEvent[]
+  maintenanceTasksReported  MaintenanceTask[]       @relation("MaintenanceTaskReporter")
+  maintenanceTasksAssigned  MaintenanceTask[]       @relation("MaintenanceTaskAssignee")
+  refundRequests            Refund[]                 @relation("RefundRequester")
+  refundsReviewed           Refund[]                 @relation("RefundReviewer")
 
   @@map("users")
 }
@@ -202,6 +228,8 @@ model Hotel {
   galleryImages          HotelGalleryImage[]
   housekeepingTasks      HousekeepingTask[]
   housekeepingTaskEvents HousekeepingTaskEvent[]
+  maintenanceTasks       MaintenanceTask[]
+  refunds                Refund[]
 
   @@index([status, city])
   @@map("hotels")
@@ -310,6 +338,7 @@ model Room {
   roomType          RoomType           @relation(fields: [roomTypeId, hotelId], references: [id, hotelId], onDelete: Restrict)
   roomAssignments   RoomAssignment[]
   housekeepingTasks HousekeepingTask[]
+  maintenanceTasks  MaintenanceTask[]
 
   @@unique([hotelId, roomNumber])
   @@unique([id, hotelId])
@@ -428,10 +457,39 @@ model Payment {
   updatedAt        DateTime      @updatedAt
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  refunds Refund[]
 
   @@index([bookingId, createdAt])
   @@index([status, createdAt])
   @@map("payments")
+}
+
+model Refund {
+  id                String       @id @default(uuid()) @db.Uuid
+  hotelId           String       @db.Uuid
+  paymentId         String       @db.Uuid
+  requestedByUserId String       @db.Uuid
+  reviewedByUserId  String?      @db.Uuid
+  amountMinor       Int
+  currency          String       @db.VarChar(3)
+  reason            String
+  status            RefundStatus @default(REQUESTED)
+  reviewNotes       String?
+  requestedAt       DateTime     @default(now())
+  reviewedAt        DateTime?
+  processedAt       DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  hotel       Hotel @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  payment     Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  requestedBy User @relation("RefundRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  reviewedBy  User? @relation("RefundReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([hotelId, status, createdAt])
+  @@index([paymentId, status])
+  @@index([requestedByUserId, createdAt])
+  @@map("refunds")
 }
 
 model HotelGalleryImage {
@@ -468,4 +526,37 @@ model HousekeepingTaskEvent {
   @@index([hotelId, taskId, createdAt])
   @@index([actorUserId, createdAt])
   @@map("housekeeping_task_events")
+}
+
+// ---------- Hotel Room Maintenance ----------
+
+model MaintenanceTask {
+  id               String                  @id @default(uuid()) @db.Uuid
+  hotelId          String                  @db.Uuid
+  roomId           String                  @db.Uuid
+  reportedByUserId String                  @db.Uuid
+  assignedToUserId String?                 @db.Uuid
+  title            String
+  description      String?
+  category         String?
+  status           MaintenanceTaskStatus   @default(REPORTED)
+  priority         MaintenanceTaskPriority @default(NORMAL)
+  scheduledFor     DateTime?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  resolutionNotes  String?
+  costMinor        Int?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  hotel      Hotel @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  room       Room  @relation(fields: [roomId, hotelId], references: [id, hotelId], onDelete: Restrict)
+  reportedBy User  @relation("MaintenanceTaskReporter", fields: [reportedByUserId], references: [id], onDelete: Restrict)
+  assignedTo User? @relation("MaintenanceTaskAssignee", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+
+  @@unique([id, hotelId])
+  @@index([hotelId, status, createdAt])
+  @@index([hotelId, roomId, status])
+  @@index([hotelId, assignedToUserId, status])
+  @@map("maintenance_tasks")
 }
