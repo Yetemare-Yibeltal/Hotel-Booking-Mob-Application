@@ -6,6 +6,7 @@ import { PlatformAdminGuard } from './platform-admin.guard';
 import { PlatformAdminService } from './platform-admin.service';
 import { PlatformBookingsService } from './platform-bookings.service';
 import { PlatformCustomersService } from './platform-customers.service';
+import { PlatformHotelStatusService } from './platform-hotel-status.service';
 import { PlatformHotelsService } from './platform-hotels.service';
 import { PlatformPaymentsService } from './platform-payments.service';
 import { PlatformRefundsService } from './platform-refunds.service';
@@ -18,6 +19,7 @@ import { PlatformRolesService } from './platform-roles.service';
     PlatformAdminGuard,
     PlatformAdminService,
     PlatformHotelsService,
+    PlatformHotelStatusService,
     PlatformBookingsService,
     PlatformPaymentsService,
     PlatformRefundsService,
@@ -27,6 +29,7 @@ import { PlatformRolesService } from './platform-roles.service';
   exports: [
     PlatformAdminService,
     PlatformHotelsService,
+    PlatformHotelStatusService,
     PlatformBookingsService,
     PlatformPaymentsService,
     PlatformRefundsService,
