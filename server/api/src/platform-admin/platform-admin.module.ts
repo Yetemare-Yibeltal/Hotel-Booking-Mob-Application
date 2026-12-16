@@ -1,3 +1,4 @@
+
 import { Module } from '@nestjs/common';
 
 import { AuthModule } from '../auth/auth.module';
@@ -7,6 +8,7 @@ import { PlatformAdminService } from './platform-admin.service';
 import { PlatformBookingsService } from './platform-bookings.service';
 import { PlatformHotelsService } from './platform-hotels.service';
 import { PlatformPaymentsService } from './platform-payments.service';
+import { PlatformRefundsService } from './platform-refunds.service';
 
 @Module({
   imports: [AuthModule],
@@ -17,12 +19,14 @@ import { PlatformPaymentsService } from './platform-payments.service';
     PlatformHotelsService,
     PlatformBookingsService,
     PlatformPaymentsService,
+    PlatformRefundsService,
   ],
   exports: [
     PlatformAdminService,
     PlatformHotelsService,
     PlatformBookingsService,
     PlatformPaymentsService,
+    PlatformRefundsService,
   ],
 })
 export class PlatformAdminModule {}
