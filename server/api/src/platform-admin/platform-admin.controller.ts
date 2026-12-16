@@ -9,7 +9,11 @@ import {
   PlatformCustomersService,
   type PlatformCustomersQuery,
 } from './platform-customers.service';
-import { PlatformHotelsService, type PlatformHotelQuery } from './platform-hotels.service';
+import {
+  PlatformHotelsService,
+  type PlatformHotelApplicationsQuery,
+  type PlatformHotelQuery,
+} from './platform-hotels.service';
 import { PlatformPaymentsService, type PlatformPaymentsQuery } from './platform-payments.service';
 import { PlatformRefundsService, type PlatformRefundsQuery } from './platform-refunds.service';
 
@@ -53,6 +57,26 @@ export class PlatformAdminController {
   })
   getHotel(@Param('hotelId', ParseUUIDPipe) hotelId: string) {
     return this.platformHotelsService.getById(hotelId);
+  }
+
+  @Get('hotel-applications')
+  @ApiOperation({
+    summary: 'List hotel applications for platform administration',
+  })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'q', required: false, type: String })
+  @ApiQuery({ name: 'status', required: false, type: String })
+  listHotelApplications(@Query() query: PlatformHotelApplicationsQuery) {
+    return this.platformHotelsService.listApplications(query);
+  }
+
+  @Get('hotel-applications/:applicationId')
+  @ApiOperation({
+    summary: 'Get hotel application details for platform administration',
+  })
+  getHotelApplication(@Param('applicationId', ParseUUIDPipe) applicationId: string) {
+    return this.platformHotelsService.getApplicationById(applicationId);
   }
 
   @Get('bookings')
