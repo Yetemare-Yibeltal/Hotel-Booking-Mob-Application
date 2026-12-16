@@ -4,6 +4,23 @@ import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Building2, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
 
+type LoginResult = {
+  success?: boolean;
+  message?: string | string[];
+  user?: {
+    roles?: string[];
+    hotels?: Array<{
+      role: string;
+      hotel: {
+        id: string;
+        slug: string;
+        name: string;
+        nameAm: string | null;
+      };
+    }>;
+  };
+};
+
 export default function LoginPage() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState('');
@@ -21,21 +38,32 @@ export default function LoginPage() {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier, password }),
+        body: JSON.stringify({
+          identifier: identifier.trim(),
+          password,
+        }),
       });
 
-      const result = await response.json();
+      const result = (await response.json()) as LoginResult;
 
       if (!response.ok) {
-        setError(
-          typeof result.message === 'string'
-            ? result.message
-            : 'Unable to sign in. Please check your details.',
-        );
+        const message = Array.isArray(result.message) ? result.message.join(', ') : result.message;
+
+        setError(message || 'Unable to sign in. Please check your details.');
         return;
       }
 
-      router.replace('/dashboard');
+      const roles = result.user?.roles ?? [];
+
+      if (roles.includes('PLATFORM_ADMIN') || roles.includes('SUPER_ADMIN')) {
+        router.replace('/platform');
+      } else if (result.user?.hotels && result.user.hotels.length > 0) {
+        router.replace('/dashboard');
+      } else {
+        setError('Your account does not have an authorized dashboard.');
+        return;
+      }
+
       router.refresh();
     } catch {
       setError('Cannot reach the admin service. Please try again.');
@@ -55,8 +83,7 @@ export default function LoginPage() {
           <p className="visual-eyebrow">GRACE HOTEL PLATFORM</p>
           <h1>Hospitality management, brought together.</h1>
           <p className="visual-description">
-            One workspace to manage hotel operations, reservations,
-            guest payments and your team.
+            One workspace to manage hotel operations, reservations, guest payments and your team.
           </p>
 
           <div className="visual-feature">
@@ -125,7 +152,11 @@ export default function LoginPage() {
               </button>
             </div>
 
-            {error && <div className="form-error" role="alert">{error}</div>}
+            {error && (
+              <div className="form-error" role="alert">
+                {error}
+              </div>
+            )}
 
             <button className="login-submit" type="submit" disabled={loading}>
               {loading ? 'Signing in...' : 'Sign in'}
@@ -137,9 +168,7 @@ export default function LoginPage() {
             Your session is protected with secure server-managed cookies.
           </p>
 
-          <p className="login-copyright">
-            © {new Date().getFullYear()} Grace Hotel Platform
-          </p>
+          <p className="login-copyright">© {new Date().getFullYear()} Grace Hotel Platform</p>
         </div>
       </section>
     </main>
