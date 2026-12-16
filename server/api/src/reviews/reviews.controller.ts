@@ -14,22 +14,10 @@ import { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
+import { CreateReviewDto } from './dto/create-review.dto';
+import { RespondToReviewDto } from './dto/respond-to-review.dto';
+import { UpdateReviewVisibilityDto } from './dto/update-review-visibility.dto';
 import { ReviewsService } from './reviews.service';
-
-interface CreateReviewBody {
-  bookingId: string;
-  rating: number;
-  title?: string;
-  comment: string;
-}
-
-interface RespondToReviewBody {
-  response: string;
-}
-
-interface UpdateReviewVisibilityBody {
-  isVisible: boolean;
-}
 
 @ApiTags('Reviews')
 @Controller('hotels/:hotelId/reviews')
@@ -64,7 +52,7 @@ export class ReviewsController {
   @ApiOperation({
     summary: 'Create a review for a completed booking',
   })
-  createReview(@CurrentUser() user: AuthUser, @Body() dto: CreateReviewBody) {
+  createReview(@CurrentUser() user: AuthUser, @Body() dto: CreateReviewDto) {
     return this.reviewsService.createForCustomer(
       user.id,
       dto.bookingId,
@@ -101,7 +89,7 @@ export class ReviewsController {
     @CurrentUser() user: AuthUser,
     @Param('hotelId', ParseUUIDPipe) hotelId: string,
     @Param('reviewId', ParseUUIDPipe) reviewId: string,
-    @Body() dto: RespondToReviewBody,
+    @Body() dto: RespondToReviewDto,
   ) {
     return this.reviewsService.respondForHotel(user.id, hotelId, reviewId, dto.response);
   }
@@ -114,7 +102,7 @@ export class ReviewsController {
     @CurrentUser() user: AuthUser,
     @Param('hotelId', ParseUUIDPipe) hotelId: string,
     @Param('reviewId', ParseUUIDPipe) reviewId: string,
-    @Body() dto: UpdateReviewVisibilityBody,
+    @Body() dto: UpdateReviewVisibilityDto,
   ) {
     return this.reviewsService.setVisibilityForHotel(user.id, hotelId, reviewId, dto.isVisible);
   }
