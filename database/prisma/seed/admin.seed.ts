@@ -1,7 +1,6 @@
 import { hash } from 'bcryptjs';
 import type { PrismaClient } from '../../../server/api/src/generated/prisma';
 
-// Administrator credentials are read from database/.env.
 export async function seedAdmin(prisma: PrismaClient): Promise<void> {
   const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.SEED_ADMIN_PASSWORD;
@@ -22,12 +21,15 @@ export async function seedAdmin(prisma: PrismaClient): Promise<void> {
     update: {
       passwordHash,
       emailVerifiedAt: new Date(),
+      isActive: true,
+      deletedAt: null,
     },
     create: {
       email,
       passwordHash,
       fullName: 'Platform Administrator',
       emailVerifiedAt: new Date(),
+      isActive: true,
     },
   });
 
