@@ -9,6 +9,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Clock,
+  History,
   Loader2,
   Play,
   RefreshCw,
@@ -43,6 +44,17 @@ type StaffMember = {
   fullName?: string;
 };
 
+type HousekeepingTaskEvent = {
+  id: string;
+  eventType: 'CREATED' | 'ASSIGNED' | 'UNASSIGNED' | 'STARTED' | 'COMPLETED' | 'CANCELLED';
+  description?: string | null;
+  createdAt: string;
+  actor?: {
+    id: string;
+    fullName: string;
+  };
+};
+
 type HousekeepingTask = {
   id: string;
   title: string;
@@ -74,6 +86,7 @@ type HousekeepingTask = {
     id: string;
     fullName: string;
   };
+  events?: HousekeepingTaskEvent[];
 };
 
 function unwrap(value: any): any {
@@ -148,6 +161,34 @@ function priorityStyle(priority: TaskPriority) {
       return 'bg-gray-100 text-gray-700';
     default:
       return 'bg-blue-100 text-blue-800';
+  }
+}
+
+function eventLabel(eventType: HousekeepingTaskEvent['eventType']) {
+  const labels: Record<HousekeepingTaskEvent['eventType'], string> = {
+    CREATED: 'Task created',
+    ASSIGNED: 'Employee assigned',
+    UNASSIGNED: 'Employee assignment removed',
+    STARTED: 'Work started',
+    COMPLETED: 'Task completed',
+    CANCELLED: 'Task cancelled',
+  };
+
+  return labels[eventType] || eventType.replaceAll('_', ' ');
+}
+
+function eventStyle(eventType: HousekeepingTaskEvent['eventType']) {
+  switch (eventType) {
+    case 'COMPLETED':
+      return 'bg-green-100 text-green-700';
+    case 'CANCELLED':
+      return 'bg-red-100 text-red-700';
+    case 'STARTED':
+      return 'bg-blue-100 text-blue-700';
+    case 'ASSIGNED':
+      return 'bg-purple-100 text-purple-700';
+    default:
+      return 'bg-gray-100 text-gray-700';
   }
 }
 
@@ -257,8 +298,11 @@ export default function HousekeepingTaskDetailPage() {
       });
 
       setNotice(
-        `Task ${action === 'start' ? 'started' : action === 'complete' ? 'completed' : 'cancelled'} successfully.`,
+        `Task ${
+          action === 'start' ? 'started' : action === 'complete' ? 'completed' : 'cancelled'
+        } successfully.`,
       );
+
       await loadTask();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to update this task.');
@@ -328,6 +372,7 @@ export default function HousekeepingTaskDetailPage() {
   if (!task) return null;
 
   const assignedName = task.assignedTo?.fullName || 'Unassigned';
+  const events = task.events ?? [];
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
@@ -439,41 +484,64 @@ export default function HousekeepingTaskDetailPage() {
       </section>
 
       <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h2 className="font-semibold text-gray-900">Task timeline</h2>
-
-        <div className="mt-5 space-y-5">
-          <div className="flex gap-3">
-            <div className="mt-1 h-2.5 w-2.5 rounded-full bg-gray-400" />
-            <div>
-              <p className="text-sm font-medium text-gray-900">Task created</p>
-              <p className="text-sm text-gray-500">{formatDate(task.createdAt)}</p>
-            </div>
-          </div>
-
-          <div className="flex gap-3">
-            <div
-              className={`mt-1 h-2.5 w-2.5 rounded-full ${
-                task.startedAt ? 'bg-blue-500' : 'bg-gray-200'
-              }`}
-            />
-            <div>
-              <p className="text-sm font-medium text-gray-900">Work started</p>
-              <p className="text-sm text-gray-500">{formatDate(task.startedAt)}</p>
-            </div>
-          </div>
-
-          <div className="flex gap-3">
-            <div
-              className={`mt-1 h-2.5 w-2.5 rounded-full ${
-                task.completedAt ? 'bg-green-500' : 'bg-gray-200'
-              }`}
-            />
-            <div>
-              <p className="text-sm font-medium text-gray-900">Work completed</p>
-              <p className="text-sm text-gray-500">{formatDate(task.completedAt)}</p>
-            </div>
-          </div>
+        <div className="flex items-center gap-2">
+          <History className="h-5 w-5 text-gray-500" />
+          <h2 className="font-semibold text-gray-900">Activity history</h2>
+          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+            {events.length}
+          </span>
         </div>
+
+        <p className="mt-1 text-sm text-gray-500">
+          Recorded actions and the people who performed them.
+        </p>
+
+        {events.length === 0 ? (
+          <div className="mt-5 rounded-lg border border-dashed border-gray-300 p-5 text-center">
+            <History className="mx-auto h-7 w-7 text-gray-300" />
+            <p className="mt-2 text-sm font-medium text-gray-700">No activity history available</p>
+            <p className="mt-1 text-xs text-gray-500">
+              New actions will appear here as they are recorded.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-5 space-y-0">
+            {events.map((event, index) => (
+              <div key={event.id} className="relative flex gap-4 pb-6 last:pb-0">
+                {index !== events.length - 1 && (
+                  <div className="absolute bottom-0 left-[11px] top-6 w-px bg-gray-200" />
+                )}
+
+                <div className="relative z-10 mt-1 h-6 w-6 shrink-0 rounded-full border border-gray-200 bg-white flex items-center justify-center">
+                  <span className="h-2 w-2 rounded-full bg-gray-500" />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-semibold text-gray-900">
+                      {eventLabel(event.eventType)}
+                    </p>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${eventStyle(event.eventType)}`}
+                    >
+                      {event.eventType.replaceAll('_', ' ')}
+                    </span>
+                  </div>
+
+                  {event.description && (
+                    <p className="mt-1 text-sm text-gray-600">{event.description}</p>
+                  )}
+
+                  <p className="mt-2 text-xs text-gray-500">
+                    By {event.actor?.fullName || 'Hotel staff'}
+                  </p>
+
+                  <p className="mt-1 text-xs text-gray-400">{formatDate(event.createdAt)}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {canManage && task.status !== 'COMPLETED' && task.status !== 'CANCELLED' && (
