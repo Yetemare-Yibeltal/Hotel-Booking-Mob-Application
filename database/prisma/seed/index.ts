@@ -11,6 +11,12 @@ async function main(): Promise<void> {
     throw new Error('The development seed must not run in production');
   }
 
+  if (process.env.SEED_ADMIN_ONLY === 'true') {
+    await seedRoles(prisma);
+    await seedAdmin(prisma);
+    return;
+  }
+
   await seedRoles(prisma);
   await seedAmenities(prisma);
   await seedAdmin(prisma);
