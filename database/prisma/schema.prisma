@@ -140,6 +140,8 @@ model User {
   maintenanceTasksAssigned  MaintenanceTask[]       @relation("MaintenanceTaskAssignee")
   refundRequests            Refund[]                 @relation("RefundRequester")
   refundsReviewed           Refund[]                 @relation("RefundReviewer")
+  reviews                   Review[]                 @relation("ReviewAuthor")
+  reviewsResponded          Review[]                 @relation("ReviewResponder")
 
   @@map("users")
 }
@@ -230,6 +232,7 @@ model Hotel {
   housekeepingTaskEvents HousekeepingTaskEvent[]
   maintenanceTasks       MaintenanceTask[]
   refunds                Refund[]
+  reviews                Review[]
 
   @@index([status, city])
   @@map("hotels")
@@ -381,6 +384,7 @@ model Booking {
   roomType        RoomType         @relation(fields: [roomTypeId, hotelId], references: [id, hotelId], onDelete: Restrict)
   payments        Payment[]
   roomAssignments RoomAssignment[]
+  review          Review?
 
   @@unique([id, hotelId])
   @@index([userId, createdAt])
@@ -388,6 +392,33 @@ model Booking {
   @@index([hotelId, status])
   @@index([roomTypeId, checkInDate, checkOutDate])
   @@map("bookings")
+}
+
+model Review {
+  id             String    @id @default(uuid()) @db.Uuid
+  hotelId        String    @db.Uuid
+  bookingId      String    @db.Uuid
+  userId         String    @db.Uuid
+  rating         Int
+  title          String?   @db.VarChar(150)
+  comment        String    @db.VarChar(3000)
+  response       String?   @db.VarChar(3000)
+  respondedById  String?   @db.Uuid
+  respondedAt    DateTime?
+  isVisible      Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  hotel       Hotel   @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  booking     Booking @relation(fields: [bookingId, hotelId], references: [id, hotelId], onDelete: Restrict)
+  user        User    @relation("ReviewAuthor", fields: [userId], references: [id], onDelete: Restrict)
+  respondedBy User?   @relation("ReviewResponder", fields: [respondedById], references: [id], onDelete: SetNull)
+
+  @@unique([bookingId, hotelId])
+  @@index([hotelId, isVisible, createdAt])
+  @@index([userId, createdAt])
+  @@index([rating])
+  @@map("reviews")
 }
 
 // ---------- Physical Room Assignments ----------
