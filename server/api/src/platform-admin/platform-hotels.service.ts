@@ -1,0 +1,186 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { HotelStatus, Prisma } from '../generated/prisma';
+import { PrismaService } from '../prisma/prisma.service';
+
+export type PlatformHotelQuery = {
+  page?: string;
+  limit?: string;
+  q?: string;
+  status?: string;
+};
+
+@Injectable()
+export class PlatformHotelsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(query: PlatformHotelQuery) {
+    const parsedPage = Number.parseInt(query.page ?? '1', 10);
+    const parsedLimit = Number.parseInt(query.limit ?? '20', 10);
+
+    const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
+    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 100) : 20;
+
+    const where: Prisma.HotelWhereInput = {
+      deletedAt: null,
+    };
+
+    if (query.status && Object.values(HotelStatus).includes(query.status as HotelStatus)) {
+      where.status = query.status as HotelStatus;
+    }
+
+    const search = query.q?.trim();
+
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { slug: { contains: search, mode: 'insensitive' } },
+        { city: { contains: search, mode: 'insensitive' } },
+        { email: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    const [total, items] = await this.prisma.$transaction([
+      this.prisma.hotel.count({ where }),
+      this.prisma.hotel.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          nameAm: true,
+          status: true,
+          address: true,
+          city: true,
+          region: true,
+          country: true,
+          phone: true,
+          email: true,
+          currency: true,
+          createdAt: true,
+          updatedAt: true,
+          _count: {
+            select: {
+              memberships: true,
+              rooms: true,
+              roomTypes: true,
+              bookings: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+      items: items.map((hotel) => ({
+        id: hotel.id,
+        slug: hotel.slug,
+        name: hotel.name,
+        nameAm: hotel.nameAm,
+        status: hotel.status,
+        address: hotel.address,
+        city: hotel.city,
+        region: hotel.region,
+        country: hotel.country,
+        phone: hotel.phone,
+        email: hotel.email,
+        currency: hotel.currency,
+        createdAt: hotel.createdAt,
+        updatedAt: hotel.updatedAt,
+        counts: {
+          staff: hotel._count.memberships,
+          rooms: hotel._count.rooms,
+          roomTypes: hotel._count.roomTypes,
+          bookings: hotel._count.bookings,
+        },
+      })),
+    };
+  }
+
+  async getById(hotelId: string) {
+    const hotel = await this.prisma.hotel.findFirst({
+      where: {
+        id: hotelId,
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        nameAm: true,
+        description: true,
+        descriptionAm: true,
+        status: true,
+        address: true,
+        city: true,
+        region: true,
+        country: true,
+        latitude: true,
+        longitude: true,
+        phone: true,
+        email: true,
+        checkInTime: true,
+        checkOutTime: true,
+        currency: true,
+        createdAt: true,
+        updatedAt: true,
+        memberships: {
+          where: { isActive: true },
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true,
+            role: true,
+            createdAt: true,
+            user: {
+              select: {
+                id: true,
+                fullName: true,
+                email: true,
+                phone: true,
+                isActive: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            memberships: true,
+            rooms: true,
+            roomTypes: true,
+            bookings: true,
+            amenities: true,
+            galleryImages: true,
+            reviews: true,
+          },
+        },
+      },
+    });
+
+    if (!hotel) {
+      throw new NotFoundException('Hotel not found.');
+    }
+
+    return {
+      ...hotel,
+      latitude: hotel.latitude === null ? null : Number(hotel.latitude),
+      longitude: hotel.longitude === null ? null : Number(hotel.longitude),
+      counts: {
+        staff: hotel._count.memberships,
+        rooms: hotel._count.rooms,
+        roomTypes: hotel._count.roomTypes,
+        bookings: hotel._count.bookings,
+        amenities: hotel._count.amenities,
+        galleryImages: hotel._count.galleryImages,
+        reviews: hotel._count.reviews,
+      },
+      memberships: hotel.memberships,
+    };
+  }
+}
