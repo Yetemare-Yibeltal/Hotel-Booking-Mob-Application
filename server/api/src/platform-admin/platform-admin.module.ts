@@ -9,6 +9,7 @@ import { PlatformCustomersService } from './platform-customers.service';
 import { PlatformHotelsService } from './platform-hotels.service';
 import { PlatformPaymentsService } from './platform-payments.service';
 import { PlatformRefundsService } from './platform-refunds.service';
+import { PlatformRolesService } from './platform-roles.service';
 
 @Module({
   imports: [AuthModule],
@@ -21,6 +22,7 @@ import { PlatformRefundsService } from './platform-refunds.service';
     PlatformPaymentsService,
     PlatformRefundsService,
     PlatformCustomersService,
+    PlatformRolesService,
   ],
   exports: [
     PlatformAdminService,
@@ -29,6 +31,7 @@ import { PlatformRefundsService } from './platform-refunds.service';
     PlatformPaymentsService,
     PlatformRefundsService,
     PlatformCustomersService,
+    PlatformRolesService,
   ],
 })
 export class PlatformAdminModule {}
