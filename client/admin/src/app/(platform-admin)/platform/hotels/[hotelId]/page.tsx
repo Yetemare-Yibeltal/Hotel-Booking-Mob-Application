@@ -50,6 +50,8 @@ type HotelDetails = {
   memberships: HotelMembership[];
 };
 
+type ManageableStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
+
 function formatStatus(status: string) {
   return status
     .replaceAll('_', ' ')
@@ -64,6 +66,21 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
+function getAvailableStatusActions(status: string): ManageableStatus[] {
+  switch (status) {
+    case 'APPROVED':
+      return ['ACTIVE'];
+    case 'ACTIVE':
+      return ['INACTIVE', 'SUSPENDED'];
+    case 'INACTIVE':
+      return ['ACTIVE', 'SUSPENDED'];
+    case 'SUSPENDED':
+      return ['ACTIVE', 'INACTIVE'];
+    default:
+      return [];
+  }
+}
+
 export default function PlatformHotelDetailsPage() {
   const params = useParams<{ hotelId: string }>();
   const hotelId = params.hotelId;
@@ -71,6 +88,9 @@ export default function PlatformHotelDetailsPage() {
   const [hotel, setHotel] = useState<HotelDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [statusUpdating, setStatusUpdating] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('');
+  const [statusError, setStatusError] = useState('');
 
   const loadHotel = useCallback(async () => {
     if (!hotelId) return;
@@ -106,6 +126,49 @@ export default function PlatformHotelDetailsPage() {
   useEffect(() => {
     void loadHotel();
   }, [loadHotel]);
+
+  const updateHotelStatus = async (nextStatus: ManageableStatus) => {
+    if (!hotel || statusUpdating) return;
+
+    const confirmed = window.confirm(
+      `Are you sure you want to change ${hotel.name} from ${formatStatus(hotel.status)} to ${formatStatus(nextStatus)}?`,
+    );
+
+    if (!confirmed) return;
+
+    setStatusUpdating(true);
+    setStatusMessage('');
+    setStatusError('');
+
+    try {
+      const response = await fetch(`/api/platform/hotels/${encodeURIComponent(hotel.id)}/status`, {
+        method: 'PATCH',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+
+      const result = await response.json();
+
+      if (response.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Unable to update hotel status.');
+      }
+
+      setStatusMessage(`Hotel status successfully changed to ${formatStatus(nextStatus)}.`);
+      await loadHotel();
+    } catch (err) {
+      setStatusError(err instanceof Error ? err.message : 'Unable to update hotel status.');
+    } finally {
+      setStatusUpdating(false);
+    }
+  };
 
   if (loading && !hotel) {
     return (
@@ -179,6 +242,8 @@ export default function PlatformHotelDetailsPage() {
     { label: 'Reviews', value: hotel.counts.reviews },
   ];
 
+  const availableStatusActions = getAvailableStatusActions(hotel.status);
+
   return (
     <main className="hotel-details">
       <div className="breadcrumbs">
@@ -206,6 +271,57 @@ export default function PlatformHotelDetailsPage() {
           </button>
         </div>
       </header>
+
+      <section className="panel status-panel">
+        <div className="panel-heading">
+          <div>
+            <h2>Hotel status management</h2>
+            <p>Control this hotel's operational availability on the platform.</p>
+          </div>
+          <span className={`status status-${hotel.status.toLowerCase().replaceAll('_', '-')}`}>
+            {formatStatus(hotel.status)}
+          </span>
+        </div>
+
+        <div className="status-controls">
+          {availableStatusActions.length > 0 ? (
+            availableStatusActions.map((nextStatus) => (
+              <button
+                key={nextStatus}
+                type="button"
+                className={`status-action status-action-${nextStatus.toLowerCase()}`}
+                onClick={() => void updateHotelStatus(nextStatus)}
+                disabled={statusUpdating}
+              >
+                {statusUpdating
+                  ? 'Updating...'
+                  : nextStatus === 'ACTIVE'
+                    ? 'Activate hotel'
+                    : nextStatus === 'INACTIVE'
+                      ? 'Deactivate hotel'
+                      : 'Suspend hotel'}
+              </button>
+            ))
+          ) : (
+            <p className="status-note">
+              This hotel cannot be changed through operational status management.
+              {hotel.status === 'PENDING_APPROVAL' && ' Review its application before activation.'}
+            </p>
+          )}
+        </div>
+
+        {statusMessage && (
+          <p className="status-feedback success" role="status">
+            {statusMessage}
+          </p>
+        )}
+
+        {statusError && (
+          <p className="status-feedback failure" role="alert">
+            {statusError}
+          </p>
+        )}
+      </section>
 
       <section className="statistics-grid">
         {statistics.map((item) => (
@@ -478,6 +594,63 @@ export default function PlatformHotelDetailsPage() {
 
         .stat-card strong {
           font-size: 25px;
+        }
+
+        .status-controls {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          padding: 18px 20px;
+        }
+
+        .status-action {
+          padding: 10px 15px;
+          border: 0;
+          border-radius: 8px;
+          color: white;
+          font-size: 12px;
+          font-weight: 650;
+          cursor: pointer;
+        }
+
+        .status-action-active {
+          background: #15803d;
+        }
+
+        .status-action-inactive {
+          background: #475569;
+        }
+
+        .status-action-suspended {
+          background: #b91c1c;
+        }
+
+        .status-action:disabled {
+          cursor: not-allowed;
+          opacity: 0.55;
+        }
+
+        .status-note {
+          margin: 0;
+          color: #64748b;
+          font-size: 13px;
+        }
+
+        .status-feedback {
+          margin: 0 20px 18px;
+          padding: 11px 13px;
+          border-radius: 8px;
+          font-size: 13px;
+        }
+
+        .success {
+          background: #dcfce7;
+          color: #166534;
+        }
+
+        .failure {
+          background: #fee2e2;
+          color: #991b1b;
         }
 
         .content-grid {
