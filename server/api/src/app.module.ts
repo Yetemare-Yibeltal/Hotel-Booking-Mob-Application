@@ -19,12 +19,12 @@ import { ReviewsModule } from './reviews/reviews.module';
 import { RoomAssignmentsModule } from './room-assignments/room-assignments.module';
 import { RoomsModule } from './rooms/rooms.module';
 import { RoomTypesModule } from './room-types/room-types.module';
-import { StaffModule } from './staff/staff.module';
 import { SeasonalRatesModule } from './seasonal-rates/seasonal-rates.module';
+import { SpacesModule } from './spaces/spaces.module';
+import { StaffModule } from './staff/staff.module';
 
 @Module({
   imports: [
-    SeasonalRatesModule,
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
@@ -46,6 +46,8 @@ import { SeasonalRatesModule } from './seasonal-rates/seasonal-rates.module';
     StaffModule,
     HousekeepingModule,
     MaintenanceModule,
+    SeasonalRatesModule,
+    SpacesModule,
     HealthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

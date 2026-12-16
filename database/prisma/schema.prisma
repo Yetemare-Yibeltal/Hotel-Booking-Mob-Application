@@ -111,6 +111,32 @@ enum RefundStatus {
   PROCESSED
 }
 
+
+enum SpaceCategory {
+  CONFERENCE_HALL
+  EVENT_HALL
+  RESTAURANT
+  SWIMMING_POOL
+  GYM
+  SPA
+  OTHER
+}
+
+enum SpaceStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+}
+
+enum SpaceBookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  REJECTED
+  COMPLETED
+  NO_SHOW
+}
+
 // ---------- Identity ----------
 
 model User {
@@ -237,6 +263,7 @@ model Hotel {
   @@index([status, city])
   @@map("hotels")
   seasonalRates          SeasonalRate[]
+  spaces                 Space[]
 }
 
 model HotelMembership {
@@ -614,4 +641,58 @@ model MaintenanceTask {
   @@index([hotelId, roomId, status])
   @@index([hotelId, assignedToUserId, status])
   @@map("maintenance_tasks")
+}
+
+
+// ---------- Hotel Spaces and Venue Reservations ----------
+
+model Space {
+  id                String        @id @default(uuid()) @db.Uuid
+  hotelId           String        @db.Uuid
+  name              String
+  nameAm            String?
+  description       String?
+  descriptionAm     String?
+  category          SpaceCategory @default(OTHER)
+  capacity          Int
+  location          String?
+  pricePerHourMinor Int?
+  pricePerDayMinor  Int?
+  currency          String        @default("ETB") @db.VarChar(3)
+  status            SpaceStatus   @default(ACTIVE)
+  isAvailable       Boolean       @default(true)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  hotel    Hotel          @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  bookings SpaceBooking[]
+
+  @@unique([id, hotelId])
+  @@index([hotelId, status])
+  @@index([hotelId, category])
+  @@map("spaces")
+}
+
+model SpaceBooking {
+  id               String             @id @default(uuid()) @db.Uuid
+  hotelId          String             @db.Uuid
+  spaceId          String             @db.Uuid
+  customerName     String
+  customerPhone    String?
+  customerEmail    String?
+  startAt          DateTime
+  endAt            DateTime
+  guestCount       Int
+  totalAmountMinor Int
+  status           SpaceBookingStatus @default(PENDING)
+  notes            String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  space Space @relation(fields: [spaceId, hotelId], references: [id, hotelId], onDelete: Cascade)
+
+  @@index([hotelId, startAt, endAt])
+  @@index([spaceId, startAt, endAt])
+  @@index([hotelId, status])
+  @@map("space_bookings")
 }
