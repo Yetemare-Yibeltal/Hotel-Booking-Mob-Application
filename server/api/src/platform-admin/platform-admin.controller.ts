@@ -1,4 +1,13 @@
-import { Controller, Get, Param, ParseUUIDPipe, Patch, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -9,6 +18,7 @@ import {
   PlatformCustomersService,
   type PlatformCustomersQuery,
 } from './platform-customers.service';
+import { PlatformHotelStatusService } from './platform-hotel-status.service';
 import {
   PlatformHotelsService,
   type PlatformHotelApplicationsQuery,
@@ -18,6 +28,10 @@ import { PlatformPaymentsService, type PlatformPaymentsQuery } from './platform-
 import { PlatformRefundsService, type PlatformRefundsQuery } from './platform-refunds.service';
 import { PlatformRolesService } from './platform-roles.service';
 
+class ChangeHotelStatusDto {
+  status!: string;
+}
+
 @ApiTags('platform-admin')
 @ApiBearerAuth()
 @Controller('platform/admin')
@@ -26,6 +40,7 @@ export class PlatformAdminController {
   constructor(
     private readonly platformAdminService: PlatformAdminService,
     private readonly platformHotelsService: PlatformHotelsService,
+    private readonly platformHotelStatusService: PlatformHotelStatusService,
     private readonly platformBookingsService: PlatformBookingsService,
     private readonly platformPaymentsService: PlatformPaymentsService,
     private readonly platformRefundsService: PlatformRefundsService,
@@ -59,6 +74,15 @@ export class PlatformAdminController {
   @ApiOperation({ summary: 'Get complete hotel details for platform administration' })
   getHotel(@Param('hotelId', ParseUUIDPipe) hotelId: string) {
     return this.platformHotelsService.getById(hotelId);
+  }
+
+  @Patch('hotels/:hotelId/status')
+  @ApiOperation({ summary: 'Change the operational status of a hotel' })
+  changeHotelStatus(
+    @Param('hotelId', ParseUUIDPipe) hotelId: string,
+    @Body() body: ChangeHotelStatusDto,
+  ) {
+    return this.platformHotelStatusService.changeStatus(hotelId, body.status);
   }
 
   @Get('hotel-applications')
