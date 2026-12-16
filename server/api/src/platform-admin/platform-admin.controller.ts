@@ -7,6 +7,7 @@ import { PlatformAdminService } from './platform-admin.service';
 import { PlatformBookingsService, type PlatformBookingsQuery } from './platform-bookings.service';
 import { PlatformHotelsService, type PlatformHotelQuery } from './platform-hotels.service';
 import { PlatformPaymentsService, type PlatformPaymentsQuery } from './platform-payments.service';
+import { PlatformRefundsService, type PlatformRefundsQuery } from './platform-refunds.service';
 
 @ApiTags('platform-admin')
 @ApiBearerAuth()
@@ -18,6 +19,7 @@ export class PlatformAdminController {
     private readonly platformHotelsService: PlatformHotelsService,
     private readonly platformBookingsService: PlatformBookingsService,
     private readonly platformPaymentsService: PlatformPaymentsService,
+    private readonly platformRefundsService: PlatformRefundsService,
   ) {}
 
   @Get('overview')
@@ -87,5 +89,25 @@ export class PlatformAdminController {
   })
   getPayment(@Param('paymentId', ParseUUIDPipe) paymentId: string) {
     return this.platformPaymentsService.getById(paymentId);
+  }
+
+  @Get('refunds')
+  @ApiOperation({
+    summary: 'List platform-wide refunds',
+  })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'q', required: false, type: String })
+  @ApiQuery({ name: 'status', required: false, type: String })
+  listRefunds(@Query() query: PlatformRefundsQuery) {
+    return this.platformRefundsService.list(query);
+  }
+
+  @Get('refunds/:refundId')
+  @ApiOperation({
+    summary: 'Get complete refund details for platform administration',
+  })
+  getRefund(@Param('refundId', ParseUUIDPipe) refundId: string) {
+    return this.platformRefundsService.getById(refundId);
   }
 }
