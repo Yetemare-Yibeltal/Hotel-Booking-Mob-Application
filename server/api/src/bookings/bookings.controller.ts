@@ -10,10 +10,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { BookingStatus } from '../generated/prisma';
 import { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { BookingsService } from './bookings.service';
+import { StaffBookingActionsService } from './staff-booking-actions.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { CancelBookingDto } from './dto/cancel-booking.dto';
 
@@ -26,12 +28,19 @@ interface HotelBookingListQuery {
   checkInTo?: string;
 }
 
+interface UpdateStaffBookingStatusDto {
+  status: BookingStatus;
+}
+
 @ApiTags('Bookings')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller()
 export class BookingsController {
-  constructor(private readonly bookingsService: BookingsService) {}
+  constructor(
+    private readonly bookingsService: BookingsService,
+    private readonly staffBookingActionsService: StaffBookingActionsService,
+  ) {}
 
   @Post('hotels/:slug/bookings')
   @ApiOperation({ summary: 'Create a customer hotel booking' })
@@ -73,5 +82,23 @@ export class BookingsController {
     @Query() query: HotelBookingListQuery,
   ) {
     return this.bookingsService.findForHotelStaff(user.id, hotelId, query);
+  }
+
+  @Patch('hotels/:hotelId/staff/bookings/:bookingId/status')
+  @ApiOperation({
+    summary: 'Check in or check out a guest booking',
+  })
+  updateStaffBookingStatus(
+    @CurrentUser() user: AuthUser,
+    @Param('hotelId', ParseUUIDPipe) hotelId: string,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+    @Body() dto: UpdateStaffBookingStatusDto,
+  ) {
+    return this.staffBookingActionsService.transitionBooking(
+      user.id,
+      hotelId,
+      bookingId,
+      dto.status,
+    );
   }
 }
