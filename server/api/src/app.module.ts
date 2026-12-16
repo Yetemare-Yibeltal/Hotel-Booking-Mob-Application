@@ -20,9 +20,11 @@ import { RoomAssignmentsModule } from './room-assignments/room-assignments.modul
 import { RoomsModule } from './rooms/rooms.module';
 import { RoomTypesModule } from './room-types/room-types.module';
 import { StaffModule } from './staff/staff.module';
+import { SeasonalRatesModule } from './seasonal-rates/seasonal-rates.module';
 
 @Module({
   imports: [
+    SeasonalRatesModule,
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
