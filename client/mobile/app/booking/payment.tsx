@@ -90,7 +90,7 @@ export default function PaymentScreen() {
     }
   }, [activePayment, payments]);
 
-  const handleInitiatePayment = async () => {
+  const submitPaymentRequest = async (replacingPending: boolean) => {
     clearError();
 
     try {
@@ -101,12 +101,44 @@ export default function PaymentScreen() {
       setActivePayment(payment);
 
       Alert.alert(
-        'Payment request created',
-        'Your payment request has been recorded. Its status will remain pending until the hotel verifies and records payment.',
+        replacingPending ? 'Payment method changed' : 'Payment request saved',
+        replacingPending
+          ? 'Your previous pending request has been cancelled and preserved in payment history. Your new request will remain pending until the hotel verifies and records payment.'
+          : 'Your payment request has been recorded. Its status will remain pending until the hotel verifies and records payment.',
       );
     } catch {
       // The hook exposes the actual API error on the screen.
     }
+  };
+
+  const handleInitiatePayment = () => {
+    const pendingPayment = payments.find(
+      (payment) => payment.status === 'PENDING',
+    );
+
+    if (pendingPayment && pendingPayment.method !== selectedMethod) {
+      Alert.alert(
+        'Replace pending payment request?',
+        `You already have a pending ${getMethodLabel(pendingPayment.method)} request. Choosing ${getMethodLabel(selectedMethod)} will cancel that pending request and create a new one. Your previous request will remain in payment history.`,
+        [
+          {
+            text: 'Keep current request',
+            style: 'cancel',
+          },
+          {
+            text: 'Replace request',
+            style: 'destructive',
+            onPress: () => {
+              void submitPaymentRequest(true);
+            },
+          },
+        ],
+      );
+
+      return;
+    }
+
+    void submitPaymentRequest(false);
   };
 
   if (!bookingReference.trim()) {
