@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -18,6 +19,10 @@ import {
   PlatformCustomersService,
   type PlatformCustomersQuery,
 } from './platform-customers.service';
+import {
+  PlatformHotelCreationService,
+  type CreatePlatformHotelInput,
+} from './platform-hotel-creation.service';
 import { PlatformHotelStatusService } from './platform-hotel-status.service';
 import {
   PlatformHotelsService,
@@ -40,6 +45,7 @@ export class PlatformAdminController {
   constructor(
     private readonly platformAdminService: PlatformAdminService,
     private readonly platformHotelsService: PlatformHotelsService,
+    private readonly platformHotelCreationService: PlatformHotelCreationService,
     private readonly platformHotelStatusService: PlatformHotelStatusService,
     private readonly platformBookingsService: PlatformBookingsService,
     private readonly platformPaymentsService: PlatformPaymentsService,
@@ -68,6 +74,12 @@ export class PlatformAdminController {
   @ApiQuery({ name: 'status', required: false, type: String })
   listHotels(@Query() query: PlatformHotelQuery) {
     return this.platformHotelsService.list(query);
+  }
+
+  @Post('hotels')
+  @ApiOperation({ summary: 'Register a new hotel as a draft' })
+  createHotel(@Body() body: CreatePlatformHotelInput) {
+    return this.platformHotelCreationService.create(body);
   }
 
   @Get('hotels/:hotelId')
