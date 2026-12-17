@@ -87,58 +87,70 @@ export class RoomImagesService {
       throw new BadRequestException('Please select an image to upload.');
     }
 
-    const existingCount = await this.prisma.roomTypeImage.count({
-      where: {
-        hotelId,
-        roomTypeId,
-      },
-    });
-
-    if (existingCount >= this.maximumImagesPerRoomType) {
-      throw new BadRequestException(
-        `A room type cannot have more than ${this.maximumImagesPerRoomType} images.`,
-      );
-    }
-
     const normalizedAltText = altText?.trim() || null;
 
     if (normalizedAltText && normalizedAltText.length > 300) {
       throw new BadRequestException('Image alt text cannot exceed 300 characters.');
     }
 
-    const uploaded = await this.cloudinary.uploadImage(
-      file,
-      `hotel-platform/hotels/${hotelId}/room-types/${roomTypeId}`,
-    );
+    let uploaded: Awaited<ReturnType<CloudinaryService['uploadImage']>> | null = null;
 
     try {
-      const isPrimary = existingCount === 0;
+      return await this.prisma.$transaction(
+        async (tx) => {
+          // Serialize uploads for this room type across concurrent requests.
+          await tx.$queryRaw`
+            SELECT pg_advisory_xact_lock(hashtext(${roomTypeId}))
+          `;
 
-      const image = await this.prisma.roomTypeImage.create({
-        data: {
-          hotelId,
-          roomTypeId,
-          imageUrl: uploaded.secureUrl,
-          publicId: uploaded.publicId,
-          altText: normalizedAltText,
-          sortOrder: existingCount,
-          isPrimary,
+          const existingCount = await tx.roomTypeImage.count({
+            where: {
+              hotelId,
+              roomTypeId,
+            },
+          });
+
+          if (existingCount >= this.maximumImagesPerRoomType) {
+            throw new BadRequestException(
+              `A room type cannot have more than ${this.maximumImagesPerRoomType} images.`,
+            );
+          }
+
+          uploaded = await this.cloudinary.uploadImage(
+            file,
+            `hotel-platform/hotels/${hotelId}/room-types/${roomTypeId}`,
+          );
+
+          return tx.roomTypeImage.create({
+            data: {
+              hotelId,
+              roomTypeId,
+              imageUrl: uploaded.secureUrl,
+              publicId: uploaded.publicId,
+              altText: normalizedAltText,
+              sortOrder: existingCount,
+              isPrimary: existingCount === 0,
+            },
+          });
         },
-      });
-
-      return image;
+        {
+          maxWait: 10000,
+          timeout: 30000,
+        },
+      );
     } catch (error) {
-      // Preserve the original database error even if Cloudinary cleanup fails.
-      try {
-        await this.cloudinary.deleteImage(uploaded.publicId);
-      } catch (cleanupError) {
-        console.error(
-          'Room image upload rollback failed. Cloudinary cleanup is required:',
-          {
-            publicId: uploaded.publicId,
-            cleanupError,
-          },
-        );
+      if (uploaded) {
+        try {
+          await this.cloudinary.deleteImage(uploaded.publicId);
+        } catch (cleanupError) {
+          console.error(
+            'Room image upload rollback failed. Cloudinary cleanup is required:',
+            {
+              publicId: uploaded.publicId,
+              cleanupError,
+            },
+          );
+        }
       }
 
       throw error;
