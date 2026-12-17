@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -28,9 +29,25 @@ function formatPrice(amountMinor: number, currency: string): string {
 function RoomCard({ room, onSelect }: { room: HotelRoomType; onSelect: () => void }) {
   return (
     <View style={styles.roomCard}>
-      <View style={styles.roomIcon}>
-        <Text style={styles.roomIconText}>▤</Text>
-      </View>
+      {room.images?.length > 0 ? (
+        <Image
+          source={{
+            uri: (
+              room.images.find((image) => image.isPrimary) ?? room.images[0]
+            ).imageUrl,
+          }}
+          style={styles.roomImage}
+          resizeMode="cover"
+          accessibilityLabel={
+            (room.images.find((image) => image.isPrimary) ?? room.images[0])
+              .altText ?? `${room.name} room photo`
+          }
+        />
+      ) : (
+        <View style={styles.roomIcon}>
+          <Text style={styles.roomIconText}>▤</Text>
+        </View>
+      )}
 
       <View style={styles.roomContent}>
         <Text style={styles.roomName}>{room.name}</Text>
@@ -389,6 +406,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#F0FDFA',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  roomImage: {
+    width: 112,
+    height: 126,
+    borderRadius: 13,
+    backgroundColor: '#F1F5F9',
   },
   roomIconText: {
     color: '#0F766E',
