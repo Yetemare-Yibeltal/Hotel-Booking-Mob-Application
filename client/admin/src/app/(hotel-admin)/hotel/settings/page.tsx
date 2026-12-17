@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import HotelPaymentAccountsManager from '@/components/payments/HotelPaymentAccountsManager';
 
 type HotelMembership = {
   hotelId?: string;
@@ -964,6 +965,13 @@ export default function HotelSettingsPage() {
             </p>
           )}
         </form>
+      )}
+
+      {hotelId && (
+        <HotelPaymentAccountsManager
+          hotelId={hotelId}
+          canManage={canManage}
+        />
       )}
 
       <Section
