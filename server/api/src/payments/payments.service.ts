@@ -67,16 +67,28 @@ export class PaymentsService {
 
     const instructions = instructionsByMethod[dto.method];
 
-    return this.prisma.payment.create({
-      data: {
-        paymentReference: `PAY-${randomUUID().replace(/-/g, '').slice(0, 16).toUpperCase()}`,
-        bookingId: booking.id,
-        method: dto.method,
-        status: PaymentStatus.PENDING,
-        amountMinor: booking.totalAmountMinor,
-        currency: booking.currency,
-        instructions,
-      },
+    return this.prisma.$transaction(async (transaction) => {
+      await transaction.payment.updateMany({
+        where: {
+          bookingId: booking.id,
+          status: PaymentStatus.PENDING,
+        },
+        data: {
+          status: PaymentStatus.CANCELLED,
+        },
+      });
+
+      return transaction.payment.create({
+        data: {
+          paymentReference: `PAY-${randomUUID().replace(/-/g, '').slice(0, 16).toUpperCase()}`,
+          bookingId: booking.id,
+          method: dto.method,
+          status: PaymentStatus.PENDING,
+          amountMinor: booking.totalAmountMinor,
+          currency: booking.currency,
+          instructions,
+        },
+      });
     });
   }
 
