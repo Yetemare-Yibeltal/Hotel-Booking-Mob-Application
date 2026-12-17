@@ -90,6 +90,21 @@ export default function RoomTypeImagesManager({
     event.target.value = '';
 
     if (selectedFiles.length === 0) return;
+    if (!canManage || uploading || loading) return;
+
+    const remainingSlots = Math.max(0, 10 - images.length);
+
+    if (remainingSlots === 0) {
+      setError('This room type already has the maximum of 10 photos.');
+      return;
+    }
+
+    if (selectedFiles.length > remainingSlots) {
+      setError(
+        `You can upload ${remainingSlots} more photo${remainingSlots === 1 ? '' : 's'}. The maximum is 10 per room type.`,
+      );
+      return;
+    }
 
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 
@@ -296,7 +311,7 @@ export default function RoomTypeImagesManager({
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/avif"
                     multiple
-                    disabled={uploading}
+                    disabled={uploading || loading || images.length >= 10}
                     onChange={uploadImages}
                     className="sr-only"
                   />
