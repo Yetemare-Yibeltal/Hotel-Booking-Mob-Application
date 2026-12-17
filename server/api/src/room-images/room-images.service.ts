@@ -185,34 +185,46 @@ export class RoomImagesService {
       throw new NotFoundException('Room type image not found.');
     }
 
-    await this.cloudinary.deleteImage(image.publicId);
-
-    await this.prisma.roomTypeImage.delete({
-      where: { id: image.id },
-    });
-
-    // If the deleted image was primary, promote the next available image.
-    if (image.isPrimary) {
-      const nextImage = await this.prisma.roomTypeImage.findFirst({
-        where: {
-          hotelId,
-          roomTypeId,
-        },
-        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-        select: { id: true },
+    // Delete the database record and maintain the primary-image invariant
+    // in one transaction before removing the external Cloudinary asset.
+    await this.prisma.$transaction(async (tx) => {
+      await tx.roomTypeImage.delete({
+        where: { id: image.id },
       });
 
-      if (nextImage) {
-        await this.prisma.roomTypeImage.update({
-          where: { id: nextImage.id },
-          data: { isPrimary: true },
+      if (image.isPrimary) {
+        const nextImage = await tx.roomTypeImage.findFirst({
+          where: {
+            hotelId,
+            roomTypeId,
+          },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+          select: { id: true },
         });
+
+        if (nextImage) {
+          await tx.roomTypeImage.update({
+            where: { id: nextImage.id },
+            data: { isPrimary: true },
+          });
+        }
       }
+    });
+
+    try {
+      await this.cloudinary.deleteImage(image.publicId);
+    } catch {
+      return {
+        success: true,
+        message: 'Image record deleted. External image cleanup is pending.',
+        cleanupPending: true,
+      };
     }
 
     return {
       success: true,
       message: 'Room type image deleted successfully.',
+      cleanupPending: false,
     };
   }
 }
