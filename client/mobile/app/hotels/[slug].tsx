@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -27,21 +27,18 @@ function formatPrice(amountMinor: number, currency: string): string {
 }
 
 function RoomCard({ room, onSelect }: { room: HotelRoomType; onSelect: () => void }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const primaryImage = room.images?.find((image) => image.isPrimary) ?? room.images?.[0] ?? null;
+
   return (
     <View style={styles.roomCard}>
-      {room.images?.length > 0 ? (
+      {primaryImage && !imageFailed ? (
         <Image
-          source={{
-            uri: (
-              room.images.find((image) => image.isPrimary) ?? room.images[0]
-            ).imageUrl,
-          }}
+          source={{ uri: primaryImage.imageUrl }}
           style={styles.roomImage}
           resizeMode="cover"
-          accessibilityLabel={
-            (room.images.find((image) => image.isPrimary) ?? room.images[0])
-              .altText ?? `${room.name} room photo`
-          }
+          accessibilityLabel={primaryImage.altText ?? `${room.name} room photo`}
+          onError={() => setImageFailed(true)}
         />
       ) : (
         <View style={styles.roomIcon}>
