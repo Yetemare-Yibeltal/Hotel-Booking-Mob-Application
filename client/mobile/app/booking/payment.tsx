@@ -43,7 +43,14 @@ function getStatusColor(status: string): string {
 }
 
 function getMethodLabel(method: PaymentMethod): string {
-  return method === 'PAY_AT_HOTEL' ? 'Pay at Hotel' : 'Bank Transfer';
+  const labels: Record<PaymentMethod, string> = {
+    PAY_AT_HOTEL: 'Pay at Hotel',
+    BANK_TRANSFER: 'Bank Transfer',
+    CBE: 'CBE (Commercial Bank of Ethiopia)',
+    TELEBIRR: 'Telebirr',
+  };
+
+  return labels[method];
 }
 
 export default function PaymentScreen() {
@@ -136,6 +143,43 @@ export default function PaymentScreen() {
 
   const statusColor = displayedPayment ? getStatusColor(displayedPayment.status) : '#B45309';
 
+  const methodOptions: {
+    method: PaymentMethod;
+    title: string;
+    description: string;
+    note: string;
+    icon: string;
+  }[] = [
+    {
+      method: 'PAY_AT_HOTEL',
+      title: 'Pay at Hotel',
+      description: 'Pay directly at the hotel during check-in.',
+      note: 'Your payment remains pending until authorized hotel staff verify and record the payment.',
+      icon: '🏨',
+    },
+    {
+      method: 'BANK_TRANSFER',
+      title: 'Bank Transfer',
+      description: 'Request bank transfer instructions from the hotel.',
+      note: 'Contact the hotel using its published contact details to obtain verified bank account information before transferring money.',
+      icon: '🏦',
+    },
+    {
+      method: 'CBE',
+      title: 'CBE (Commercial Bank of Ethiopia)',
+      description: 'Choose CBE to arrange payment through the hotel.',
+      note: 'Obtain the hotel’s verified CBE account details before making a transfer. Your payment remains pending until verified.',
+      icon: '🏛️',
+    },
+    {
+      method: 'TELEBIRR',
+      title: 'Telebirr',
+      description: 'Choose Telebirr as your preferred payment method.',
+      note: 'Obtain verified Telebirr merchant payment details from the hotel. Your payment remains pending until verified.',
+      icon: '📱',
+    },
+  ];
+
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
@@ -167,58 +211,37 @@ export default function PaymentScreen() {
 
       <Text style={styles.sectionTitle}>Choose a payment method</Text>
 
-      <Pressable
-        style={[styles.methodCard, selectedMethod === 'PAY_AT_HOTEL' && styles.methodSelected]}
-        onPress={() => setSelectedMethod('PAY_AT_HOTEL')}
-        disabled={submitting}
-      >
-        <View style={styles.methodHeader}>
-          <View style={styles.radioOuter}>
-            {selectedMethod === 'PAY_AT_HOTEL' ? <View style={styles.radioInner} /> : null}
-          </View>
+      {methodOptions.map((option) => {
+        const selected = selectedMethod === option.method;
 
-          <View style={styles.methodContent}>
-            <Text style={styles.methodTitle}>Pay at Hotel</Text>
-            <Text style={styles.methodDescription}>Pay directly at the hotel during check-in.</Text>
-          </View>
+        return (
+          <Pressable
+            key={option.method}
+            style={[styles.methodCard, selected && styles.methodSelected]}
+            onPress={() => setSelectedMethod(option.method)}
+            disabled={submitting}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected, disabled: submitting }}
+          >
+            <View style={styles.methodHeader}>
+              <View style={styles.radioOuter}>
+                {selected ? <View style={styles.radioInner} /> : null}
+              </View>
 
-          <Text style={styles.methodIcon}>🏨</Text>
-        </View>
+              <View style={styles.methodContent}>
+                <Text style={styles.methodTitle}>{option.title}</Text>
+                <Text style={styles.methodDescription}>{option.description}</Text>
+              </View>
 
-        <View style={styles.methodDivider} />
+              <Text style={styles.methodIcon}>{option.icon}</Text>
+            </View>
 
-        <Text style={styles.methodNote}>
-          Your payment remains pending until authorized hotel staff verify and record the payment.
-        </Text>
-      </Pressable>
+            <View style={styles.methodDivider} />
 
-      <Pressable
-        style={[styles.methodCard, selectedMethod === 'BANK_TRANSFER' && styles.methodSelected]}
-        onPress={() => setSelectedMethod('BANK_TRANSFER')}
-        disabled={submitting}
-      >
-        <View style={styles.methodHeader}>
-          <View style={styles.radioOuter}>
-            {selectedMethod === 'BANK_TRANSFER' ? <View style={styles.radioInner} /> : null}
-          </View>
-
-          <View style={styles.methodContent}>
-            <Text style={styles.methodTitle}>Bank Transfer</Text>
-            <Text style={styles.methodDescription}>
-              Request bank transfer instructions from the hotel.
-            </Text>
-          </View>
-
-          <Text style={styles.methodIcon}>🏦</Text>
-        </View>
-
-        <View style={styles.methodDivider} />
-
-        <Text style={styles.methodNote}>
-          Contact the hotel using its published contact details to obtain verified bank account
-          information before transferring money.
-        </Text>
-      </Pressable>
+            <Text style={styles.methodNote}>{option.note}</Text>
+          </Pressable>
+        );
+      })}
 
       <Pressable
         style={[styles.primaryButton, submitting && styles.buttonDisabled]}
