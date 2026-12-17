@@ -1,4 +1,8 @@
-export type PaymentMethod = 'PAY_AT_HOTEL' | 'BANK_TRANSFER';
+export type PaymentMethod =
+  | 'PAY_AT_HOTEL'
+  | 'BANK_TRANSFER'
+  | 'CBE'
+  | 'TELEBIRR';
 
 export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED';
 
