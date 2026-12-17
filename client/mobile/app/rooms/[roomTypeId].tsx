@@ -276,11 +276,46 @@ export default function RoomSelectionScreen() {
         <Text style={styles.sectionTitle}>Price summary</Text>
 
         <View style={styles.detailRow}>
-          <Text style={styles.detailLabel}>Base price per night</Text>
+          <Text style={styles.detailLabel}>Base price per night (per room)</Text>
           <Text style={styles.detailValue}>{formatPrice(room.basePriceMinor, room.currency)}</Text>
         </View>
 
-        <Text style={styles.totalLabel}>Estimated stay total</Text>
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Average nightly rate (per room)</Text>
+          <Text style={styles.detailValue}>
+            {room.averageNightlyRateMinor !== null
+              ? formatPrice(room.averageNightlyRateMinor, room.currency)
+              : 'Unavailable'}
+          </Text>
+        </View>
+
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Rooms × nights</Text>
+          <Text style={styles.detailValue}>
+            {search.numberOfRooms} × {search.numberOfNights}
+          </Text>
+        </View>
+
+        {room.nightlyPrices.length > 0 ? (
+          <View style={styles.nightlyBreakdown}>
+            <Text style={styles.breakdownTitle}>Nightly price breakdown (per room)</Text>
+            {room.nightlyPrices.map((night) => (
+              <View key={night.date} style={styles.detailRow}>
+                <View style={styles.nightDescription}>
+                  <Text style={styles.detailLabel}>{night.date}</Text>
+                  {night.isSeasonal && night.seasonalRateName ? (
+                    <Text style={styles.seasonalLabel}>{night.seasonalRateName}</Text>
+                  ) : null}
+                </View>
+                <Text style={styles.detailValue}>
+                  {formatPrice(night.pricePerNightMinor, room.currency)}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        <Text style={styles.totalLabel}>Estimated total for all rooms</Text>
         <Text style={styles.totalPrice}>
           {room.totalPriceMinor !== null
             ? formatPrice(room.totalPriceMinor, room.currency)
@@ -288,7 +323,7 @@ export default function RoomSelectionScreen() {
         </Text>
 
         <Text style={styles.priceNote}>
-          Final pricing and availability are confirmed by the booking server.
+          Nightly rates are shown per room. The total includes all requested rooms and is calculated by the booking server.
         </Text>
       </View>
 
@@ -445,6 +480,27 @@ const styles = StyleSheet.create({
     marginTop: 18,
     borderWidth: 1,
     borderColor: '#99F6E4',
+  },
+  nightlyBreakdown: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+  },
+  breakdownTitle: {
+    color: '#334155',
+    fontSize: 12,
+    fontWeight: '800',
+    marginBottom: 5,
+  },
+  nightDescription: {
+    flex: 1,
+    gap: 3,
+  },
+  seasonalLabel: {
+    color: '#0F766E',
+    fontSize: 10,
+    fontWeight: '700',
   },
   totalLabel: {
     color: '#64748B',
