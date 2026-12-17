@@ -1,0 +1,216 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { HotelRole } from '../generated/prisma';
+import { PrismaService } from '../prisma/prisma.service';
+import { CloudinaryService, BufferedImageFile } from '../integrations/storage/cloudinary.service';
+
+@Injectable()
+export class RoomImagesService {
+  private readonly maximumImagesPerRoomType = 10;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cloudinary: CloudinaryService,
+  ) {}
+
+  private async authorizeHotel(userId: string, hotelId: string, canManage = false) {
+    const membership = await this.prisma.hotelMembership.findFirst({
+      where: {
+        userId,
+        hotelId,
+        isActive: true,
+        ...(canManage
+          ? {
+              role: {
+                in: [HotelRole.HOTEL_OWNER, HotelRole.HOTEL_MANAGER],
+              },
+            }
+          : {}),
+      },
+      select: { id: true },
+    });
+
+    if (!membership) {
+      throw new ForbiddenException('You do not have permission to manage images for this hotel.');
+    }
+  }
+
+  private async findRoomType(hotelId: string, roomTypeId: string) {
+    const roomType = await this.prisma.roomType.findFirst({
+      where: {
+        id: roomTypeId,
+        hotelId,
+      },
+      select: {
+        id: true,
+        hotelId: true,
+      },
+    });
+
+    if (!roomType) {
+      throw new NotFoundException('Room type not found for this hotel.');
+    }
+
+    return roomType;
+  }
+
+  async findAll(userId: string, hotelId: string, roomTypeId: string) {
+    await this.authorizeHotel(userId, hotelId);
+    await this.findRoomType(hotelId, roomTypeId);
+
+    return this.prisma.roomTypeImage.findMany({
+      where: {
+        hotelId,
+        roomTypeId,
+      },
+      orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
+    });
+  }
+
+  async upload(
+    userId: string,
+    hotelId: string,
+    roomTypeId: string,
+    file: BufferedImageFile,
+    altText?: string,
+  ) {
+    await this.authorizeHotel(userId, hotelId, true);
+    await this.findRoomType(hotelId, roomTypeId);
+
+    if (!file) {
+      throw new BadRequestException('Please select an image to upload.');
+    }
+
+    const existingCount = await this.prisma.roomTypeImage.count({
+      where: {
+        hotelId,
+        roomTypeId,
+      },
+    });
+
+    if (existingCount >= this.maximumImagesPerRoomType) {
+      throw new BadRequestException(
+        `A room type cannot have more than ${this.maximumImagesPerRoomType} images.`,
+      );
+    }
+
+    const normalizedAltText = altText?.trim() || null;
+
+    if (normalizedAltText && normalizedAltText.length > 300) {
+      throw new BadRequestException('Image alt text cannot exceed 300 characters.');
+    }
+
+    const uploaded = await this.cloudinary.uploadImage(
+      file,
+      `hotel-platform/hotels/${hotelId}/room-types/${roomTypeId}`,
+    );
+
+    try {
+      const isPrimary = existingCount === 0;
+
+      const image = await this.prisma.roomTypeImage.create({
+        data: {
+          hotelId,
+          roomTypeId,
+          imageUrl: uploaded.secureUrl,
+          publicId: uploaded.publicId,
+          altText: normalizedAltText,
+          sortOrder: existingCount,
+          isPrimary,
+        },
+      });
+
+      return image;
+    } catch (error) {
+      // Avoid leaving an orphaned Cloudinary image if database insertion fails.
+      await this.cloudinary.deleteImage(uploaded.publicId);
+      throw error;
+    }
+  }
+
+  async setPrimary(userId: string, hotelId: string, roomTypeId: string, imageId: string) {
+    await this.authorizeHotel(userId, hotelId, true);
+    await this.findRoomType(hotelId, roomTypeId);
+
+    const image = await this.prisma.roomTypeImage.findFirst({
+      where: {
+        id: imageId,
+        hotelId,
+        roomTypeId,
+      },
+      select: { id: true },
+    });
+
+    if (!image) {
+      throw new NotFoundException('Room type image not found.');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      await tx.roomTypeImage.updateMany({
+        where: {
+          hotelId,
+          roomTypeId,
+        },
+        data: {
+          isPrimary: false,
+        },
+      });
+
+      return tx.roomTypeImage.update({
+        where: { id: imageId },
+        data: { isPrimary: true },
+      });
+    });
+  }
+
+  async remove(userId: string, hotelId: string, roomTypeId: string, imageId: string) {
+    await this.authorizeHotel(userId, hotelId, true);
+    await this.findRoomType(hotelId, roomTypeId);
+
+    const image = await this.prisma.roomTypeImage.findFirst({
+      where: {
+        id: imageId,
+        hotelId,
+        roomTypeId,
+      },
+    });
+
+    if (!image) {
+      throw new NotFoundException('Room type image not found.');
+    }
+
+    await this.cloudinary.deleteImage(image.publicId);
+
+    await this.prisma.roomTypeImage.delete({
+      where: { id: image.id },
+    });
+
+    // If the deleted image was primary, promote the next available image.
+    if (image.isPrimary) {
+      const nextImage = await this.prisma.roomTypeImage.findFirst({
+        where: {
+          hotelId,
+          roomTypeId,
+        },
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        select: { id: true },
+      });
+
+      if (nextImage) {
+        await this.prisma.roomTypeImage.update({
+          where: { id: nextImage.id },
+          data: { isPrimary: true },
+        });
+      }
+    }
+
+    return {
+      success: true,
+      message: 'Room type image deleted successfully.',
+    };
+  }
+}
