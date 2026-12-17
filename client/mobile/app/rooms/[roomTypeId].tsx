@@ -33,6 +33,15 @@ export default function RoomSelectionScreen() {
 
   const { selectedRoom, loading, error, selectRoom } = useRoomAvailability(hotelSlug);
   const [activeImageId, setActiveImageId] = useState<string | null>(null);
+  const [failedImageIds, setFailedImageIds] = useState<Set<string>>(() => new Set());
+
+  const markImageFailed = useCallback((imageId: string) => {
+    setFailedImageIds((previous) => {
+      const next = new Set(previous);
+      next.add(imageId);
+      return next;
+    });
+  }, []);
 
   const criteria = useMemo(
     () => ({
@@ -144,12 +153,13 @@ export default function RoomSelectionScreen() {
       <Text style={styles.title}>{room.name}</Text>
 
       <View style={styles.gallery}>
-        {activeImage ? (
+        {activeImage && !failedImageIds.has(activeImage.id) ? (
           <Image
             source={{ uri: activeImage.imageUrl }}
             style={styles.heroImage}
             resizeMode="cover"
             accessibilityLabel={activeImage.altText ?? `${room.name} room photo`}
+            onError={() => markImageFailed(activeImage.id)}
           />
         ) : (
           <View style={styles.imagePlaceholder}>
@@ -176,11 +186,18 @@ export default function RoomSelectionScreen() {
                   activeImage?.id === image.id && styles.activeThumbnail,
                 ]}
               >
-                <Image
-                  source={{ uri: image.imageUrl }}
-                  style={styles.thumbnailImage}
-                  resizeMode="cover"
-                />
+                {failedImageIds.has(image.id) ? (
+                  <View style={[styles.thumbnailImage, styles.thumbnailFallback]}>
+                    <Text style={styles.thumbnailFallbackText}>▧</Text>
+                  </View>
+                ) : (
+                  <Image
+                    source={{ uri: image.imageUrl }}
+                    style={styles.thumbnailImage}
+                    resizeMode="cover"
+                    onError={() => markImageFailed(image.id)}
+                  />
+                )}
               </Pressable>
             ))}
           </ScrollView>
@@ -363,6 +380,15 @@ const styles = StyleSheet.create({
   },
   activeThumbnail: {
     borderColor: '#0F766E',
+  },
+  thumbnailFallback: {
+    backgroundColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thumbnailFallbackText: {
+    color: '#64748B',
+    fontSize: 18,
   },
   thumbnailImage: {
     width: 76,
