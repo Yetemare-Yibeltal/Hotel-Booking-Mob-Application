@@ -93,7 +93,7 @@ export class RoomImagesService {
       throw new BadRequestException('Image alt text cannot exceed 300 characters.');
     }
 
-    let uploaded: Awaited<ReturnType<CloudinaryService['uploadImage']>> | null = null;
+    const uploadState: { asset: Awaited<ReturnType<CloudinaryService['uploadImage']>> | null } = { asset: null };
 
     try {
       return await this.prisma.$transaction(
@@ -116,17 +116,18 @@ export class RoomImagesService {
             );
           }
 
-          uploaded = await this.cloudinary.uploadImage(
+          const asset = await this.cloudinary.uploadImage(
             file,
             `hotel-platform/hotels/${hotelId}/room-types/${roomTypeId}`,
           );
+          uploadState.asset = asset;
 
           return tx.roomTypeImage.create({
             data: {
               hotelId,
               roomTypeId,
-              imageUrl: uploaded.secureUrl,
-              publicId: uploaded.publicId,
+              imageUrl: asset.secureUrl,
+              publicId: asset.publicId,
               altText: normalizedAltText,
               sortOrder: existingCount,
               isPrimary: existingCount === 0,
@@ -139,14 +140,14 @@ export class RoomImagesService {
         },
       );
     } catch (error) {
-      if (uploaded) {
+      if (uploadState.asset) {
         try {
-          await this.cloudinary.deleteImage(uploaded.publicId);
+          await this.cloudinary.deleteImage(uploadState.asset.publicId);
         } catch (cleanupError) {
           console.error(
             'Room image upload rollback failed. Cloudinary cleanup is required:',
             {
-              publicId: uploaded.publicId,
+              publicId: uploadState.asset.publicId,
               cleanupError,
             },
           );
