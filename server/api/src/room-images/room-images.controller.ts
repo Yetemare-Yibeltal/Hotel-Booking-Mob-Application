@@ -106,7 +106,7 @@ export class RoomImagesController {
         const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 
         if (!allowedTypes.includes(file.mimetype)) {
-          callback(new Error('Only JPEG, PNG, WebP and AVIF images are allowed.'), false);
+          callback(new BadRequestException('Only JPEG, PNG, WebP and AVIF images are allowed.'), false);
           return;
         }
 
