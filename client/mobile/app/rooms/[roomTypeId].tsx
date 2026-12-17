@@ -292,7 +292,7 @@ export default function RoomSelectionScreen() {
         <View style={styles.detailRow}>
           <Text style={styles.detailLabel}>Rooms × nights</Text>
           <Text style={styles.detailValue}>
-            {search.numberOfRooms} × {search.numberOfNights}
+            {search.numberOfRooms} × {room.numberOfNights}
           </Text>
         </View>
 
