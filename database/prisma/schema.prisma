@@ -111,7 +111,6 @@ enum RefundStatus {
   PROCESSED
 }
 
-
 enum SpaceCategory {
   CONFERENCE_HALL
   EVENT_HALL
@@ -164,10 +163,10 @@ model User {
   housekeepingTaskEvents    HousekeepingTaskEvent[]
   maintenanceTasksReported  MaintenanceTask[]       @relation("MaintenanceTaskReporter")
   maintenanceTasksAssigned  MaintenanceTask[]       @relation("MaintenanceTaskAssignee")
-  refundRequests            Refund[]                 @relation("RefundRequester")
-  refundsReviewed           Refund[]                 @relation("RefundReviewer")
-  reviews                   Review[]                 @relation("ReviewAuthor")
-  reviewsResponded          Review[]                 @relation("ReviewResponder")
+  refundRequests            Refund[]                @relation("RefundRequester")
+  refundsReviewed           Refund[]                @relation("RefundReviewer")
+  reviews                   Review[]                @relation("ReviewAuthor")
+  reviewsResponded          Review[]                @relation("ReviewResponder")
 
   @@map("users")
 }
@@ -259,11 +258,11 @@ model Hotel {
   maintenanceTasks       MaintenanceTask[]
   refunds                Refund[]
   reviews                Review[]
+  seasonalRates          SeasonalRate[]
+  spaces                 Space[]
 
   @@index([status, city])
   @@map("hotels")
-  seasonalRates          SeasonalRate[]
-  spaces                 Space[]
 }
 
 model HotelMembership {
@@ -328,31 +327,31 @@ model HotelAmenity {
 // What customers choose (for example "Double").
 // Names are stored in English and Amharic.
 model RoomType {
-  id             String    @id @default(uuid()) @db.Uuid
-  hotelId        String    @db.Uuid
+  id             String          @id @default(uuid()) @db.Uuid
+  hotelId        String          @db.Uuid
   name           String
   nameAm         String?
   description    String?
   descriptionAm  String?
   basePriceMinor Int
-  currency       String    @default("ETB") @db.VarChar(3)
+  currency       String          @default("ETB") @db.VarChar(3)
   maxAdults      Int
-  maxChildren    Int       @default(0)
+  maxChildren    Int             @default(0)
   bedConfig      String?
   sizeSqm        Int?
-  isActive       Boolean   @default(true)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-  hotel          Hotel     @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  hotel          Hotel           @relation(fields: [hotelId], references: [id], onDelete: Restrict)
   rooms          Room[]
   bookings       Booking[]
+  seasonalRates  SeasonalRate[]
+  images         RoomTypeImage[]
 
   @@unique([hotelId, name])
   @@unique([id, hotelId])
   @@map("room_types")
-  seasonalRates   SeasonalRate[]
 }
-
 
 model SeasonalRate {
   id                 String   @id @default(uuid()) @db.Uuid
@@ -446,19 +445,19 @@ model Booking {
 }
 
 model Review {
-  id             String    @id @default(uuid()) @db.Uuid
-  hotelId        String    @db.Uuid
-  bookingId      String    @db.Uuid
-  userId         String    @db.Uuid
-  rating         Int
-  title          String?   @db.VarChar(150)
-  comment        String    @db.VarChar(3000)
-  response       String?   @db.VarChar(3000)
-  respondedById  String?   @db.Uuid
-  respondedAt    DateTime?
-  isVisible      Boolean   @default(true)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id            String    @id @default(uuid()) @db.Uuid
+  hotelId       String    @db.Uuid
+  bookingId     String    @db.Uuid
+  userId        String    @db.Uuid
+  rating        Int
+  title         String?   @db.VarChar(150)
+  comment       String    @db.VarChar(3000)
+  response      String?   @db.VarChar(3000)
+  respondedById String?   @db.Uuid
+  respondedAt   DateTime?
+  isVisible     Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   hotel       Hotel   @relation(fields: [hotelId], references: [id], onDelete: Restrict)
   booking     Booking @relation(fields: [bookingId, hotelId], references: [id, hotelId], onDelete: Restrict)
@@ -538,7 +537,7 @@ model Payment {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  booking Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   refunds Refund[]
 
   @@index([bookingId, createdAt])
@@ -563,10 +562,10 @@ model Refund {
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt
 
-  hotel       Hotel @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  hotel       Hotel   @relation(fields: [hotelId], references: [id], onDelete: Restrict)
   payment     Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
-  requestedBy User @relation("RefundRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
-  reviewedBy  User? @relation("RefundReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  requestedBy User    @relation("RefundRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  reviewedBy  User?   @relation("RefundReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
 
   @@index([hotelId, status, createdAt])
   @@index([paymentId, status])
@@ -643,7 +642,6 @@ model MaintenanceTask {
   @@map("maintenance_tasks")
 }
 
-
 // ---------- Hotel Spaces and Venue Reservations ----------
 
 model Space {
@@ -695,4 +693,26 @@ model SpaceBooking {
   @@index([spaceId, startAt, endAt])
   @@index([hotelId, status])
   @@map("space_bookings")
+}
+
+model RoomTypeImage {
+  id         String @id @default(uuid()) @db.Uuid
+  hotelId    String @db.Uuid
+  roomTypeId String @db.Uuid
+
+  imageUrl String  @db.VarChar(2048)
+  publicId String  @db.VarChar(255)
+  altText  String? @db.VarChar(300)
+
+  sortOrder Int     @default(0)
+  isPrimary Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  roomType RoomType @relation(fields: [roomTypeId, hotelId], references: [id, hotelId], onDelete: Cascade)
+
+  @@index([hotelId, roomTypeId, sortOrder])
+  @@index([roomTypeId, isPrimary])
+  @@map("room_type_images")
 }
