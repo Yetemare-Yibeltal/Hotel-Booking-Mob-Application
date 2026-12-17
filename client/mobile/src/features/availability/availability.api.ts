@@ -38,6 +38,13 @@ export interface AvailableRoomType {
   isAvailable: boolean;
   numberOfNights: number;
   totalPriceMinor: number | null;
+  averageNightlyRateMinor: number | null;
+  nightlyPrices: Array<{
+    date: string;
+    pricePerNightMinor: number;
+    isSeasonal: boolean;
+    seasonalRateName: string | null;
+  }>;
 }
 
 export interface AvailabilitySearchResponse {
