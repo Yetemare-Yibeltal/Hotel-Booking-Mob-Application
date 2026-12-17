@@ -10,6 +10,7 @@ import { BookingsModule } from './bookings/bookings.module';
 import { validateEnv } from './config/env.validation';
 import { HealthModule } from './health/health.module';
 import { HotelsModule } from './hotels/hotels.module';
+import { HotelPaymentAccountsModule } from './hotel-payment-accounts/hotel-payment-accounts.module';
 import { HousekeepingModule } from './housekeeping/housekeeping.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { PaymentsModule } from './payments/payments.module';
@@ -39,6 +40,7 @@ import { StorageModule } from './integrations/storage/storage.module';
     StorageModule,
     PlatformAdminModule,
     HotelsModule,
+    HotelPaymentAccountsModule,
     BookingsModule,
     PaymentsModule,
     RefundsModule,
