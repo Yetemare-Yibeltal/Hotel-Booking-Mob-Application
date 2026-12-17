@@ -87,6 +87,20 @@ export class AvailabilitySearchService {
         maxChildren: true,
         bedConfig: true,
         sizeSqm: true,
+        images: {
+          orderBy: [
+            { isPrimary: 'desc' },
+            { sortOrder: 'asc' },
+            { createdAt: 'asc' },
+          ],
+          select: {
+            id: true,
+            imageUrl: true,
+            altText: true,
+            sortOrder: true,
+            isPrimary: true,
+          },
+        },
       },
       orderBy: {
         basePriceMinor: 'asc',
