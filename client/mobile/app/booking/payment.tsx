@@ -229,22 +229,22 @@ export default function PaymentScreen() {
     {
       method: 'BANK_TRANSFER',
       title: 'Bank Transfer',
-      description: 'Request bank transfer instructions from the hotel.',
-      note: 'Contact the hotel using its published contact details to obtain verified bank account information before transferring money.',
+      description: 'Choose an available bank account configured by the hotel.',
+      note: 'Use one of the active bank account destinations displayed below. Your payment remains pending until hotel staff verify receipt.',
       icon: '🏦',
     },
     {
       method: 'CBE',
       title: 'CBE (Commercial Bank of Ethiopia)',
-      description: 'Choose CBE to arrange payment through the hotel.',
-      note: 'Obtain the hotel’s verified CBE account details before making a transfer. Your payment remains pending until verified.',
+      description: 'View the hotel’s active Commercial Bank of Ethiopia account details below.',
+      note: 'Use the active CBE account details displayed below. Your payment remains pending until hotel staff verify receipt.',
       icon: '🏛️',
     },
     {
       method: 'TELEBIRR',
       title: 'Telebirr',
-      description: 'Choose Telebirr as your preferred payment method.',
-      note: 'Obtain verified Telebirr merchant payment details from the hotel. Your payment remains pending until verified.',
+      description: 'View the hotel’s active Telebirr payment destination below.',
+      note: 'Use the active Telebirr details displayed below. Your payment remains pending until hotel staff verify receipt.',
       icon: '📱',
     },
   ];
@@ -325,7 +325,7 @@ export default function PaymentScreen() {
           {accountsLoading ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <ActivityIndicator size="small" color="#0F766E" />
-              <Text style={{ color: '#64748B', fontSize: 12 }}>Loading verified hotel destinations...</Text>
+              <Text style={{ color: '#64748B', fontSize: 12 }}>Loading active hotel payment destinations...</Text>
             </View>
           ) : accountsError ? (
             <Text style={{ color: '#B91C1C', fontSize: 12, lineHeight: 19 }}>{accountsError}</Text>
