@@ -61,6 +61,24 @@ function formatDate(value?: string | null): string {
   });
 }
 
+
+function getStayNights(checkIn: string, checkOut: string): number | null {
+  const start = new Date(`${checkIn.slice(0, 10)}T00:00:00.000Z`);
+  const end = new Date(`${checkOut.slice(0, 10)}T00:00:00.000Z`);
+  const difference = end.getTime() - start.getTime();
+
+  if (
+    Number.isNaN(start.getTime()) ||
+    Number.isNaN(end.getTime()) ||
+    difference <= 0 ||
+    difference % 86400000 !== 0
+  ) {
+    return null;
+  }
+
+  return difference / 86400000;
+}
+
 function formatAmount(amountMinor: number, currency: string): string {
   const amount = Number(amountMinor);
 
@@ -283,6 +301,7 @@ export default function BookingDetailsScreen() {
   const canCancel = status === 'PENDING' || status === 'CONFIRMED';
 
   const totalGuests = booking.adultCount + booking.childCount;
+  const stayNights = getStayNights(booking.checkInDate, booking.checkOutDate);
 
   return (
     <View style={styles.screen}>
@@ -376,6 +395,15 @@ export default function BookingDetailsScreen() {
             <DetailRow label="Children" value={`${booking.childCount}`} />
 
             <DetailRow label="Total guests" value={`${totalGuests}`} />
+
+            <DetailRow
+              label="Length of stay"
+              value={
+                stayNights === null
+                  ? 'Not available'
+                  : `${stayNights} ${stayNights === 1 ? 'night' : 'nights'}`
+              }
+            />
           </View>
         </View>
 
@@ -384,16 +412,21 @@ export default function BookingDetailsScreen() {
 
           <View style={styles.card}>
             <DetailRow
-              label="Nightly rate"
+              label="Nightly rate (per room)"
               value={formatAmount(booking.nightlyRateMinor, booking.currency)}
+            />
+
+            <DetailRow
+              label="Rooms × nights"
+              value={`${booking.numberOfRooms} × ${stayNights ?? '—'}`}
             />
 
             <View style={styles.divider} />
 
             <View style={styles.totalRow}>
               <View>
-                <Text style={styles.totalLabel}>Total booking amount</Text>
-                <Text style={styles.totalHint}>Calculated by the booking server</Text>
+                <Text style={styles.totalLabel}>Total for all rooms</Text>
+                <Text style={styles.totalHint}>For your complete stay</Text>
               </View>
 
               <Text style={styles.totalAmount}>
