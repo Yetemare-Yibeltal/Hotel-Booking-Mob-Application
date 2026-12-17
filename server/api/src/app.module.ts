@@ -20,6 +20,7 @@ import { ReviewsModule } from './reviews/reviews.module';
 import { RoomAssignmentsModule } from './room-assignments/room-assignments.module';
 import { RoomsModule } from './rooms/rooms.module';
 import { RoomTypesModule } from './room-types/room-types.module';
+import { RoomImagesModule } from './room-images/room-images.module';
 import { SeasonalRatesModule } from './seasonal-rates/seasonal-rates.module';
 import { SpacesModule } from './spaces/spaces.module';
 import { StaffModule } from './staff/staff.module';
@@ -43,6 +44,7 @@ import { StorageModule } from './integrations/storage/storage.module';
     RefundsModule,
     ReviewsModule,
     RoomTypesModule,
+    RoomImagesModule,
     RoomsModule,
     RoomAssignmentsModule,
     AmenitiesModule,
