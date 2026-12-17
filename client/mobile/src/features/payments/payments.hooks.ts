@@ -65,6 +65,9 @@ export function usePayments(bookingReference: string): UsePaymentsResult {
           return currentPayments.map((item) => (item.id === payment.id ? payment : item));
         });
 
+        // Reload the complete history so cancelled and pending statuses stay synchronized.
+        await fetchPayments();
+
         return payment;
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Unable to initiate payment.';
@@ -75,7 +78,7 @@ export function usePayments(bookingReference: string): UsePaymentsResult {
         setSubmitting(false);
       }
     },
-    [bookingReference],
+    [bookingReference, fetchPayments],
   );
 
   const refreshPayments = useCallback(async (): Promise<void> => {
