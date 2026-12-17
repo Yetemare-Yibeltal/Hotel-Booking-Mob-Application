@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRoomAvailability } from '../../src/features/rooms/rooms.hooks';
 
@@ -32,6 +32,7 @@ export default function RoomSelectionScreen() {
   const numberOfRooms = getParam(params.numberOfRooms);
 
   const { selectedRoom, loading, error, selectRoom } = useRoomAvailability(hotelSlug);
+  const [activeImageId, setActiveImageId] = useState<string | null>(null);
 
   const criteria = useMemo(
     () => ({
@@ -132,11 +133,64 @@ export default function RoomSelectionScreen() {
 
   const room = selectedRoom.roomType;
   const search = selectedRoom.search;
+  const roomImages = room.images ?? [];
+  const activeImage =
+    roomImages.find((image) => image.id === activeImageId) ?? roomImages[0] ?? null;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.eyebrow}>ROOM SELECTION</Text>
       <Text style={styles.title}>{room.name}</Text>
+
+      <View style={styles.gallery}>
+        {activeImage ? (
+          <Image
+            source={{ uri: activeImage.imageUrl }}
+            style={styles.heroImage}
+            resizeMode="cover"
+            accessibilityLabel={activeImage.altText ?? `${room.name} room photo`}
+          />
+        ) : (
+          <View style={styles.imagePlaceholder}>
+            <Text style={styles.placeholderIcon}>▧</Text>
+            <Text style={styles.placeholderText}>Room photos coming soon</Text>
+          </View>
+        )}
+
+        {roomImages.length > 1 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.thumbnailList}
+          >
+            {roomImages.map((image) => (
+              <Pressable
+                key={image.id}
+                accessibilityRole="button"
+                accessibilityLabel={image.altText ?? `View ${room.name} photo`}
+                accessibilityState={{ selected: activeImage?.id === image.id }}
+                onPress={() => setActiveImageId(image.id)}
+                style={[
+                  styles.thumbnailButton,
+                  activeImage?.id === image.id && styles.activeThumbnail,
+                ]}
+              >
+                <Image
+                  source={{ uri: image.imageUrl }}
+                  style={styles.thumbnailImage}
+                  resizeMode="cover"
+                />
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
+
+        {roomImages.length > 0 ? (
+          <Text style={styles.photoCount}>
+            {roomImages.length} {roomImages.length === 1 ? 'photo' : 'photos'}
+          </Text>
+        ) : null}
+      </View>
 
       {room.description ? <Text style={styles.description}>{room.description}</Text> : null}
 
@@ -267,6 +321,57 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontWeight: '800',
     marginTop: 8,
+  },
+  gallery: {
+    marginTop: 18,
+  },
+  heroImage: {
+    width: '100%',
+    height: 235,
+    borderRadius: 16,
+    backgroundColor: '#E2E8F0',
+  },
+  imagePlaceholder: {
+    width: '100%',
+    height: 200,
+    borderRadius: 16,
+    backgroundColor: '#E2E8F0',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  placeholderIcon: {
+    color: '#64748B',
+    fontSize: 42,
+  },
+  placeholderText: {
+    color: '#475569',
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: 8,
+  },
+  thumbnailList: {
+    gap: 10,
+    paddingTop: 12,
+    paddingBottom: 4,
+  },
+  thumbnailButton: {
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    overflow: 'hidden',
+  },
+  activeThumbnail: {
+    borderColor: '#0F766E',
+  },
+  thumbnailImage: {
+    width: 76,
+    height: 65,
+    backgroundColor: '#E2E8F0',
+  },
+  photoCount: {
+    color: '#64748B',
+    fontSize: 11,
+    marginTop: 7,
   },
   description: {
     color: '#64748B',
