@@ -140,6 +140,14 @@ export default function RoomTypesPage() {
 
   const canManage = ['HOTEL_OWNER', 'HOTEL_MANAGER', 'OWNER', 'MANAGER'].includes(role);
 
+  const canViewImages = [
+    'HOTEL_OWNER',
+    'HOTEL_MANAGER',
+    'RECEPTIONIST',
+    'OWNER',
+    'MANAGER',
+  ].includes(role);
+
   const loadRoomTypes = useCallback(async (selectedHotelId: string) => {
     if (!selectedHotelId) return;
 
@@ -719,7 +727,7 @@ export default function RoomTypesPage() {
 
                           <td className="px-5 py-4">
                             <div className="flex items-center justify-end gap-2">
-                              {hotelId && (
+                              {hotelId && canViewImages && (
                                 <RoomTypeImagesManager
                                   hotelId={hotelId}
                                   roomTypeId={roomType.id}
