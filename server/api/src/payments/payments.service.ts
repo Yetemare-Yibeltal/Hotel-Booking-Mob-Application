@@ -45,11 +45,11 @@ export class PaymentsService {
       [PaymentMethod.PAY_AT_HOTEL]:
         'Your reservation is pending. Pay the hotel directly during check-in. The hotel must verify and record the payment.',
       [PaymentMethod.BANK_TRANSFER]:
-        'Your bank transfer request is recorded as pending. Contact the hotel using its published contact details to obtain verified bank account information. Your payment will remain pending until the hotel verifies receipt.',
+        'Your bank transfer request is recorded as pending. Use the active bank account details displayed for this hotel on the payment screen. If no account details are listed, contact the hotel before transferring. Your payment will remain pending until the hotel verifies receipt.',
       [PaymentMethod.CBE]:
-        'Your CBE payment request is recorded as pending. Contact the hotel using its published contact details to obtain its verified Commercial Bank of Ethiopia account information. Your payment will remain pending until the hotel verifies receipt.',
+        'Your CBE payment request is recorded as pending. Use the active Commercial Bank of Ethiopia account details displayed for this hotel on the payment screen. If no CBE account details are listed, contact the hotel before transferring. Your payment will remain pending until the hotel verifies receipt.',
       [PaymentMethod.TELEBIRR]:
-        'Your Telebirr payment request is recorded as pending. Contact the hotel using its published contact details to obtain its verified Telebirr merchant payment details. Your payment will remain pending until the hotel verifies receipt.',
+        'Your Telebirr payment request is recorded as pending. Use the active Telebirr payment details displayed for this hotel on the payment screen. If no Telebirr details are listed, contact the hotel before paying. Your payment will remain pending until the hotel verifies receipt.',
     };
 
     const instructions = instructionsByMethod[dto.method];
