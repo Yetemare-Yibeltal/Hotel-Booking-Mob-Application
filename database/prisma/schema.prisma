@@ -255,6 +255,7 @@ model Hotel {
   bookings               Booking[]
   amenities              HotelAmenity[]
   galleryImages          HotelGalleryImage[]
+  paymentAccounts        HotelPaymentAccount[]
   housekeepingTasks      HousekeepingTask[]
   housekeepingTaskEvents HousekeepingTaskEvent[]
   maintenanceTasks       MaintenanceTask[]
@@ -717,4 +718,29 @@ model RoomTypeImage {
   @@index([hotelId, roomTypeId, sortOrder])
   @@index([roomTypeId, isPrimary])
   @@map("room_type_images")
+}
+
+enum HotelPaymentAccountType {
+  BANK_TRANSFER
+  TELEBIRR
+}
+
+model HotelPaymentAccount {
+  id                String                  @id @default(uuid()) @db.Uuid
+  hotelId           String                  @db.Uuid
+  type              HotelPaymentAccountType
+  providerName      String                  @db.VarChar(100)
+  accountNumber     String?                 @db.VarChar(100)
+  phoneNumber       String?                 @db.VarChar(30)
+  accountHolderName String                  @db.VarChar(150)
+  instructions      String?                 @db.VarChar(500)
+  isActive          Boolean                 @default(true)
+  displayOrder      Int                     @default(0)
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@index([hotelId, type, isActive, displayOrder])
+  @@map("hotel_payment_accounts")
 }
