@@ -279,6 +279,7 @@ export default function BookingConfirmationScreen() {
               pathname: '/booking/payment',
               params: {
                 bookingReference: booking.bookingReference,
+                hotelSlug: booking.hotel.slug,
               },
             } as never)
           }
