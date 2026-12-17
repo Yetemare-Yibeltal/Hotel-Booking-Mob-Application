@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import RoomTypeImagesManager from '../../../../components/room-types/RoomTypeImagesManager';
 import {
   AlertCircle,
   BedDouble,
@@ -135,9 +136,9 @@ export default function RoomTypesPage() {
     [memberships, hotelId],
   );
 
-  const role = selectedMembership?.role?.toLowerCase() ?? '';
+  const role = selectedMembership?.role?.toUpperCase() ?? '';
 
-  const canManage = role === 'owner' || role === 'manager';
+  const canManage = ['HOTEL_OWNER', 'HOTEL_MANAGER', 'OWNER', 'MANAGER'].includes(role);
 
   const loadRoomTypes = useCallback(async (selectedHotelId: string) => {
     if (!selectedHotelId) return;
@@ -718,6 +719,15 @@ export default function RoomTypesPage() {
 
                           <td className="px-5 py-4">
                             <div className="flex items-center justify-end gap-2">
+                              {hotelId && (
+                                <RoomTypeImagesManager
+                                  hotelId={hotelId}
+                                  roomTypeId={roomType.id}
+                                  roomTypeName={roomType.name}
+                                  canManage={canManage}
+                                />
+                              )}
+
                               {canManage && (
                                 <>
                                   <button
