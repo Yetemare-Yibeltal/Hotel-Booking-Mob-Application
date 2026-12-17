@@ -33,9 +33,11 @@ function formatPrice(amountMinor: number, currency: string): string {
 
 function RoomAvailabilityCard({
   room,
+  numberOfRooms,
   onSelect,
 }: {
   room: AvailableRoomType;
+  numberOfRooms: number;
   onSelect?: () => void;
 }) {
   return (
@@ -75,7 +77,21 @@ function RoomAvailabilityCard({
           : 'Price unavailable'}
       </Text>
 
-      <Text style={styles.priceNote}>Total for {room.numberOfNights} nights</Text>
+      <Text style={styles.priceNote}>
+        Total for {numberOfRooms} rooms × {room.numberOfNights} nights
+      </Text>
+
+      {room.averageNightlyRateMinor !== null ? (
+        <Text style={styles.averagePrice}>
+          Average {formatPrice(room.averageNightlyRateMinor, room.currency)} per room / night
+        </Text>
+      ) : null}
+
+      {room.nightlyPrices.some((night) => night.isSeasonal) ? (
+        <Text style={styles.seasonalNote}>
+          Seasonal rates are included in this estimate.
+        </Text>
+      ) : null}
 
       {room.isAvailable && onSelect ? (
         <Pressable
@@ -250,6 +266,7 @@ export default function AvailabilitySearch({ hotelSlug, onSelectRoom }: Props) {
               <RoomAvailabilityCard
                 key={room.id}
                 room={room}
+                numberOfRooms={availability.search.numberOfRooms}
                 onSelect={
                   room.isAvailable && onSelectRoom ? () => onSelectRoom(room.id, availability.search) : undefined
                 }
@@ -458,5 +475,17 @@ const styles = StyleSheet.create({
     color: '#0F766E',
     fontSize: 12,
     fontWeight: '700',
+  },
+
+  averagePrice: {
+    color: '#475569',
+    fontSize: 12,
+    marginTop: 5,
+  },
+  seasonalNote: {
+    color: '#0F766E',
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 5,
   },
 });
