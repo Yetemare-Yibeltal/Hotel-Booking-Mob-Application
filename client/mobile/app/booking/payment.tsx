@@ -329,6 +329,66 @@ export default function PaymentScreen() {
         </View>
       ) : null}
 
+      {payments.length > 0 ? (
+        <View style={styles.historySection}>
+          <Text style={styles.sectionTitle}>Payment history</Text>
+          <Text style={styles.historyDescription}>
+            All payment requests for this booking, including previous and cancelled requests.
+          </Text>
+
+          {payments.map((payment) => {
+            const selected = displayedPayment?.id === payment.id;
+
+            return (
+              <Pressable
+                key={payment.id}
+                style={[styles.historyCard, selected && styles.historyCardSelected]}
+                onPress={() => setActivePayment(payment)}
+                accessibilityRole="button"
+                accessibilityLabel={`View ${getMethodLabel(payment.method)} payment, ${payment.status}`}
+              >
+                <View style={styles.historyTopRow}>
+                  <View style={styles.historyMethodContainer}>
+                    <Text style={styles.historyMethod}>
+                      {getMethodLabel(payment.method)}
+                    </Text>
+                    <Text selectable style={styles.historyReference}>
+                      {payment.paymentReference}
+                    </Text>
+                  </View>
+
+                  <Text
+                    style={[
+                      styles.historyStatus,
+                      { color: getStatusColor(payment.status) },
+                    ]}
+                  >
+                    {payment.status.replaceAll('_', ' ')}
+                  </Text>
+                </View>
+
+                <View style={styles.historyBottomRow}>
+                  <Text style={styles.historyDate}>
+                    {Number.isNaN(Date.parse(payment.createdAt))
+                      ? 'Date unavailable'
+                      : new Date(payment.createdAt).toLocaleString()}
+                  </Text>
+                  <Text style={styles.historyAmount}>
+                    {formatPrice(payment.amountMinor, payment.currency)}
+                  </Text>
+                </View>
+
+                {selected ? (
+                  <Text style={styles.historySelectedLabel}>Currently viewing</Text>
+                ) : (
+                  <Text style={styles.historyViewLabel}>View payment details</Text>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+
       <Pressable
         style={styles.secondaryButton}
         onPress={() => router.replace('/(tabs)/bookings' as never)}
@@ -644,6 +704,80 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontSize: 12,
     fontWeight: '700',
+  },
+  historySection: {
+    marginTop: 25,
+  },
+  historyDescription: {
+    color: '#64748B',
+    fontSize: 12,
+    lineHeight: 19,
+    marginTop: -5,
+    marginBottom: 12,
+  },
+  historyCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: 14,
+    marginBottom: 10,
+  },
+  historyCardSelected: {
+    borderColor: '#0F766E',
+    backgroundColor: '#F0FDFA',
+  },
+  historyTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  historyMethodContainer: {
+    flex: 1,
+  },
+  historyMethod: {
+    color: '#0F172A',
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  historyReference: {
+    color: '#64748B',
+    fontSize: 10,
+    marginTop: 5,
+  },
+  historyStatus: {
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  historyBottomRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 12,
+  },
+  historyDate: {
+    color: '#64748B',
+    fontSize: 10,
+    flex: 1,
+  },
+  historyAmount: {
+    color: '#0F172A',
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  historySelectedLabel: {
+    color: '#0F766E',
+    fontSize: 10,
+    fontWeight: '900',
+    marginTop: 9,
+  },
+  historyViewLabel: {
+    color: '#64748B',
+    fontSize: 10,
+    fontWeight: '700',
+    marginTop: 9,
   },
   footer: {
     color: '#94A3B8',
