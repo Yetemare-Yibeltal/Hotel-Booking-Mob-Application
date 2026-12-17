@@ -52,8 +52,16 @@ export default function PaymentScreen() {
 
   const bookingReference = getParam(params.bookingReference);
 
-  const { payments, loading, submitting, error, fetchPayments, addPayment, clearError } =
-    usePayments(bookingReference);
+  const {
+    payments,
+    loading,
+    submitting,
+    error,
+    fetchPayments,
+    addPayment,
+    refreshPayments,
+    clearError,
+  } = usePayments(bookingReference);
 
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('PAY_AT_HOTEL');
 
@@ -122,14 +130,16 @@ export default function PaymentScreen() {
     );
   }
 
-  const displayedPayment = activePayment ?? payments[0] ?? null;
+  const displayedPayment = activePayment
+    ? payments.find((payment) => payment.id === activePayment.id) ?? activePayment
+    : payments[0] ?? null;
 
   const statusColor = displayedPayment ? getStatusColor(displayedPayment.status) : '#B45309';
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Text style={styles.eyebrow}>GRACE HOTEL</Text>
+        <Text style={styles.eyebrow}>SECURE BOOKING PLATFORM</Text>
         <Text style={styles.title}>Payment</Text>
         <Text style={styles.description}>
           Choose how you would like to pay for your reservation. Your payment will be recorded
@@ -226,7 +236,23 @@ export default function PaymentScreen() {
 
       {displayedPayment ? (
         <View style={styles.paymentCard}>
-          <Text style={styles.sectionTitle}>Payment information</Text>
+          <View style={styles.paymentHeader}>
+            <Text style={styles.sectionTitle}>Payment information</Text>
+
+            <Pressable
+              style={styles.refreshButton}
+              onPress={() => void refreshPayments()}
+              disabled={loading}
+              accessibilityRole="button"
+              accessibilityLabel="Refresh payment status"
+            >
+              {loading ? (
+                <ActivityIndicator size="small" color="#0F766E" />
+              ) : (
+                <Text style={styles.refreshButtonText}>Refresh status</Text>
+              )}
+            </Pressable>
+          </View>
 
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Payment reference</Text>
@@ -301,8 +327,8 @@ export default function PaymentScreen() {
       </Pressable>
 
       <Text style={styles.footer}>
-        Grace Hotel only displays payment statuses returned by the booking server. Never transfer
-        money to unverified bank accounts.
+        Payment statuses are provided by the booking server. Never transfer money to unverified
+        bank accounts.
       </Text>
     </ScrollView>
   );
@@ -457,6 +483,25 @@ const styles = StyleSheet.create({
     marginTop: 24,
     borderWidth: 1,
     borderColor: '#E2E8F0',
+  },
+  paymentHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  refreshButton: {
+    minHeight: 36,
+    paddingHorizontal: 11,
+    borderRadius: 9,
+    backgroundColor: '#F0FDFA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  refreshButtonText: {
+    color: '#0F766E',
+    fontSize: 11,
+    fontWeight: '900',
   },
   detailRow: {
     flexDirection: 'row',
