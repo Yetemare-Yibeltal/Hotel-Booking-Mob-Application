@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { BookingStatus, HotelRole, RoomStatus } from '../generated/prisma';
+import { BookingStatus, HotelRole, PaymentStatus, RoomStatus } from '../generated/prisma';
 import { PrismaService } from '../prisma/prisma.service';
 import { generateBookingReference } from './booking-reference.util';
 import { isBookingTransitionAllowed } from './booking-state-machine';
@@ -540,9 +540,23 @@ export class BookingsService {
               throw new NotFoundException('Booking not found');
             }
 
-            if (!isBookingTransitionAllowed(booking.status, BookingStatus.CANCELLED)) {
+            // Use the same lock as payment initiation to serialize both operations.
+            await tx.$queryRaw`
+              SELECT pg_advisory_xact_lock(hashtext(${booking.id}))
+            `;
+
+            const currentBooking = await tx.booking.findUnique({
+              where: { id: booking.id },
+              select: { status: true },
+            });
+
+            if (!currentBooking) {
+              throw new NotFoundException('Booking not found');
+            }
+
+            if (!isBookingTransitionAllowed(currentBooking.status, BookingStatus.CANCELLED)) {
               throw new ConflictException(
-                `A booking with status ${booking.status} cannot be cancelled`,
+                `A booking with status ${currentBooking.status} cannot be cancelled`,
               );
             }
 
@@ -550,7 +564,7 @@ export class BookingsService {
               where: {
                 id: booking.id,
                 userId,
-                status: booking.status,
+                status: currentBooking.status,
               },
               data: {
                 status: BookingStatus.CANCELLED,
@@ -563,6 +577,17 @@ export class BookingsService {
                 'The booking status changed. Please refresh and try again.',
               );
             }
+
+            // Preserve payment history while cancelling outstanding requests.
+            await tx.payment.updateMany({
+              where: {
+                bookingId: booking.id,
+                status: PaymentStatus.PENDING,
+              },
+              data: {
+                status: PaymentStatus.CANCELLED,
+              },
+            });
 
             await tx.roomAssignment.updateMany({
               where: {

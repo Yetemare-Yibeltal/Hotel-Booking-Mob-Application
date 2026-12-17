@@ -60,6 +60,18 @@ export class PaymentsService {
         SELECT pg_advisory_xact_lock(hashtext(${booking.id}))
       `;
 
+      // Recheck booking status after acquiring the lock; it may have been cancelled.
+      const currentBooking = await transaction.booking.findUnique({
+        where: { id: booking.id },
+        select: { status: true },
+      });
+
+      if (!currentBooking || currentBooking.status !== 'PENDING') {
+        throw new BadRequestException(
+          'Payment can only be initiated for a pending booking.',
+        );
+      }
+
       // Recheck after acquiring the lock because another request may have completed first.
       const existing = await transaction.payment.findFirst({
         where: {
