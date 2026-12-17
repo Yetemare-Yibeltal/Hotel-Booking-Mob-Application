@@ -39,12 +39,7 @@ export class PaymentsService {
       );
     }
 
-    if (
-      dto.method !== PaymentMethod.PAY_AT_HOTEL &&
-      dto.method !== PaymentMethod.BANK_TRANSFER
-    ) {
-      throw new BadRequestException('Unsupported payment method.');
-    }
+
 
     const existing = await this.prisma.payment.findFirst({
       where: {
@@ -59,10 +54,18 @@ export class PaymentsService {
       return existing;
     }
 
-    const instructions =
-      dto.method === PaymentMethod.PAY_AT_HOTEL
-        ? 'Your reservation is pending. Pay the hotel directly during check-in. The hotel must verify and record the payment.'
-        : 'Your transfer request is recorded as pending. Contact the hotel using its published contact details to obtain verified bank account information. Your payment will remain pending until the hotel verifies receipt.';
+    const instructionsByMethod: Record<PaymentMethod, string> = {
+      [PaymentMethod.PAY_AT_HOTEL]:
+        'Your reservation is pending. Pay the hotel directly during check-in. The hotel must verify and record the payment.',
+      [PaymentMethod.BANK_TRANSFER]:
+        'Your bank transfer request is recorded as pending. Contact the hotel using its published contact details to obtain verified bank account information. Your payment will remain pending until the hotel verifies receipt.',
+      [PaymentMethod.CBE]:
+        'Your CBE payment request is recorded as pending. Contact the hotel using its published contact details to obtain its verified Commercial Bank of Ethiopia account information. Your payment will remain pending until the hotel verifies receipt.',
+      [PaymentMethod.TELEBIRR]:
+        'Your Telebirr payment request is recorded as pending. Contact the hotel using its published contact details to obtain its verified Telebirr merchant payment details. Your payment will remain pending until the hotel verifies receipt.',
+    };
+
+    const instructions = instructionsByMethod[dto.method];
 
     return this.prisma.payment.create({
       data: {
