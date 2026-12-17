@@ -134,8 +134,9 @@ export default function RoomSelectionScreen() {
   const room = selectedRoom.roomType;
   const search = selectedRoom.search;
   const roomImages = room.images ?? [];
+  const primaryImage = roomImages.find((image) => image.isPrimary) ?? roomImages[0] ?? null;
   const activeImage =
-    roomImages.find((image) => image.id === activeImageId) ?? roomImages[0] ?? null;
+    roomImages.find((image) => image.id === activeImageId) ?? primaryImage;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
