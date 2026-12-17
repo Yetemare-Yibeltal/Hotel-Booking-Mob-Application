@@ -23,6 +23,7 @@ import { RoomTypesModule } from './room-types/room-types.module';
 import { SeasonalRatesModule } from './seasonal-rates/seasonal-rates.module';
 import { SpacesModule } from './spaces/spaces.module';
 import { StaffModule } from './staff/staff.module';
+import { StorageModule } from './integrations/storage/storage.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { StaffModule } from './staff/staff.module';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     PrismaModule,
     AuthModule,
+    StorageModule,
     PlatformAdminModule,
     HotelsModule,
     BookingsModule,
