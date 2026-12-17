@@ -22,6 +22,24 @@ function formatDate(value: string): string {
   });
 }
 
+
+function getStayNights(checkIn: string, checkOut: string): number | null {
+  const start = new Date(`${checkIn.slice(0, 10)}T00:00:00.000Z`);
+  const end = new Date(`${checkOut.slice(0, 10)}T00:00:00.000Z`);
+
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return null;
+  }
+
+  const difference = end.getTime() - start.getTime();
+
+  if (difference <= 0 || difference % 86400000 !== 0) {
+    return null;
+  }
+
+  return difference / 86400000;
+}
+
 function formatPrice(amountMinor: number, currency: string): string {
   try {
     return new Intl.NumberFormat('en', {
@@ -194,6 +212,16 @@ export default function BookingConfirmationScreen() {
         <View style={styles.detailRow}>
           <Text style={styles.detailLabel}>Check-out</Text>
           <Text style={styles.detailValue}>{formatDate(booking.checkOutDate)}</Text>
+        </View>
+
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Length of stay</Text>
+          <Text style={styles.detailValue}>
+            {(() => {
+              const nights = getStayNights(booking.checkInDate, booking.checkOutDate);
+              return nights === null ? 'Not available' : `${nights} ${nights === 1 ? 'night' : 'nights'}`;
+            })()}
+          </Text>
         </View>
 
         <View style={styles.detailRow}>
