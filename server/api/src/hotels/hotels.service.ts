@@ -121,6 +121,20 @@ export class HotelsService {
             maxChildren: true,
             bedConfig: true,
             sizeSqm: true,
+            images: {
+              orderBy: [
+                { isPrimary: 'desc' },
+                { sortOrder: 'asc' },
+                { createdAt: 'asc' },
+              ],
+              select: {
+                id: true,
+                imageUrl: true,
+                altText: true,
+                sortOrder: true,
+                isPrimary: true,
+              },
+            },
           },
         },
       },
@@ -159,6 +173,13 @@ export class HotelsService {
         maxGuests: roomType.maxAdults + roomType.maxChildren,
         bedConfig: roomType.bedConfig,
         sizeSqm: roomType.sizeSqm,
+        images: roomType.images.map((image) => ({
+          id: image.id,
+          imageUrl: image.imageUrl,
+          altText: image.altText,
+          sortOrder: image.sortOrder,
+          isPrimary: image.isPrimary,
+        })),
       })),
     };
   }
