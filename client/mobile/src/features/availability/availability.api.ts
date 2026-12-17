@@ -8,6 +8,14 @@ export interface AvailabilitySearchInput {
   numberOfRooms: number;
 }
 
+export interface RoomTypeImage {
+  id: string;
+  imageUrl: string;
+  altText: string | null;
+  sortOrder: number;
+  isPrimary: boolean;
+}
+
 export interface AvailableRoomType {
   id: string;
   name: string;
@@ -20,6 +28,7 @@ export interface AvailableRoomType {
   maxChildren: number;
   bedConfig: unknown;
   sizeSqm: number | null;
+  images: RoomTypeImage[];
   totalRooms: number;
   bookedRooms: number;
   availableRooms: number;
