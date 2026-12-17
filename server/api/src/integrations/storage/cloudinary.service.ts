@@ -1,10 +1,18 @@
 import {
+  BadRequestException,
   Injectable,
   InternalServerErrorException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { v2 as cloudinary, UploadApiResponse } from 'cloudinary';
+
+export interface BufferedImageFile {
+  buffer: Buffer;
+  size: number;
+  mimetype: string;
+  originalname?: string;
+}
 
 export interface CloudinaryUploadResult {
   publicId: string;
@@ -32,7 +40,7 @@ export class CloudinaryService {
     }
   }
 
-  async uploadImage(file: Express.Multer.File, folder: string): Promise<CloudinaryUploadResult> {
+  async uploadImage(file: BufferedImageFile, folder: string): Promise<CloudinaryUploadResult> {
     this.ensureConfigured();
     this.validateImage(file);
 
@@ -103,21 +111,21 @@ export class CloudinaryService {
     }
   }
 
-  private validateImage(file: Express.Multer.File): void {
-    if (!file || !file.buffer || file.size <= 0) {
-      throw new InternalServerErrorException('A valid image file is required.');
+  private validateImage(file: BufferedImageFile): void {
+    if (!file || !Buffer.isBuffer(file.buffer) || file.size <= 0) {
+      throw new BadRequestException('A valid image file is required.');
     }
 
     const maxSize = 5 * 1024 * 1024;
 
     if (file.size > maxSize) {
-      throw new InternalServerErrorException('Image size must not exceed 5 MB.');
+      throw new BadRequestException('Image size must not exceed 5 MB.');
     }
 
     const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 
     if (!allowedMimeTypes.includes(file.mimetype)) {
-      throw new InternalServerErrorException('Only JPEG, PNG, WebP and AVIF images are allowed.');
+      throw new BadRequestException('Only JPEG, PNG, WebP and AVIF images are allowed.');
     }
   }
 }
