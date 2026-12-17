@@ -128,8 +128,19 @@ export class RoomImagesService {
 
       return image;
     } catch (error) {
-      // Avoid leaving an orphaned Cloudinary image if database insertion fails.
-      await this.cloudinary.deleteImage(uploaded.publicId);
+      // Preserve the original database error even if Cloudinary cleanup fails.
+      try {
+        await this.cloudinary.deleteImage(uploaded.publicId);
+      } catch (cleanupError) {
+        console.error(
+          'Room image upload rollback failed. Cloudinary cleanup is required:',
+          {
+            publicId: uploaded.publicId,
+            cleanupError,
+          },
+        );
+      }
+
       throw error;
     }
   }
