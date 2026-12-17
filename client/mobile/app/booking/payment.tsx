@@ -12,6 +12,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { usePayments } from '../../src/features/payments/payments.hooks';
 import type { Payment, PaymentMethod } from '../../src/features/payments/payments.types';
+import { getHotelPaymentAccounts } from '../../src/features/payments/payment-accounts.api';
+import type { HotelPaymentAccount } from '../../src/features/payments/payment-accounts.api';
 
 function getParam(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
@@ -58,6 +60,7 @@ export default function PaymentScreen() {
   const params = useLocalSearchParams();
 
   const bookingReference = getParam(params.bookingReference);
+  const hotelSlug = getParam(params.hotelSlug).trim();
 
   const {
     payments,
@@ -73,6 +76,9 @@ export default function PaymentScreen() {
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('PAY_AT_HOTEL');
 
   const [activePayment, setActivePayment] = useState<Payment | null>(null);
+  const [paymentAccounts, setPaymentAccounts] = useState<HotelPaymentAccount[]>([]);
+  const [accountsLoading, setAccountsLoading] = useState(false);
+  const [accountsError, setAccountsError] = useState<string | null>(null);
 
   const loadPayments = useCallback(() => {
     if (bookingReference.trim()) {
@@ -83,6 +89,37 @@ export default function PaymentScreen() {
   useEffect(() => {
     loadPayments();
   }, [loadPayments]);
+
+  useEffect(() => {
+    if (!hotelSlug) {
+      setPaymentAccounts([]);
+      setAccountsError('Hotel information is missing. Open payment from your booking confirmation.');
+      return;
+    }
+
+    let cancelled = false;
+    setAccountsLoading(true);
+    setAccountsError(null);
+
+    getHotelPaymentAccounts(hotelSlug)
+      .then((accounts) => {
+        if (!cancelled) setPaymentAccounts(accounts.filter((account) => account.isActive));
+      })
+      .catch((requestError: unknown) => {
+        if (!cancelled) {
+          setAccountsError(
+            requestError instanceof Error ? requestError.message : 'Unable to load hotel payment accounts.',
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setAccountsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hotelSlug]);
 
   useEffect(() => {
     if (!activePayment && payments.length > 0) {
@@ -274,6 +311,69 @@ export default function PaymentScreen() {
           </Pressable>
         );
       })}
+
+      {selectedMethod !== 'PAY_AT_HOTEL' ? (
+        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 15, padding: 17, marginBottom: 15, borderWidth: 1, borderColor: '#CBD5E1' }}>
+          <Text style={styles.sectionTitle}>
+            {selectedMethod === 'TELEBIRR'
+              ? 'Hotel Telebirr payment details'
+              : selectedMethod === 'CBE'
+                ? 'Hotel CBE account details'
+                : 'Hotel bank account details'}
+          </Text>
+
+          {accountsLoading ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <ActivityIndicator size="small" color="#0F766E" />
+              <Text style={{ color: '#64748B', fontSize: 12 }}>Loading verified hotel destinations...</Text>
+            </View>
+          ) : accountsError ? (
+            <Text style={{ color: '#B91C1C', fontSize: 12, lineHeight: 19 }}>{accountsError}</Text>
+          ) : (() => {
+            const relevantAccounts = paymentAccounts.filter((account) => {
+              if (selectedMethod === 'TELEBIRR') return account.type === 'TELEBIRR';
+              if (account.type !== 'BANK_TRANSFER') return false;
+
+              const isCbe = /cbe|commercial bank of ethiopia/i.test(account.providerName);
+              return selectedMethod === 'CBE' ? isCbe : !isCbe;
+            });
+
+            if (relevantAccounts.length === 0) {
+              return (
+                <Text style={{ color: '#92400E', fontSize: 12, lineHeight: 19 }}>
+                  No active {selectedMethod === 'TELEBIRR' ? 'Telebirr' : selectedMethod === 'CBE' ? 'CBE' : 'bank transfer'} destination is currently configured by this hotel. Contact the hotel directly before sending money.
+                </Text>
+              );
+            }
+
+            return relevantAccounts.map((account) => (
+              <View key={account.id} style={{ paddingVertical: 11, borderTopWidth: 1, borderTopColor: '#E2E8F0' }}>
+                <Text style={{ color: '#0F172A', fontSize: 14, fontWeight: '900' }}>
+                  {account.providerName}
+                </Text>
+                <Text style={{ color: '#64748B', fontSize: 11, marginTop: 8 }}>ACCOUNT HOLDER</Text>
+                <Text selectable style={{ color: '#0F172A', fontSize: 13, fontWeight: '700', marginTop: 3 }}>
+                  {account.accountHolderName}
+                </Text>
+                <Text style={{ color: '#64748B', fontSize: 11, marginTop: 8 }}>
+                  {account.type === 'TELEBIRR' ? 'TELEBIRR PHONE NUMBER' : 'ACCOUNT NUMBER'}
+                </Text>
+                <Text selectable style={{ color: '#0F172A', fontSize: 15, fontWeight: '900', marginTop: 3 }}>
+                  {account.type === 'TELEBIRR' ? account.phoneNumber : account.accountNumber}
+                </Text>
+                {account.instructions ? (
+                  <Text style={{ color: '#475569', fontSize: 12, lineHeight: 18, marginTop: 9 }}>
+                    {account.instructions}
+                  </Text>
+                ) : null}
+              </View>
+            ));
+          })()}
+          <Text style={{ color: '#92400E', fontSize: 11, lineHeight: 17, marginTop: 10 }}>
+            Confirm the destination with the hotel if anything looks incorrect. Your payment remains pending until hotel staff verify it.
+          </Text>
+        </View>
+      ) : null}
 
       <Pressable
         style={[styles.primaryButton, submitting && styles.buttonDisabled]}
