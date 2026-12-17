@@ -223,9 +223,35 @@ export class PaymentsService {
         );
       }
 
+      // Synchronize verification with cancellation and payment initiation.
+      await transaction.$queryRaw`
+        SELECT pg_advisory_xact_lock(hashtext(${payment.bookingId}))
+      `;
+
+      // Recheck after acquiring the booking lock.
+      const currentPayment = await transaction.payment.findFirst({
+        where: {
+          paymentReference,
+          status: PaymentStatus.PENDING,
+          booking: {
+            hotelId,
+          },
+        },
+        select: {
+          id: true,
+          bookingId: true,
+        },
+      });
+
+      if (!currentPayment) {
+        throw new NotFoundException(
+          'Pending payment not found for this hotel.',
+        );
+      }
+
       const paymentUpdate = await transaction.payment.updateMany({
         where: {
-          id: payment.id,
+          id: currentPayment.id,
           status: PaymentStatus.PENDING,
         },
         data: {
@@ -242,7 +268,7 @@ export class PaymentsService {
 
       const bookingUpdate = await transaction.booking.updateMany({
         where: {
-          id: payment.bookingId,
+          id: currentPayment.bookingId,
           status: 'PENDING',
         },
         data: {
@@ -258,7 +284,7 @@ export class PaymentsService {
 
       return transaction.payment.findUnique({
         where: {
-          id: payment.id,
+          id: currentPayment.id,
         },
         include: {
           booking: {
