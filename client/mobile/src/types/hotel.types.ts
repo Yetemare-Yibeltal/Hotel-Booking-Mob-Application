@@ -24,6 +24,14 @@ export interface HotelListResponse {
   items: HotelSummary[];
 }
 
+export interface HotelRoomImage {
+  id: string;
+  imageUrl: string;
+  altText: string | null;
+  sortOrder: number;
+  isPrimary: boolean;
+}
+
 export interface HotelRoomType {
   id: string;
   name: string;
@@ -35,6 +43,7 @@ export interface HotelRoomType {
   maxGuests: number;
   bedConfig: unknown;
   sizeSqm: number | null;
+  images: HotelRoomImage[];
 }
 
 export interface HotelDetails {
