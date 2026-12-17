@@ -15,9 +15,16 @@ export async function PATCH(_request: Request, context: RouteContext) {
   try {
     const { hotelId, roomTypeId, imageId } = await context.params;
 
-    if (!hotelId || !roomTypeId || !imageId) {
+    const uuidPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+    if (
+      !uuidPattern.test(hotelId) ||
+      !uuidPattern.test(roomTypeId) ||
+      !uuidPattern.test(imageId)
+    ) {
       return NextResponse.json(
-        { message: 'Hotel ID, room type ID and image ID are required.' },
+        { message: 'Valid hotel, room type and image IDs are required.' },
         { status: 400 },
       );
     }
