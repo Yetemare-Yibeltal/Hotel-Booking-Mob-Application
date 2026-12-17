@@ -144,13 +144,17 @@ export class HotelPaymentAccountsService {
     const accountHolderName =
       dto.accountHolderName ?? existing.accountHolderName;
     const accountNumber =
-      dto.accountNumber === undefined
-        ? existing.accountNumber
-        : dto.accountNumber;
+      type === HotelPaymentAccountType.TELEBIRR
+        ? null
+        : dto.accountNumber === undefined
+          ? existing.accountNumber
+          : dto.accountNumber;
     const phoneNumber =
-      dto.phoneNumber === undefined
-        ? existing.phoneNumber
-        : dto.phoneNumber;
+      type === HotelPaymentAccountType.BANK_TRANSFER
+        ? null
+        : dto.phoneNumber === undefined
+          ? existing.phoneNumber
+          : dto.phoneNumber;
 
     this.validateAccount(
       type,
