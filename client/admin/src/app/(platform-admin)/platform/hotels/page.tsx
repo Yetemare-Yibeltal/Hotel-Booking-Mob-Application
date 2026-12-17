@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 type HotelStatus =
   | 'DRAFT'
@@ -43,6 +43,8 @@ type HotelsResponse = {
   items: Hotel[];
 };
 
+const REQUEST_TIMEOUT_MS = 15000;
+
 const statuses: Array<{ value: string; label: string }> = [
   { value: '', label: 'All statuses' },
   { value: 'DRAFT', label: 'Draft' },
@@ -62,11 +64,17 @@ function formatStatus(status: string) {
 }
 
 function formatDate(value: string) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return '—';
+  }
+
   return new Intl.DateTimeFormat('en', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
-  }).format(new Date(value));
+  }).format(date);
 }
 
 function statusClass(status: HotelStatus) {
@@ -82,45 +90,136 @@ export default function PlatformHotelsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadHotels = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const requestIdRef = useRef(0);
 
-    try {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: '20',
-      });
+  const loadHotels = useCallback(
+    async (externalSignal?: AbortSignal) => {
+      const requestId = ++requestIdRef.current;
+      const controller = new AbortController();
+      let timedOut = false;
 
-      if (search.trim()) params.set('q', search.trim());
-      if (status) params.set('status', status);
+      const abortFromExternalSignal = () => {
+        controller.abort();
+      };
 
-      const response = await fetch(`/api/platform/hotels?${params.toString()}`, {
-        method: 'GET',
-        cache: 'no-store',
-      });
-
-      if (response.status === 401) {
-        window.location.href = '/login';
-        return;
+      if (externalSignal?.aborted) {
+        controller.abort();
+      } else {
+        externalSignal?.addEventListener('abort', abortFromExternalSignal);
       }
 
-      const result = await response.json();
+      const timeoutId = window.setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, REQUEST_TIMEOUT_MS);
 
-      if (!response.ok) {
-        throw new Error(result.message || 'Unable to load hotels.');
+      setLoading(true);
+      setError('');
+
+      try {
+        const params = new URLSearchParams({
+          page: String(page),
+          limit: '20',
+        });
+
+        if (search.trim()) {
+          params.set('q', search.trim());
+        }
+
+        if (status) {
+          params.set('status', status);
+        }
+
+        const response = await fetch(`/api/platform/hotels?${params.toString()}`, {
+          method: 'GET',
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+
+        if (requestId !== requestIdRef.current) {
+          return;
+        }
+
+        if (response.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+
+        let result: unknown;
+
+        try {
+          result = await response.json();
+        } catch {
+          throw new Error('The server returned an invalid response.');
+        }
+
+        if (!response.ok) {
+          const message =
+            typeof result === 'object' && result !== null && 'message' in result
+              ? (result as { message?: string | string[] }).message
+              : undefined;
+
+          throw new Error(
+            Array.isArray(message)
+              ? message.join(', ')
+              : message || `Unable to load hotels. Server returned ${response.status}.`,
+          );
+        }
+
+        if (
+          typeof result !== 'object' ||
+          result === null ||
+          !('items' in result) ||
+          !Array.isArray(result.items) ||
+          !('total' in result) ||
+          typeof result.total !== 'number'
+        ) {
+          throw new Error('The server returned an unexpected hotel directory format.');
+        }
+
+        if (requestId === requestIdRef.current) {
+          setData(result as HotelsResponse);
+        }
+      } catch (err) {
+        if (requestId !== requestIdRef.current) {
+          return;
+        }
+
+        if (externalSignal?.aborted) {
+          return;
+        }
+
+        if (timedOut) {
+          setError('The hotel request took too long. Please check your connection and try again.');
+        } else if (err instanceof Error && err.name === 'AbortError') {
+          setError('The hotel request was interrupted. Please try again.');
+        } else {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'An unexpected error occurred while loading hotels.',
+          );
+        }
+      } finally {
+        window.clearTimeout(timeoutId);
+        externalSignal?.removeEventListener('abort', abortFromExternalSignal);
+
+        if (requestId === requestIdRef.current && !externalSignal?.aborted) {
+          setLoading(false);
+        }
       }
-
-      setData(result as HotelsResponse);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load hotels.');
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search, status]);
+    },
+    [page, search, status],
+  );
 
   useEffect(() => {
-    void loadHotels();
+    const controller = new AbortController();
+
+    void loadHotels(controller.signal);
+
+    return () => {
+      controller.abort();
+    };
   }, [loadHotels]);
 
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
@@ -133,6 +232,8 @@ export default function PlatformHotelsPage() {
     setStatus(value);
     setPage(1);
   }
+
+  const totalPages = Math.max(data?.totalPages ?? 1, 1);
 
   return (
     <main className="platform-hotels">
@@ -156,7 +257,7 @@ export default function PlatformHotelsPage() {
       <section className="summary-card">
         <div>
           <span className="summary-label">Registered hotels</span>
-          <strong>{data?.total ?? '—'}</strong>
+          <strong>{data ? data.total : loading ? 'Loading...' : '—'}</strong>
         </div>
         <p>Hotels matching the current search and status filters.</p>
       </section>
@@ -194,6 +295,12 @@ export default function PlatformHotelsPage() {
         </div>
       )}
 
+      {loading && data && (
+        <p className="loading-indicator" role="status">
+          Updating hotel directory...
+        </p>
+      )}
+
       <section className="table-panel">
         <div className="table-heading">
           <div>
@@ -201,7 +308,9 @@ export default function PlatformHotelsPage() {
             <p>
               {data
                 ? `${data.total} hotel${data.total === 1 ? '' : 's'} found`
-                : 'Loading hotel information'}
+                : loading
+                  ? 'Loading hotel information...'
+                  : 'Hotel information is unavailable'}
             </p>
           </div>
         </div>
@@ -224,7 +333,7 @@ export default function PlatformHotelsPage() {
             <tbody>
               {loading && !data ? (
                 <tr>
-                  <td colSpan={8} className="empty-state">
+                  <td colSpan={8} className="empty-state" role="status">
                     Loading hotels...
                   </td>
                 </tr>
@@ -259,7 +368,7 @@ export default function PlatformHotelsPage() {
                 <tr>
                   <td colSpan={8} className="empty-state">
                     {error
-                      ? 'Hotel information could not be loaded.'
+                      ? 'Hotel information could not be loaded. Try again.'
                       : 'No hotels found. Try changing your search or filters.'}
                   </td>
                 </tr>
@@ -270,7 +379,7 @@ export default function PlatformHotelsPage() {
 
         <footer className="pagination">
           <span>
-            Page {data?.page ?? page} of {Math.max(data?.totalPages ?? 0, 1)}
+            Page {data?.page ?? page} of {totalPages}
           </span>
 
           <div>
@@ -569,6 +678,12 @@ export default function PlatformHotelsPage() {
           background: transparent;
           color: #991b1b;
           font-weight: 700;
+        }
+
+        .loading-indicator {
+          margin: -12px 0;
+          color: #64748b;
+          font-size: 12px;
         }
 
         .pagination {
