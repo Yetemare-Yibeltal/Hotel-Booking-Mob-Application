@@ -9,6 +9,7 @@ export default function OnlinePaymentScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const bookingReference = getParam(params.bookingReference).trim();
+  const hotelSlug = getParam(params.hotelSlug).trim();
 
   function openPaymentOptions() {
     if (!bookingReference) {
@@ -18,7 +19,7 @@ export default function OnlinePaymentScreen() {
 
     router.replace({
       pathname: '/booking/payment',
-      params: { bookingReference },
+      params: { bookingReference, hotelSlug },
     } as never);
   }
 
