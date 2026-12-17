@@ -108,6 +108,50 @@ export async function POST(request: NextRequest, context: RouteContext) {
       );
     }
 
+    if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
+      return NextResponse.json(
+        { message: 'Image size must be greater than 0 and must not exceed 5 MB.' },
+        { status: 413 },
+      );
+    }
+
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/avif',
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      return NextResponse.json(
+        { message: 'Only JPEG, PNG, WebP and AVIF images are allowed.' },
+        { status: 400 },
+      );
+    }
+
+    const altText = formData.get('altText');
+
+    if (altText !== null && typeof altText !== 'string') {
+      return NextResponse.json(
+        { message: 'Invalid image alt text.' },
+        { status: 400 },
+      );
+    }
+
+    if (typeof altText === 'string' && altText.trim().length > 300) {
+      return NextResponse.json(
+        { message: 'Image alt text cannot exceed 300 characters.' },
+        { status: 400 },
+      );
+    }
+
+    const sanitizedFormData = new FormData();
+    sanitizedFormData.append('file', file, file.name);
+
+    if (typeof altText === 'string') {
+      sanitizedFormData.append('altText', altText.trim());
+    }
+
     const backendUrl =
       `${API_BASE_URL}/hotels/${encodeURIComponent(hotelId)}` +
       `/staff/room-types/${encodeURIComponent(roomTypeId)}/images`;
@@ -118,7 +162,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
         Authorization: `Bearer ${accessToken}`,
         Accept: 'application/json',
       },
-      body: formData,
+      body: sanitizedFormData,
       cache: 'no-store',
     });
 
