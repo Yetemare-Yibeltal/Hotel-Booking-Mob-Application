@@ -41,19 +41,6 @@ export class PaymentsService {
 
 
 
-    const existing = await this.prisma.payment.findFirst({
-      where: {
-        bookingId: booking.id,
-        method: dto.method,
-        status: PaymentStatus.PENDING,
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    if (existing) {
-      return existing;
-    }
-
     const instructionsByMethod: Record<PaymentMethod, string> = {
       [PaymentMethod.PAY_AT_HOTEL]:
         'Your reservation is pending. Pay the hotel directly during check-in. The hotel must verify and record the payment.',
@@ -68,6 +55,25 @@ export class PaymentsService {
     const instructions = instructionsByMethod[dto.method];
 
     return this.prisma.$transaction(async (transaction) => {
+      // Serialize payment requests for this booking to prevent concurrent duplicates.
+      await transaction.$queryRaw`
+        SELECT pg_advisory_xact_lock(hashtext(${booking.id}))
+      `;
+
+      // Recheck after acquiring the lock because another request may have completed first.
+      const existing = await transaction.payment.findFirst({
+        where: {
+          bookingId: booking.id,
+          method: dto.method,
+          status: PaymentStatus.PENDING,
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      if (existing) {
+        return existing;
+      }
+
       await transaction.payment.updateMany({
         where: {
           bookingId: booking.id,
