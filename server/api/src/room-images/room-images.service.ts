@@ -23,13 +23,15 @@ export class RoomImagesService {
         userId,
         hotelId,
         isActive: true,
-        ...(canManage
-          ? {
-              role: {
-                in: [HotelRole.HOTEL_OWNER, HotelRole.HOTEL_MANAGER],
-              },
-            }
-          : {}),
+        role: {
+          in: canManage
+            ? [HotelRole.HOTEL_OWNER, HotelRole.HOTEL_MANAGER]
+            : [
+                HotelRole.HOTEL_OWNER,
+                HotelRole.HOTEL_MANAGER,
+                HotelRole.RECEPTIONIST,
+              ],
+        },
       },
       select: { id: true },
     });
