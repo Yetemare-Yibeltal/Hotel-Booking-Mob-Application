@@ -59,6 +59,13 @@ export default function DashboardHome() {
 
         if (!active) return;
 
+        const roles = Array.isArray(data.roles) ? data.roles : [];
+
+        if (roles.includes('PLATFORM_ADMIN') || roles.includes('SUPER_ADMIN')) {
+          router.replace('/platform/overview');
+          return;
+        }
+
         setProfile(data);
         if (data.hotels?.length) {
           setSelectedHotel(data.hotels[0].hotel.id);
