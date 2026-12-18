@@ -242,6 +242,15 @@ export default function BookingsPage() {
         throw new Error(message);
       }
 
+      if (isRecord(payload)) {
+        const roles = Array.isArray(payload.roles) ? payload.roles : [];
+
+        if (roles.includes('PLATFORM_ADMIN') || roles.includes('SUPER_ADMIN')) {
+          window.location.replace('/platform/overview');
+          return;
+        }
+      }
+
       const availableHotels = extractHotels(payload);
 
       setHotels(availableHotels);
