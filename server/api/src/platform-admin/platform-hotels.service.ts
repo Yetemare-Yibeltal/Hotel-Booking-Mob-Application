@@ -31,8 +31,12 @@ export class PlatformHotelsService {
     const parsedPage = Number.parseInt(query.page ?? '1', 10);
     const parsedLimit = Number.parseInt(query.limit ?? '20', 10);
 
-    const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
-    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 100) : 20;
+    const page =
+      Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+    const limit =
+      Number.isSafeInteger(parsedLimit) && parsedLimit > 0
+        ? Math.min(parsedLimit, 100)
+        : 20;
 
     return { page, limit, skip: (page - 1) * limit };
   }
@@ -305,7 +309,7 @@ export class PlatformHotelsService {
 
   private async changeApplicationStatus(
     hotelId: string,
-    nextStatus: HotelStatus.APPROVED | HotelStatus.REJECTED,
+    nextStatus: 'APPROVED' | 'REJECTED',
   ) {
     const result = await this.prisma.hotel.updateMany({
       where: {
