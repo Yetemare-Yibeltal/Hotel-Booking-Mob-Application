@@ -106,6 +106,13 @@ export default function HotelAdminShell({ children }: { children: React.ReactNod
 
         if (!active) return;
 
+        const roles = Array.isArray(data.roles) ? data.roles : [];
+
+        if (roles.includes('PLATFORM_ADMIN') || roles.includes('SUPER_ADMIN')) {
+          router.replace('/platform/overview');
+          return;
+        }
+
         setProfile(data);
 
         if (Array.isArray(data.hotels) && data.hotels.length > 0) {
