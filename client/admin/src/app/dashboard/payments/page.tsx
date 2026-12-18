@@ -36,6 +36,7 @@ interface UserProfile {
   id?: string;
   fullName?: string;
   email?: string;
+  roles?: string[];
   hotels?: HotelMembership[];
 }
 
@@ -181,6 +182,13 @@ export default function PaymentsPage() {
 
       const profile: UserProfile =
         payload?.user && typeof payload.user === 'object' ? payload.user : payload;
+
+      const roles = Array.isArray(profile.roles) ? profile.roles : [];
+
+      if (roles.includes('PLATFORM_ADMIN') || roles.includes('SUPER_ADMIN')) {
+        window.location.replace('/platform/overview');
+        return;
+      }
 
       const memberships = Array.isArray(profile.hotels)
         ? profile.hotels.filter((membership) => membership?.hotel?.id && membership?.hotel?.name)
