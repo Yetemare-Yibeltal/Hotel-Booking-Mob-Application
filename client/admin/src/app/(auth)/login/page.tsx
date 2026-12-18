@@ -56,7 +56,7 @@ export default function LoginPage() {
       const roles = result.user?.roles ?? [];
 
       if (roles.includes('PLATFORM_ADMIN') || roles.includes('SUPER_ADMIN')) {
-        router.replace('/platform');
+        router.replace('/platform/overview');
       } else if (result.user?.hotels && result.user.hotels.length > 0) {
         router.replace('/dashboard');
       } else {
