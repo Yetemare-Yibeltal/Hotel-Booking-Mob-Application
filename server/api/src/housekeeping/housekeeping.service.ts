@@ -319,10 +319,21 @@ export class HousekeepingService {
     await this.validateAssignee(hotelId, assignedToUserId);
 
     return this.prisma.$transaction(async (tx) => {
-      await tx.housekeepingTask.update({
-        where: { id: taskId },
+      const taskUpdate = await tx.housekeepingTask.updateMany({
+        where: {
+          id: taskId,
+          hotelId,
+          assignedToUserId: task.assignedToUserId,
+          status: task.status,
+        },
         data: { assignedToUserId },
       });
+
+      if (taskUpdate.count !== 1) {
+        throw new ConflictException(
+          'The housekeeping task changed during reassignment. Refresh and try again.',
+        );
+      }
 
       await tx.housekeepingTaskEvent.create({
         data: {
