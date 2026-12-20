@@ -616,28 +616,29 @@ model HousekeepingTaskEvent {
 // ---------- Hotel Room Maintenance ----------
 
 model MaintenanceTask {
-  id               String                  @id @default(uuid()) @db.Uuid
-  hotelId          String                  @db.Uuid
-  roomId           String                  @db.Uuid
-  reportedByUserId String                  @db.Uuid
-  assignedToUserId String?                 @db.Uuid
-  title            String
-  description      String?
-  category         String?
-  status           MaintenanceTaskStatus   @default(REPORTED)
-  priority         MaintenanceTaskPriority @default(NORMAL)
-  scheduledFor     DateTime?
-  startedAt        DateTime?
-  completedAt      DateTime?
-  resolutionNotes  String?
-  costMinor        Int?
-  createdAt        DateTime                @default(now())
-  updatedAt        DateTime                @updatedAt
+  id                String                  @id @default(uuid()) @db.Uuid
+  hotelId           String                  @db.Uuid
+  roomId            String                  @db.Uuid
+  reportedByUserId  String                  @db.Uuid
+  assignedToUserId  String?                 @db.Uuid
+  title             String
+  description       String?
+  category          String?
+  status            MaintenanceTaskStatus   @default(REPORTED)
+  priority          MaintenanceTaskPriority @default(NORMAL)
+  scheduledFor      DateTime?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  completedByUserId String?                 @db.Uuid
+  resolutionNotes   String?
+  costMinor         Int?
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
 
-  hotel      Hotel @relation(fields: [hotelId], references: [id], onDelete: Restrict)
-  room       Room  @relation(fields: [roomId, hotelId], references: [id, hotelId], onDelete: Restrict)
-  reportedBy User  @relation("MaintenanceTaskReporter", fields: [reportedByUserId], references: [id], onDelete: Restrict)
-  assignedTo User? @relation("MaintenanceTaskAssignee", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  hotel       Hotel @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  room        Room  @relation(fields: [roomId, hotelId], references: [id, hotelId], onDelete: Restrict)
+  reportedBy  User  @relation("MaintenanceTaskReporter", fields: [reportedByUserId], references: [id], onDelete: Restrict)
+  assignedTo  User? @relation("MaintenanceTaskAssignee", fields: [assignedToUserId], references: [id], onDelete: SetNull)
   completedBy User? @relation("MaintenanceTaskCompleter", fields: [completedByUserId], references: [id], onDelete: Restrict)
 
   @@unique([id, hotelId])
