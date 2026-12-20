@@ -190,13 +190,9 @@ export class MaintenanceService {
       throw new NotFoundException('The selected room does not belong to this hotel.');
     }
 
-    if (
-      room.status === RoomStatus.OCCUPIED ||
-      room.status === RoomStatus.RESERVED ||
-      room.status === RoomStatus.CLEANING
-    ) {
+    if (room.status !== RoomStatus.AVAILABLE) {
       throw new BadRequestException(
-        'Maintenance cannot be scheduled for an occupied, reserved, or cleaning room.',
+        'New maintenance tasks can only be created for available rooms. Check the room status before reporting another task.',
       );
     }
 

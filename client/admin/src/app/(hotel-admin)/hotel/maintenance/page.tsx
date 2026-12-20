@@ -243,10 +243,7 @@ export default function MaintenancePage() {
 
   const activeRooms = useMemo(
     () =>
-      rooms.filter(
-        (room) =>
-          room.status !== 'OCCUPIED' && room.status !== 'RESERVED' && room.status !== 'CLEANING',
-      ),
+      rooms.filter((room) => room.status === 'AVAILABLE'),
     [rooms],
   );
 
