@@ -381,6 +381,7 @@ export class MaintenanceService {
           ...(nextStatus === MaintenanceTaskStatus.COMPLETED
             ? {
                 completedAt: new Date(),
+                completedByUserId: userId,
                 resolutionNotes: input.resolutionNotes?.trim(),
                 costMinor: input.costMinor,
               }

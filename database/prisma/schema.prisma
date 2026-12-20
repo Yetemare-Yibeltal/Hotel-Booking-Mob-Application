@@ -165,6 +165,8 @@ model User {
   housekeepingTaskEvents    HousekeepingTaskEvent[]
   maintenanceTasksReported  MaintenanceTask[]       @relation("MaintenanceTaskReporter")
   maintenanceTasksAssigned  MaintenanceTask[]       @relation("MaintenanceTaskAssignee")
+  maintenanceTasksCompleted MaintenanceTask[]       @relation("MaintenanceTaskCompleter")
+  maintenanceTasksCompleted MaintenanceTask[]       @relation("MaintenanceTaskCompleter")
   refundRequests            Refund[]                @relation("RefundRequester")
   refundsReviewed           Refund[]                @relation("RefundReviewer")
   reviews                   Review[]                @relation("ReviewAuthor")
@@ -489,6 +491,8 @@ model HousekeepingTask {
   dueAt            DateTime?
   startedAt        DateTime?
   completedAt      DateTime?
+  completedByUserId String?                 @db.Uuid
+  completedByUserId String?                 @db.Uuid
   createdAt        DateTime                 @default(now())
   updatedAt        DateTime                 @updatedAt
 
@@ -637,6 +641,8 @@ model MaintenanceTask {
   room       Room  @relation(fields: [roomId, hotelId], references: [id, hotelId], onDelete: Restrict)
   reportedBy User  @relation("MaintenanceTaskReporter", fields: [reportedByUserId], references: [id], onDelete: Restrict)
   assignedTo User? @relation("MaintenanceTaskAssignee", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  completedBy User? @relation("MaintenanceTaskCompleter", fields: [completedByUserId], references: [id], onDelete: Restrict)
+  completedBy User? @relation("MaintenanceTaskCompleter", fields: [completedByUserId], references: [id], onDelete: Restrict)
 
   @@unique([id, hotelId])
   @@index([hotelId, status, createdAt])
