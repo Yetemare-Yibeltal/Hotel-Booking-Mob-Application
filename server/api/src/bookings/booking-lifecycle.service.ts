@@ -149,6 +149,7 @@ export class BookingLifecycleService {
           id: true,
           bookingReference: true,
           status: true,
+          numberOfRooms: true,
         },
       });
 
@@ -181,6 +182,22 @@ export class BookingLifecycleService {
         },
       });
 
+      if (assignments.length !== booking.numberOfRooms) {
+        throw new ConflictException(
+          `Checkout requires all ${booking.numberOfRooms} assigned room(s). Found ${assignments.length}.`,
+        );
+      }
+
+      const unavailableRoom = assignments.find(
+        (assignment) => assignment.room.status !== RoomStatus.OCCUPIED,
+      );
+
+      if (unavailableRoom) {
+        throw new ConflictException(
+          `Room ${unavailableRoom.room.roomNumber} is not occupied. Refresh the booking before checkout.`,
+        );
+      }
+
       const checkedOutAt = new Date();
 
       const bookingUpdate = await tx.booking.updateMany({
@@ -208,19 +225,21 @@ export class BookingLifecycleService {
         },
       });
 
-      const occupiedRoomIds = assignments
-        .filter((assignment) => assignment.room.status === RoomStatus.OCCUPIED)
-        .map((assignment) => assignment.roomId);
+      const roomIds = assignments.map((assignment) => assignment.roomId);
 
-      if (occupiedRoomIds.length > 0) {
-        await tx.room.updateMany({
-          where: {
-            id: { in: occupiedRoomIds },
-            hotelId,
-            status: RoomStatus.OCCUPIED,
-          },
-          data: { status: RoomStatus.CLEANING },
-        });
+      const roomUpdate = await tx.room.updateMany({
+        where: {
+          id: { in: roomIds },
+          hotelId,
+          status: RoomStatus.OCCUPIED,
+        },
+        data: { status: RoomStatus.CLEANING },
+      });
+
+      if (roomUpdate.count !== roomIds.length) {
+        throw new ConflictException(
+          'One or more rooms changed status during checkout. Refresh and try again.',
+        );
       }
 
       return {
