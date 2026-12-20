@@ -134,6 +134,32 @@ export class MaintenanceService {
     },
   };
 
+  async findTaskEvents(userId: string, hotelId: string, taskId: string) {
+    // Reuse task-level authorization: managers can view hotel tasks,
+    // while non-managers can view only tasks assigned to them.
+    await this.findOne(userId, hotelId, taskId);
+
+    return this.prisma.maintenanceTaskEvent.findMany({
+      where: {
+        hotelId,
+        taskId,
+      },
+      include: {
+        actor: {
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: [
+        { createdAt: 'desc' },
+        { id: 'desc' },
+      ],
+    });
+  }
+
   async findAll(
     userId: string,
     hotelId: string,

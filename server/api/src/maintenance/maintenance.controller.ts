@@ -67,6 +67,18 @@ export class MaintenanceController {
     return this.maintenanceService.create(user.id, hotelId, input);
   }
 
+  @Get(':taskId/events')
+  @ApiOperation({ summary: 'Get maintenance task activity history' })
+  @ApiParam({ name: 'hotelId', description: 'Hotel UUID' })
+  @ApiParam({ name: 'taskId', description: 'Maintenance task UUID' })
+  findTaskEvents(
+    @CurrentUser() user: AuthUser,
+    @Param('hotelId', ParseUUIDPipe) hotelId: string,
+    @Param('taskId', ParseUUIDPipe) taskId: string,
+  ) {
+    return this.maintenanceService.findTaskEvents(user.id, hotelId, taskId);
+  }
+
   @Get(':taskId')
   @ApiOperation({
     summary: 'Get maintenance task details',
