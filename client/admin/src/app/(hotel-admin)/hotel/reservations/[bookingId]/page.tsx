@@ -241,9 +241,10 @@ export default function ReservationDetailsPage() {
       const selectedHotel = activeMembership.hotel as Hotel;
       setHotel(selectedHotel);
 
-      const response = await fetch(`/api/hotels/${selectedHotel.id}/bookings?page=1&limit=100`, {
-        cache: 'no-store',
-      });
+      const response = await fetch(
+        `/api/hotels/${selectedHotel.id}/bookings/${encodeURIComponent(bookingId)}`,
+        { cache: 'no-store' },
+      );
 
       if (response.status === 401) {
         router.replace('/login');
@@ -254,19 +255,18 @@ export default function ReservationDetailsPage() {
         throw new Error('You do not have permission to view this hotel’s reservations.');
       }
 
-      if (!response.ok) {
-        throw new Error('Unable to load reservation records.');
+      if (response.status === 404) {
+        throw new Error('This reservation was not found for the selected hotel.');
       }
 
-      const payload = await response.json();
-      const records = extractBookings(payload);
+      if (!response.ok) {
+        throw new Error('Unable to load this reservation.');
+      }
 
-      const selectedBooking = records.find((item) => item.id === bookingId);
+      const selectedBooking = await response.json();
 
-      if (!selectedBooking) {
-        throw new Error(
-          'Reservation not found in the returned booking records. It may be outside the latest 100 records.',
-        );
+      if (!selectedBooking || selectedBooking.id !== bookingId) {
+        throw new Error('The server returned an invalid reservation record.');
       }
 
       setBooking(selectedBooking);

@@ -74,6 +74,16 @@ export class BookingsController {
     return this.bookingsService.cancelMine(user.id, reference, dto);
   }
 
+  @Get('hotels/:hotelId/staff/bookings/:bookingId')
+  @ApiOperation({ summary: 'Get one booking for authorized hotel staff' })
+  findOneForHotelStaff(
+    @CurrentUser() user: AuthUser,
+    @Param('hotelId', ParseUUIDPipe) hotelId: string,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+  ) {
+    return this.bookingsService.findOneForHotelStaff(user.id, hotelId, bookingId);
+  }
+
   @Get('hotels/:hotelId/staff/bookings')
   @ApiOperation({ summary: 'List bookings for authorized hotel staff' })
   findForHotelStaff(

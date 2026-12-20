@@ -264,6 +264,79 @@ export class BookingsService {
   }
 
   /**
+   * Retrieves one booking for authorized staff, scoped to the requested hotel.
+   */
+  async findOneForHotelStaff(userId: string, hotelId: string, bookingId: string) {
+    const membership = await this.prisma.hotelMembership.findFirst({
+      where: {
+        userId,
+        hotelId,
+        isActive: true,
+        role: { in: BOOKING_MANAGEMENT_ROLES },
+      },
+      select: { id: true },
+    });
+
+    if (!membership) {
+      throw new ForbiddenException('You do not have permission to manage bookings for this hotel');
+    }
+
+    const hotel = await this.prisma.hotel.findFirst({
+      where: { id: hotelId, deletedAt: null },
+      select: { id: true, name: true, slug: true },
+    });
+
+    if (!hotel) {
+      throw new NotFoundException('Hotel not found');
+    }
+
+    const booking = await this.prisma.booking.findFirst({
+      where: { id: bookingId, hotelId },
+      select: {
+        id: true,
+        bookingReference: true,
+        checkInDate: true,
+        checkOutDate: true,
+        numberOfRooms: true,
+        adultCount: true,
+        childCount: true,
+        nightlyRateMinor: true,
+        totalAmountMinor: true,
+        currency: true,
+        status: true,
+        specialRequests: true,
+        cancellationReason: true,
+        createdAt: true,
+        updatedAt: true,
+        user: {
+          select: { id: true, fullName: true, email: true, phone: true },
+        },
+        roomType: {
+          select: { id: true, name: true },
+        },
+        payments: {
+          select: {
+            paymentReference: true,
+            method: true,
+            status: true,
+            amountMinor: true,
+            currency: true,
+            createdAt: true,
+            paidAt: true,
+          },
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Reservation not found for this hotel');
+    }
+
+    return { hotel, ...booking };
+  }
+
+  /**
    * Lists bookings belonging to a hotel for authorized hotel staff.
    *
    * Results are scoped to the requested hotel and include only
