@@ -170,6 +170,7 @@ model User {
   refundsReviewed           Refund[]                @relation("RefundReviewer")
   reviews                   Review[]                @relation("ReviewAuthor")
   reviewsResponded          Review[]                @relation("ReviewResponder")
+  maintenanceTaskEvents     MaintenanceTaskEvent[]
 
   @@map("users")
 }
@@ -264,6 +265,7 @@ model Hotel {
   reviews                Review[]
   seasonalRates          SeasonalRate[]
   spaces                 Space[]
+  maintenanceTaskEvents  MaintenanceTaskEvent[]
 
   @@index([status, city])
   @@map("hotels")
@@ -615,6 +617,16 @@ model HousekeepingTaskEvent {
 
 // ---------- Hotel Room Maintenance ----------
 
+enum MaintenanceTaskEventType {
+  CREATED
+  ASSIGNED
+  UNASSIGNED
+  STARTED
+  COMPLETED
+  CANCELLED
+  STATUS_CHANGED
+}
+
 model MaintenanceTask {
   id                String                  @id @default(uuid()) @db.Uuid
   hotelId           String                  @db.Uuid
@@ -635,17 +647,36 @@ model MaintenanceTask {
   createdAt         DateTime                @default(now())
   updatedAt         DateTime                @updatedAt
 
-  hotel       Hotel @relation(fields: [hotelId], references: [id], onDelete: Restrict)
-  room        Room  @relation(fields: [roomId, hotelId], references: [id, hotelId], onDelete: Restrict)
-  reportedBy  User  @relation("MaintenanceTaskReporter", fields: [reportedByUserId], references: [id], onDelete: Restrict)
-  assignedTo  User? @relation("MaintenanceTaskAssignee", fields: [assignedToUserId], references: [id], onDelete: SetNull)
-  completedBy User? @relation("MaintenanceTaskCompleter", fields: [completedByUserId], references: [id], onDelete: Restrict)
+  hotel       Hotel                  @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  room        Room                   @relation(fields: [roomId, hotelId], references: [id, hotelId], onDelete: Restrict)
+  reportedBy  User                   @relation("MaintenanceTaskReporter", fields: [reportedByUserId], references: [id], onDelete: Restrict)
+  assignedTo  User?                  @relation("MaintenanceTaskAssignee", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  completedBy User?                  @relation("MaintenanceTaskCompleter", fields: [completedByUserId], references: [id], onDelete: Restrict)
+  events      MaintenanceTaskEvent[]
 
   @@unique([id, hotelId])
   @@index([hotelId, status, createdAt])
   @@index([hotelId, roomId, status])
   @@index([hotelId, assignedToUserId, status])
   @@map("maintenance_tasks")
+}
+
+model MaintenanceTaskEvent {
+  id          String                   @id @default(uuid()) @db.Uuid
+  hotelId     String                   @db.Uuid
+  taskId      String                   @db.Uuid
+  actorUserId String                   @db.Uuid
+  eventType   MaintenanceTaskEventType
+  description String?
+  createdAt   DateTime                 @default(now())
+
+  hotel Hotel           @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  task  MaintenanceTask @relation(fields: [taskId, hotelId], references: [id, hotelId], onDelete: Restrict)
+  actor User            @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([hotelId, taskId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("maintenance_task_events")
 }
 
 // ---------- Hotel Spaces and Venue Reservations ----------
