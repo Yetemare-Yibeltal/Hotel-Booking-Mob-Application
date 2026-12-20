@@ -363,18 +363,39 @@ export class HousekeepingService {
         );
       }
 
-      await tx.housekeepingTask.update({
-        where: { id: taskId },
+      const taskUpdate = await tx.housekeepingTask.updateMany({
+        where: {
+          id: taskId,
+          hotelId,
+          assignedToUserId: userId,
+          status: HousekeepingTaskStatus.PENDING,
+        },
         data: {
           status: HousekeepingTaskStatus.IN_PROGRESS,
           startedAt: new Date(),
         },
       });
 
-      await tx.room.update({
-        where: { id: task.roomId },
+      if (taskUpdate.count !== 1) {
+        throw new ConflictException(
+          'This housekeeping task has changed or is no longer assigned to you.',
+        );
+      }
+
+      const roomUpdate = await tx.room.updateMany({
+        where: {
+          id: task.roomId,
+          hotelId,
+          status: room.status,
+        },
         data: { status: RoomStatus.CLEANING },
       });
+
+      if (roomUpdate.count !== 1) {
+        throw new ConflictException(
+          'The room status changed. Refresh and try again.',
+        );
+      }
 
       await tx.housekeepingTaskEvent.create({
         data: {
