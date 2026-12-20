@@ -206,8 +206,8 @@ export class HousekeepingService {
 
     const title = input.title?.trim();
 
-    if (!title || title.length > 150) {
-      throw new BadRequestException('Task title is required and must not exceed 150 characters.');
+    if (!title || title.length < 2 || title.length > 150) {
+      throw new BadRequestException('Task title must be between 2 and 150 characters.');
     }
 
     const room = await this.prisma.room.findFirst({
