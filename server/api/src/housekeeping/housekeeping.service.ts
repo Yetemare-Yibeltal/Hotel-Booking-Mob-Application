@@ -544,10 +544,20 @@ export class HousekeepingService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      await tx.housekeepingTask.update({
-        where: { id: taskId },
+      const taskUpdate = await tx.housekeepingTask.updateMany({
+        where: {
+          id: taskId,
+          hotelId,
+          status: HousekeepingTaskStatus.PENDING,
+        },
         data: { status: HousekeepingTaskStatus.CANCELLED },
       });
+
+      if (taskUpdate.count !== 1) {
+        throw new ConflictException(
+          'The task has changed and can no longer be cancelled. Refresh and try again.',
+        );
+      }
 
       await tx.housekeepingTaskEvent.create({
         data: {
