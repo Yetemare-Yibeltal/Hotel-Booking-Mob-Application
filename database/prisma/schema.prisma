@@ -490,7 +490,6 @@ model HousekeepingTask {
   dueAt            DateTime?
   startedAt        DateTime?
   completedAt      DateTime?
-  completedByUserId String?                 @db.Uuid
   createdAt        DateTime                 @default(now())
   updatedAt        DateTime                 @updatedAt
 
