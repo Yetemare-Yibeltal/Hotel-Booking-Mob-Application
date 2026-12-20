@@ -429,7 +429,16 @@ export default function RoomAssignmentPage() {
       setSelectedRoomIds([]);
       await Promise.all([loadAssignments(), loadHotelData()]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to assign rooms.');
+      const assignmentError =
+        err instanceof Error ? err.message : 'Unable to assign rooms.';
+
+      setSelectedRoomIds([]);
+
+      await Promise.allSettled([loadAssignments(), loadHotelData()]);
+
+      setError(
+        `${assignmentError} Room availability and assignment history have been refreshed. Please review the available rooms and try again if appropriate.`,
+      );
     } finally {
       setSaving(false);
     }
