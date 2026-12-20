@@ -399,7 +399,7 @@ export class HousekeepingService {
         where: {
           id: taskId,
           hotelId,
-          assignedToUserId: userId,
+          assignedToUserId: task.assignedToUserId,
           status: HousekeepingTaskStatus.PENDING,
         },
         data: {
@@ -410,7 +410,7 @@ export class HousekeepingService {
 
       if (taskUpdate.count !== 1) {
         throw new ConflictException(
-          'This housekeeping task has changed or is no longer assigned to you.',
+          'This housekeeping task has changed. Refresh and try again.',
         );
       }
 
