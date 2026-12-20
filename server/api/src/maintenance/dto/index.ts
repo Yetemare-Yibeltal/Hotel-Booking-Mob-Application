@@ -1,13 +1,16 @@
+import { Transform } from 'class-transformer';
 import {
   IsDateString,
   IsEnum,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
   Max,
   MaxLength,
   Min,
+  MinLength,
 } from 'class-validator';
 import { MaintenanceTaskPriority, MaintenanceTaskStatus } from '../../generated/prisma';
 
@@ -15,15 +18,24 @@ export class CreateMaintenanceTaskDto {
   @IsUUID()
   roomId!: string;
 
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
+  @IsNotEmpty()
+  @MinLength(2)
   @MaxLength(150)
   title!: string;
 
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim() || undefined : value,
+  )
   @IsOptional()
   @IsString()
   @MaxLength(2000)
   description?: string;
 
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim() || undefined : value,
+  )
   @IsOptional()
   @IsString()
   @MaxLength(100)
