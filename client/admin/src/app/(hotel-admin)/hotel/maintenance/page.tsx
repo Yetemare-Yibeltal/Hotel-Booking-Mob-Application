@@ -222,6 +222,7 @@ export default function MaintenancePage() {
   const [staff, setStaff] = useState<StaffMember[]>([]);
 
   const [statusFilter, setStatusFilter] = useState<MaintenanceStatus | 'ALL'>('ALL');
+  const [priorityFilter, setPriorityFilter] = useState<MaintenancePriority | 'ALL'>('ALL');
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -264,8 +265,13 @@ export default function MaintenancePage() {
   );
 
   const filteredTasks = useMemo(
-    () => (statusFilter === 'ALL' ? tasks : tasks.filter((task) => task.status === statusFilter)),
-    [tasks, statusFilter],
+    () =>
+      tasks.filter(
+        (task) =>
+          (statusFilter === 'ALL' || task.status === statusFilter) &&
+          (priorityFilter === 'ALL' || task.priority === priorityFilter),
+      ),
+    [tasks, statusFilter, priorityFilter],
   );
 
   const counts = useMemo(() => {
@@ -799,6 +805,22 @@ export default function MaintenancePage() {
           {STATUS_OPTIONS.map((status) => (
             <option key={status} value={status}>
               {statusLabel(status)}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={priorityFilter}
+          onChange={(event) =>
+            setPriorityFilter(event.target.value as MaintenancePriority | 'ALL')
+          }
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          aria-label="Filter maintenance tasks by priority"
+        >
+          <option value="ALL">All priorities</option>
+          {PRIORITY_OPTIONS.map((priority) => (
+            <option key={priority} value={priority}>
+              {priority.charAt(0) + priority.slice(1).toLowerCase()} priority
             </option>
           ))}
         </select>
