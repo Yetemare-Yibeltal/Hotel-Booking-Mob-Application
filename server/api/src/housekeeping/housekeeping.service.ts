@@ -235,6 +235,27 @@ export class HousekeepingService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      const existingTask = await tx.housekeepingTask.findFirst({
+        where: {
+          hotelId,
+          roomId: input.roomId,
+          title,
+          status: {
+            in: [
+              HousekeepingTaskStatus.PENDING,
+              HousekeepingTaskStatus.IN_PROGRESS,
+            ],
+          },
+        },
+        select: { id: true },
+      });
+
+      if (existingTask) {
+        throw new ConflictException(
+          'An active housekeeping task with this title already exists for this room.',
+        );
+      }
+
       const task = await tx.housekeepingTask.create({
         data: {
           hotelId,
