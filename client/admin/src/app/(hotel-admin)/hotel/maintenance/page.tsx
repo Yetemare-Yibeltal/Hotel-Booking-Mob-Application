@@ -268,15 +268,31 @@ export default function MaintenancePage() {
     [tasks, statusFilter],
   );
 
-  const counts = useMemo(
-    () => ({
+  const counts = useMemo(() => {
+    const now = Date.now();
+    const openTasks = tasks.filter(
+      (task) => task.status !== 'COMPLETED' && task.status !== 'CANCELLED',
+    );
+
+    return {
       total: tasks.length,
       reported: tasks.filter((task) => task.status === 'REPORTED').length,
       inProgress: tasks.filter((task) => task.status === 'IN_PROGRESS').length,
       completed: tasks.filter((task) => task.status === 'COMPLETED').length,
-    }),
-    [tasks],
-  );
+      urgent: openTasks.filter((task) => task.priority === 'URGENT').length,
+      overdue: openTasks.filter(
+        (task) =>
+          task.scheduledFor &&
+          !Number.isNaN(new Date(task.scheduledFor).getTime()) &&
+          new Date(task.scheduledFor).getTime() < now,
+      ).length,
+      totalCostMinor: tasks.reduce(
+        (total, task) =>
+          total + (task.status === 'COMPLETED' ? Math.max(0, task.costMinor ?? 0) : 0),
+        0,
+      ),
+    };
+  }, [tasks]);
 
   const loadTasks = useCallback(async (selectedHotelId: string) => {
     const result = await requestJson<unknown>(
@@ -615,6 +631,16 @@ export default function MaintenancePage() {
           { label: 'Reported', value: counts.reported, icon: AlertCircle },
           { label: 'In progress', value: counts.inProgress, icon: Clock3 },
           { label: 'Completed', value: counts.completed, icon: CheckCircle2 },
+          { label: 'Urgent open tasks', value: counts.urgent, icon: AlertCircle },
+          { label: 'Overdue tasks', value: counts.overdue, icon: CalendarDays },
+          {
+            label: 'Recorded repair costs',
+            value: `${(counts.totalCostMinor / 100).toLocaleString(undefined, {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })} ETB`,
+            icon: Wrench,
+          },
         ].map((item) => (
           <div key={item.label} className="rounded-xl border border-slate-200 bg-white p-4">
             <div className="flex items-center justify-between">
