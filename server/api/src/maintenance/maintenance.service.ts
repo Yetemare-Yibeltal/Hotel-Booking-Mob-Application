@@ -381,30 +381,6 @@ export class MaintenanceService {
         include: this.taskInclude,
       });
 
-      if (nextStatus === MaintenanceTaskStatus.COMPLETED) {
-        const otherActiveTasks = await tx.maintenanceTask.count({
-          where: {
-            id: { not: task.id },
-            hotelId,
-            roomId: task.roomId,
-            status: MaintenanceTaskStatus.IN_PROGRESS,
-          },
-        });
-
-        if (otherActiveTasks === 0) {
-          await tx.room.updateMany({
-            where: {
-              id: task.roomId,
-              hotelId,
-              status: RoomStatus.MAINTENANCE,
-            },
-            data: {
-              status: RoomStatus.AVAILABLE,
-            },
-          });
-        }
-      }
-
       return updatedTask;
     });
   }
