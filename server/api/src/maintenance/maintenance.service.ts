@@ -368,9 +368,12 @@ export class MaintenanceService {
         });
       }
 
-      const updatedTask = await tx.maintenanceTask.update({
+      const transition = await tx.maintenanceTask.updateMany({
         where: {
           id: task.id,
+          hotelId,
+          status: task.status,
+          ...(!isManager ? { assignedToUserId: userId } : {}),
         },
         data: {
           status: nextStatus,
@@ -383,8 +386,22 @@ export class MaintenanceService {
               }
             : {}),
         },
+      });
+
+      if (transition.count !== 1) {
+        throw new BadRequestException(
+          'This maintenance task was updated by another user. Refresh the task and try again.',
+        );
+      }
+
+      const updatedTask = await tx.maintenanceTask.findUnique({
+        where: { id: task.id },
         include: this.taskInclude,
       });
+
+      if (!updatedTask) {
+        throw new NotFoundException('Updated maintenance task could not be found.');
+      }
 
       return updatedTask;
     });
