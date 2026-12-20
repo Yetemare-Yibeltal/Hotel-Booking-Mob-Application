@@ -12,6 +12,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import MaintenanceTaskActivity from '../../../../components/maintenance/MaintenanceTaskActivity';
 
 type HotelRole = 'HOTEL_OWNER' | 'HOTEL_MANAGER' | 'RECEPTIONIST' | 'ACCOUNTANT' | 'HOUSEKEEPING';
 
@@ -974,6 +975,13 @@ export default function MaintenancePage() {
                       {task.resolutionNotes}
                     </p>
                   </div>
+                )}
+
+                {hotelId && (
+                  <MaintenanceTaskActivity
+                    hotelId={hotelId}
+                    taskId={task.id}
+                  />
                 )}
 
                 <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
