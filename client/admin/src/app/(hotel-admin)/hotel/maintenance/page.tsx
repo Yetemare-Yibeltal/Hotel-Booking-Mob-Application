@@ -253,7 +253,10 @@ export default function MaintenancePage() {
   const activeStaff = useMemo(
     () =>
       staff.filter(
-        (member) => member.isActive !== false && Boolean(member.user?.id || member.userId),
+        (member) =>
+          member.isActive !== false &&
+          ['HOTEL_OWNER', 'HOTEL_MANAGER', 'HOUSEKEEPING'].includes(member.role ?? '') &&
+          Boolean(member.user?.id || member.userId),
       ),
     [staff],
   );

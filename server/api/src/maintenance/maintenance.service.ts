@@ -19,6 +19,12 @@ import {
 
 const MANAGER_ROLES: HotelRole[] = [HotelRole.HOTEL_OWNER, HotelRole.HOTEL_MANAGER];
 
+const MAINTENANCE_ASSIGNEE_ROLES: HotelRole[] = [
+  HotelRole.HOTEL_OWNER,
+  HotelRole.HOTEL_MANAGER,
+  HotelRole.HOUSEKEEPING,
+];
+
 @Injectable()
 export class MaintenanceService {
   constructor(private readonly prisma: PrismaService) {}
@@ -62,6 +68,7 @@ export class MaintenanceService {
         hotelId,
         userId: assignedToUserId,
         isActive: true,
+        role: { in: MAINTENANCE_ASSIGNEE_ROLES },
         user: {
           isActive: true,
           deletedAt: null,
@@ -80,7 +87,9 @@ export class MaintenanceService {
     });
 
     if (!membership) {
-      throw new BadRequestException('The selected assignee is not an active member of this hotel.');
+      throw new BadRequestException(
+        'The selected assignee must be an active hotel owner, manager, or housekeeping staff member.',
+      );
     }
 
     return membership;
