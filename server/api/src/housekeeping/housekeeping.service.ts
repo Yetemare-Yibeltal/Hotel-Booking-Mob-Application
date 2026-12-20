@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -408,13 +409,26 @@ export class HousekeepingService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      await tx.housekeepingTask.update({
-        where: { id: taskId },
+      const completedAt = new Date();
+
+      const taskUpdate = await tx.housekeepingTask.updateMany({
+        where: {
+          id: taskId,
+          hotelId,
+          assignedToUserId: task.assignedToUserId,
+          status: HousekeepingTaskStatus.IN_PROGRESS,
+        },
         data: {
           status: HousekeepingTaskStatus.COMPLETED,
-          completedAt: new Date(),
+          completedAt,
         },
       });
+
+      if (taskUpdate.count !== 1) {
+        throw new ConflictException(
+          'This housekeeping task has already changed. Refresh and try again.',
+        );
+      }
 
       const remainingTasks = await tx.housekeepingTask.count({
         where: {
@@ -428,7 +442,7 @@ export class HousekeepingService {
       });
 
       if (remainingTasks === 0) {
-        await tx.room.updateMany({
+        const roomUpdate = await tx.room.updateMany({
           where: {
             id: task.roomId,
             hotelId,
@@ -436,6 +450,12 @@ export class HousekeepingService {
           },
           data: { status: RoomStatus.AVAILABLE },
         });
+
+        if (roomUpdate.count !== 1) {
+          throw new ConflictException(
+            'The room status changed during housekeeping completion. Refresh and try again.',
+          );
+        }
       }
 
       await tx.housekeepingTaskEvent.create({
