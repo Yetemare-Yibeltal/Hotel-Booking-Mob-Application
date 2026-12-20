@@ -78,6 +78,11 @@ type MaintenanceTask = {
     id: string;
     fullName: string;
   } | null;
+  completedBy?: {
+    id: string;
+    fullName: string;
+    email?: string | null;
+  } | null;
 };
 
 const STATUS_OPTIONS: MaintenanceStatus[] = [
@@ -869,6 +874,15 @@ export default function MaintenancePage() {
                     </p>
                   </div>
                 </div>
+
+                {task.status === 'COMPLETED' && (
+                  <div className="text-sm">
+                    <span className="text-slate-500">Completed by</span>
+                    <p className="mt-1 font-medium text-slate-800">
+                      {task.completedBy?.fullName ?? 'Staff member'}
+                    </p>
+                  </div>
+                )}
 
                 {task.resolutionNotes && (
                   <div className="rounded-lg bg-slate-50 p-3 text-sm">

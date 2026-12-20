@@ -125,6 +125,13 @@ export class MaintenanceService {
         phone: true,
       },
     },
+    completedBy: {
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+      },
+    },
   };
 
   async findAll(
