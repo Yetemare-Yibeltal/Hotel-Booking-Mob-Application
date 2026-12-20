@@ -11,6 +11,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import { MaintenanceTaskPriority, MaintenanceTaskStatus } from '../../generated/prisma';
 
@@ -64,8 +65,12 @@ export class UpdateMaintenanceStatusDto {
   @IsEnum(MaintenanceTaskStatus)
   status!: MaintenanceTaskStatus;
 
-  @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @ValidateIf((input) => input.status === MaintenanceTaskStatus.COMPLETED)
   @IsString()
+  @IsNotEmpty()
   @MaxLength(2000)
   resolutionNotes?: string;
 
