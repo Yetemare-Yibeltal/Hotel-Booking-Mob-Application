@@ -876,11 +876,27 @@ export default function MaintenancePage() {
                 </div>
 
                 {task.status === 'COMPLETED' && (
-                  <div className="text-sm">
-                    <span className="text-slate-500">Completed by</span>
-                    <p className="mt-1 font-medium text-slate-800">
-                      {task.completedBy?.fullName ?? 'Staff member'}
-                    </p>
+                  <div className="grid gap-3 rounded-lg bg-slate-50 p-3 text-sm sm:grid-cols-3">
+                    <div>
+                      <span className="text-slate-500">Completed by</span>
+                      <p className="mt-1 font-medium text-slate-800">
+                        {task.completedBy?.fullName ?? 'Staff member'}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Completed on</span>
+                      <p className="mt-1 font-medium text-slate-800">
+                        {formatDate(task.completedAt)}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Repair cost</span>
+                      <p className="mt-1 font-medium text-slate-800">
+                        {task.costMinor !== null && task.costMinor !== undefined
+                          ? `${(task.costMinor / 100).toFixed(2)} ETB`
+                          : 'Not recorded'}
+                      </p>
+                    </div>
                   </div>
                 )}
 
