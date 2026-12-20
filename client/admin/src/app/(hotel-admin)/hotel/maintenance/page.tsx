@@ -223,6 +223,7 @@ export default function MaintenancePage() {
 
   const [statusFilter, setStatusFilter] = useState<MaintenanceStatus | 'ALL'>('ALL');
   const [priorityFilter, setPriorityFilter] = useState<MaintenancePriority | 'ALL'>('ALL');
+  const [taskSearch, setTaskSearch] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -269,7 +270,16 @@ export default function MaintenancePage() {
       tasks.filter(
         (task) =>
           (statusFilter === 'ALL' || task.status === statusFilter) &&
-          (priorityFilter === 'ALL' || task.priority === priorityFilter),
+          (priorityFilter === 'ALL' || task.priority === priorityFilter) &&
+          (
+            !taskSearch.trim() ||
+            [
+              task.title,
+              task.description,
+              task.category,
+              task.room?.roomNumber,
+            ].some((value) => value?.toLowerCase().includes(taskSearch.trim().toLowerCase()))
+          ),
       ),
     [tasks, statusFilter, priorityFilter],
   );
@@ -795,6 +805,15 @@ export default function MaintenancePage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-slate-900">Maintenance tasks</h2>
+
+        <input
+          type="search"
+          value={taskSearch}
+          onChange={(event) => setTaskSearch(event.target.value)}
+          placeholder="Search title, room, category..."
+          aria-label="Search maintenance tasks"
+          className="min-w-56 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+        />
 
         <select
           value={statusFilter}
