@@ -64,6 +64,15 @@ type Booking = {
     id?: string;
     name?: string;
   } | null;
+  roomAssignments?: {
+    id: string;
+    releasedAt?: string | null;
+    room: {
+      id: string;
+      roomNumber: string;
+      status: string;
+    };
+  }[];
   payments?: Payment[];
 };
 
@@ -662,6 +671,67 @@ export default function ReservationDetailsPage() {
                     value={formatMoney(booking.nightlyRateMinor, currency)}
                   />
                 </div>
+              </section>
+
+              <section style={cardStyle}>
+                <h2 style={sectionTitle}>
+                  Physical Room Assignments ({booking.roomAssignments?.filter(
+                    (assignment) => !assignment.releasedAt,
+                  ).length ?? 0} active)
+                </h2>
+
+                {!booking.roomAssignments?.length ? (
+                  <div style={{ color: 'var(--muted)', fontSize: 13, padding: '12px 0' }}>
+                    No physical rooms have been assigned to this reservation yet.
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gap: 10 }}>
+                    {booking.roomAssignments.map((assignment) => {
+                      const active = !assignment.releasedAt;
+                      const roomStatus = getStatusStyle(assignment.room.status);
+
+                      return (
+                        <article
+                          key={assignment.id}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: 12,
+                            flexWrap: 'wrap',
+                            border: '1px solid var(--border)',
+                            borderRadius: 10,
+                            padding: 13,
+                          }}
+                        >
+                          <div>
+                            <div style={{ fontWeight: 750, fontSize: 14 }}>
+                              Room {assignment.room.roomNumber}
+                            </div>
+                            <div style={{ ...mutedStyle, marginTop: 4 }}>
+                              {active ? 'Current assignment' : 'Previous assignment'}
+                            </div>
+                          </div>
+
+                          <span
+                            style={{
+                              borderRadius: 20,
+                              padding: '5px 9px',
+                              color: active ? roomStatus.color : '#475569',
+                              background: active ? roomStatus.background : '#e2e8f0',
+                              fontSize: 11,
+                              fontWeight: 750,
+                            }}
+                          >
+                            {active
+                              ? getLabel(assignment.room.status)
+                              : 'RELEASED'}
+                          </span>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
 
               <section style={cardStyle}>

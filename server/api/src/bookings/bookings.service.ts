@@ -314,6 +314,20 @@ export class BookingsService {
         roomType: {
           select: { id: true, name: true },
         },
+        roomAssignments: {
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            releasedAt: true,
+            room: {
+              select: {
+                id: true,
+                roomNumber: true,
+                status: true,
+              },
+            },
+          },
+        },
         payments: {
           select: {
             paymentReference: true,
