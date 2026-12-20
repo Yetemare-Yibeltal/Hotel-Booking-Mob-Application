@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import {
   HotelRole,
+  MaintenanceTaskEventType,
   MaintenanceTaskPriority,
   MaintenanceTaskStatus,
   RoomStatus,
@@ -209,14 +210,8 @@ export class MaintenanceService {
     await this.authorizeManager(userId, hotelId);
 
     const room = await this.prisma.room.findFirst({
-      where: {
-        id: input.roomId,
-        hotelId,
-      },
-      select: {
-        id: true,
-        status: true,
-      },
+      where: { id: input.roomId, hotelId },
+      select: { id: true, status: true },
     });
 
     if (!room) {
@@ -239,20 +234,53 @@ export class MaintenanceService {
       throw new BadRequestException('Invalid maintenance schedule date.');
     }
 
-    return this.prisma.maintenanceTask.create({
-      data: {
-        hotelId,
-        roomId: input.roomId,
-        reportedByUserId: userId,
-        assignedToUserId: input.assignedToUserId,
-        title: input.title.trim(),
-        description: input.description?.trim(),
-        category: input.category?.trim(),
-        priority: input.priority ?? MaintenanceTaskPriority.NORMAL,
-        scheduledFor,
-        status: scheduledFor ? MaintenanceTaskStatus.SCHEDULED : MaintenanceTaskStatus.REPORTED,
-      },
-      include: this.taskInclude,
+    return this.prisma.$transaction(async (tx) => {
+      const task = await tx.maintenanceTask.create({
+        data: {
+          hotelId,
+          roomId: input.roomId,
+          reportedByUserId: userId,
+          assignedToUserId: input.assignedToUserId,
+          title: input.title.trim(),
+          description: input.description?.trim(),
+          category: input.category?.trim(),
+          priority: input.priority ?? MaintenanceTaskPriority.NORMAL,
+          scheduledFor,
+          status: scheduledFor
+            ? MaintenanceTaskStatus.SCHEDULED
+            : MaintenanceTaskStatus.REPORTED,
+        },
+        include: this.taskInclude,
+      });
+
+      await tx.maintenanceTaskEvent.create({
+        data: {
+          hotelId,
+          taskId: task.id,
+          actorUserId: userId,
+          eventType: MaintenanceTaskEventType.CREATED,
+          description: `Maintenance task created: ${task.title}`,
+        },
+      });
+
+      if (input.assignedToUserId) {
+        const assignee = await tx.user.findUnique({
+          where: { id: input.assignedToUserId },
+          select: { fullName: true },
+        });
+
+        await tx.maintenanceTaskEvent.create({
+          data: {
+            hotelId,
+            taskId: task.id,
+            actorUserId: userId,
+            eventType: MaintenanceTaskEventType.ASSIGNED,
+            description: `Assigned to ${assignee?.fullName ?? 'a staff member'}.`,
+          },
+        });
+      }
+
+      return task;
     });
   }
 
@@ -265,10 +293,7 @@ export class MaintenanceService {
     await this.authorizeManager(userId, hotelId);
 
     const task = await this.prisma.maintenanceTask.findFirst({
-      where: {
-        id: taskId,
-        hotelId,
-      },
+      where: { id: taskId, hotelId },
     });
 
     if (!task) {
@@ -284,18 +309,51 @@ export class MaintenanceService {
       );
     }
 
-    if (input.assignedToUserId) {
-      await this.validateAssignee(hotelId, input.assignedToUserId);
+    const nextAssigneeId = input.assignedToUserId ?? null;
+
+    if (nextAssigneeId) {
+      await this.validateAssignee(hotelId, nextAssigneeId);
     }
 
-    return this.prisma.maintenanceTask.update({
-      where: {
-        id: task.id,
-      },
-      data: {
-        assignedToUserId: input.assignedToUserId ?? null,
-      },
-      include: this.taskInclude,
+    if (task.assignedToUserId === nextAssigneeId) {
+      return this.prisma.maintenanceTask.findUnique({
+        where: { id: task.id },
+        include: this.taskInclude,
+      });
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const updatedTask = await tx.maintenanceTask.update({
+        where: { id: task.id },
+        data: { assignedToUserId: nextAssigneeId },
+        include: this.taskInclude,
+      });
+
+      let description: string;
+
+      if (nextAssigneeId) {
+        const assignee = await tx.user.findUnique({
+          where: { id: nextAssigneeId },
+          select: { fullName: true },
+        });
+        description = `Assigned to ${assignee?.fullName ?? 'a staff member'}.`;
+      } else {
+        description = 'The task assignment was removed.';
+      }
+
+      await tx.maintenanceTaskEvent.create({
+        data: {
+          hotelId,
+          taskId: task.id,
+          actorUserId: userId,
+          eventType: nextAssigneeId
+            ? MaintenanceTaskEventType.ASSIGNED
+            : MaintenanceTaskEventType.UNASSIGNED,
+          description,
+        },
+      });
+
+      return updatedTask;
     });
   }
 
@@ -427,6 +485,29 @@ export class MaintenanceService {
           'This maintenance task was updated by another user. Refresh the task and try again.',
         );
       }
+
+      const eventType =
+        nextStatus === MaintenanceTaskStatus.IN_PROGRESS
+          ? MaintenanceTaskEventType.STARTED
+          : nextStatus === MaintenanceTaskStatus.COMPLETED
+            ? MaintenanceTaskEventType.COMPLETED
+            : nextStatus === MaintenanceTaskStatus.CANCELLED
+              ? MaintenanceTaskEventType.CANCELLED
+              : MaintenanceTaskEventType.STATUS_CHANGED;
+
+      await tx.maintenanceTaskEvent.create({
+        data: {
+          hotelId,
+          taskId: task.id,
+          actorUserId: userId,
+          eventType,
+          description: `Status changed from ${task.status} to ${nextStatus}.${
+            nextStatus === MaintenanceTaskStatus.COMPLETED && input.resolutionNotes?.trim()
+              ? ` Resolution: ${input.resolutionNotes.trim()}`
+              : ''
+          }`,
+        },
+      });
 
       const updatedTask = await tx.maintenanceTask.findUnique({
         where: { id: task.id },
