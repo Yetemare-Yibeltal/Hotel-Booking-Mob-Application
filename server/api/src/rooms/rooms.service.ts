@@ -283,48 +283,128 @@ export class RoomsService {
   }
 
   async updateStatusForHotel(userId: string, hotelId: string, roomId: string, status: RoomStatus) {
-    await this.authorizeHotelStaff(userId, hotelId, [
+    const membership = await this.authorizeHotelStaff(userId, hotelId, [
       HotelRole.HOTEL_OWNER,
       HotelRole.HOTEL_MANAGER,
       HotelRole.RECEPTIONIST,
       HotelRole.HOUSEKEEPING,
     ]);
 
-    const existingRoom = await this.prisma.room.findFirst({
-      where: {
-        id: roomId,
-        hotelId,
-      },
-      select: {
-        id: true,
-        status: true,
-      },
-    });
-
-    if (!existingRoom) {
-      throw new NotFoundException('Room not found for this hotel.');
-    }
-
     if (!Object.values(RoomStatus).includes(status)) {
       throw new BadRequestException('Invalid room status.');
     }
 
-    return this.prisma.room.update({
-      where: {
-        id: roomId,
-      },
-      data: {
-        status,
-      },
-      include: {
-        roomType: {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const existingRoom = await tx.room.findFirst({
+          where: {
+            id: roomId,
+            hotelId,
+          },
           select: {
             id: true,
-            name: true,
-            nameAm: true,
+            status: true,
           },
-        },
+        });
+
+        if (!existingRoom) {
+          throw new NotFoundException('Room not found for this hotel.');
+        }
+
+        if (existingRoom.status === status) {
+          return tx.room.findUnique({
+            where: { id: roomId },
+            include: {
+              roomType: {
+                select: {
+                  id: true,
+                  name: true,
+                  nameAm: true,
+                },
+              },
+            },
+          });
+        }
+
+        if (status === RoomStatus.OCCUPIED || status === RoomStatus.RESERVED) {
+          throw new ConflictException(
+            'Occupied and reserved statuses must be managed through the booking lifecycle.',
+          );
+        }
+
+        if (existingRoom.status === RoomStatus.OCCUPIED) {
+          throw new ConflictException(
+            'An occupied room can only be moved to cleaning through guest checkout.',
+          );
+        }
+
+        if (
+          membership.role === HotelRole.HOUSEKEEPING &&
+          !(
+            existingRoom.status === RoomStatus.CLEANING &&
+            status === RoomStatus.AVAILABLE
+          )
+        ) {
+          throw new ForbiddenException(
+            'Housekeeping staff can only mark rooms as available after cleaning.',
+          );
+        }
+
+        const activeAssignment = await tx.roomAssignment.findFirst({
+          where: {
+            hotelId,
+            roomId,
+            releasedAt: null,
+            booking: {
+              status: {
+                in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'],
+              },
+            },
+          },
+          select: {
+            id: true,
+          },
+        });
+
+        if (activeAssignment) {
+          throw new ConflictException(
+            'This room has an active booking assignment. Its status cannot be changed manually.',
+          );
+        }
+
+        const update = await tx.room.updateMany({
+          where: {
+            id: roomId,
+            hotelId,
+            status: existingRoom.status,
+          },
+          data: {
+            status,
+          },
+        });
+
+        if (update.count !== 1) {
+          throw new ConflictException(
+            'The room status changed during this operation. Refresh and try again.',
+          );
+        }
+
+        return tx.room.findUnique({
+          where: { id: roomId },
+          include: {
+            roomType: {
+              select: {
+                id: true,
+                name: true,
+                nameAm: true,
+              },
+            },
+          },
+        });
       },
-    });
+      {
+        isolationLevel: 'Serializable',
+      },
+    );
   }
 }
