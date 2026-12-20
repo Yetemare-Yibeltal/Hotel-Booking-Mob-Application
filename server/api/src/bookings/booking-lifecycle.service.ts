@@ -213,7 +213,7 @@ export class BookingLifecycleService {
         throw new ConflictException('The booking status changed. Refresh and try again.');
       }
 
-      await tx.roomAssignment.updateMany({
+      const assignmentUpdate = await tx.roomAssignment.updateMany({
         where: {
           hotelId,
           bookingId,
@@ -224,6 +224,12 @@ export class BookingLifecycleService {
           releaseReason: 'Automatically released after guest checkout.',
         },
       });
+
+      if (assignmentUpdate.count !== assignments.length) {
+        throw new ConflictException(
+          'Room assignments changed during checkout. Refresh and try again.',
+        );
+      }
 
       const roomIds = assignments.map((assignment) => assignment.roomId);
 
