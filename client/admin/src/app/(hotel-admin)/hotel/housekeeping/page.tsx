@@ -365,7 +365,15 @@ export default function HousekeepingPage() {
         return;
       }
 
-      const selectedMembership = allowedMemberships[0];
+      const requestedHotelId = new URLSearchParams(window.location.search).get('hotelId');
+      const selectedMembership = requestedHotelId
+        ? allowedMemberships.find((membership) => membership.hotel.id === requestedHotelId)
+        : allowedMemberships[0];
+
+      if (!selectedMembership) {
+        throw new Error('The selected hotel is not available to your account.');
+      }
+
       const selectedHotelId = selectedMembership.hotel.id;
 
       setHotelId(selectedHotelId);
@@ -392,6 +400,13 @@ export default function HousekeepingPage() {
 
     setHotelId(nextHotelId);
     setCurrentRole(membership.role);
+
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}?hotelId=${encodeURIComponent(nextHotelId)}`,
+    );
+
     setLoading(true);
     setError('');
     setSuccess('');
@@ -864,7 +879,7 @@ export default function HousekeepingPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-semibold">
                           <Link
-                            href={`/hotel/housekeeping/${encodeURIComponent(task.id)}`}
+                            href={`/hotel/housekeeping/${encodeURIComponent(task.id)}?hotelId=${encodeURIComponent(hotelId)}`}
                             className="hover:text-[var(--primary)] hover:underline"
                           >
                             {task.title}

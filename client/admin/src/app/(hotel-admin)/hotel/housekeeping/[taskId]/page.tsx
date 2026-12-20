@@ -221,12 +221,29 @@ export default function HousekeepingTaskDetailPage() {
       const user = profile?.user ?? profile;
       const memberships: Membership[] = user?.hotels ?? [];
 
-      const membership = memberships.find(
+      const eligibleMemberships = memberships.filter(
         (item) =>
-          item.role === 'HOTEL_OWNER' ||
-          item.role === 'HOTEL_MANAGER' ||
-          item.role === 'HOUSEKEEPING',
+          item.hotel?.id &&
+          (item.role === 'HOTEL_OWNER' ||
+            item.role === 'HOTEL_MANAGER' ||
+            item.role === 'HOUSEKEEPING'),
       );
+
+      const requestedHotelId = new URLSearchParams(window.location.search).get('hotelId');
+
+      if (requestedHotelId && !eligibleMemberships.some(
+        (item) => item.hotel.id === requestedHotelId,
+      )) {
+        throw new Error('You do not have an eligible membership for the selected hotel.');
+      }
+
+      if (!requestedHotelId && eligibleMemberships.length > 1) {
+        throw new Error('Open this task from the housekeeping list so the correct hotel is selected.');
+      }
+
+      const membership = requestedHotelId
+        ? eligibleMemberships.find((item) => item.hotel.id === requestedHotelId)
+        : eligibleMemberships[0];
 
       if (!membership?.hotel?.id) {
         throw new Error('You do not have an active hotel membership.');
