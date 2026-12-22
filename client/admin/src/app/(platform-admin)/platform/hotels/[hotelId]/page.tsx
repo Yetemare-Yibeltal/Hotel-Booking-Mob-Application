@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import PlatformHotelStaffManager from '@/components/platform/PlatformHotelStaffManager';
 
 type HotelMembership = {
   id: string;
@@ -422,52 +423,7 @@ export default function PlatformHotelDetailsPage() {
         </article>
       </section>
 
-      <section className="panel staff-panel">
-        <div className="panel-heading">
-          <div>
-            <h2>Active staff memberships</h2>
-            <p>Staff accounts currently connected to this hotel.</p>
-          </div>
-          <span className="staff-count">{hotel.memberships.length} active</span>
-        </div>
-
-        {hotel.memberships.length === 0 ? (
-          <p className="empty-state">No active staff memberships were found.</p>
-        ) : (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Phone</th>
-                  <th>Hotel role</th>
-                  <th>Account status</th>
-                  <th>Joined</th>
-                </tr>
-              </thead>
-              <tbody>
-                {hotel.memberships.map((membership) => (
-                  <tr key={membership.id}>
-                    <td className="staff-name">{membership.user.fullName}</td>
-                    <td>{membership.user.email}</td>
-                    <td>{membership.user.phone || '—'}</td>
-                    <td>{formatStatus(membership.role)}</td>
-                    <td>
-                      <span
-                        className={membership.user.isActive ? 'account-active' : 'account-inactive'}
-                      >
-                        {membership.user.isActive ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
-                    <td>{formatDate(membership.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <PlatformHotelStaffManager hotelId={hotel.id} />
 
       <style jsx>{`
         .hotel-details {
