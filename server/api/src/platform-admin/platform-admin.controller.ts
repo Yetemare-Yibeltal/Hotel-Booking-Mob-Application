@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { HotelRole } from '../generated/prisma';
 
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { PlatformAdminGuard } from './platform-admin.guard';
@@ -25,6 +26,11 @@ import {
 } from './platform-hotel-creation.service';
 import { PlatformHotelStatusService } from './platform-hotel-status.service';
 import {
+  PlatformHotelStaffService,
+  type AssignPlatformHotelStaffInput,
+  type PlatformHotelStaffQuery,
+} from './platform-hotel-staff.service';
+import {
   PlatformHotelsService,
   type PlatformHotelApplicationsQuery,
   type PlatformHotelQuery,
@@ -35,6 +41,15 @@ import { PlatformRolesService } from './platform-roles.service';
 
 class ChangeHotelStatusDto {
   status!: string;
+}
+
+class AssignHotelStaffDto implements AssignPlatformHotelStaffInput {
+  userId!: string;
+  role!: HotelRole;
+}
+
+class ChangeHotelStaffStatusDto {
+  isActive!: boolean;
 }
 
 @ApiTags('platform-admin')
@@ -52,6 +67,7 @@ export class PlatformAdminController {
     private readonly platformRefundsService: PlatformRefundsService,
     private readonly platformCustomersService: PlatformCustomersService,
     private readonly platformRolesService: PlatformRolesService,
+    private readonly platformHotelStaffService: PlatformHotelStaffService,
   ) {}
 
   @Get('overview')
@@ -86,6 +102,45 @@ export class PlatformAdminController {
   @ApiOperation({ summary: 'Get complete hotel details for platform administration' })
   getHotel(@Param('hotelId', ParseUUIDPipe) hotelId: string) {
     return this.platformHotelsService.getById(hotelId);
+  }
+
+  @Get('hotels/:hotelId/staff/users')
+  @ApiOperation({ summary: 'Search active users for hotel staff assignment' })
+  @ApiQuery({ name: 'q', required: false, type: String })
+  searchHotelStaffUsers(
+    @Param('hotelId', ParseUUIDPipe) hotelId: string,
+    @Query() query: PlatformHotelStaffQuery,
+  ) {
+    return this.platformHotelStaffService.searchUsers(hotelId, query);
+  }
+
+  @Get('hotels/:hotelId/staff')
+  @ApiOperation({ summary: 'List all hotel staff memberships' })
+  listHotelStaff(@Param('hotelId', ParseUUIDPipe) hotelId: string) {
+    return this.platformHotelStaffService.list(hotelId);
+  }
+
+  @Post('hotels/:hotelId/staff')
+  @ApiOperation({ summary: 'Assign an existing user to a hotel staff role' })
+  assignHotelStaff(
+    @Param('hotelId', ParseUUIDPipe) hotelId: string,
+    @Body() body: AssignHotelStaffDto,
+  ) {
+    return this.platformHotelStaffService.assign(hotelId, body);
+  }
+
+  @Patch('hotels/:hotelId/staff/:membershipId/status')
+  @ApiOperation({ summary: 'Activate or deactivate a hotel staff membership' })
+  changeHotelStaffStatus(
+    @Param('hotelId', ParseUUIDPipe) hotelId: string,
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+    @Body() body: ChangeHotelStaffStatusDto,
+  ) {
+    return this.platformHotelStaffService.setActive(
+      hotelId,
+      membershipId,
+      body.isActive,
+    );
   }
 
   @Patch('hotels/:hotelId/status')

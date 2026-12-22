@@ -8,6 +8,7 @@ import { PlatformBookingsService } from './platform-bookings.service';
 import { PlatformCustomersService } from './platform-customers.service';
 import { PlatformHotelCreationService } from './platform-hotel-creation.service';
 import { PlatformHotelStatusService } from './platform-hotel-status.service';
+import { PlatformHotelStaffService } from './platform-hotel-staff.service';
 import { PlatformHotelsService } from './platform-hotels.service';
 import { PlatformPaymentsService } from './platform-payments.service';
 import { PlatformRefundsService } from './platform-refunds.service';
@@ -22,6 +23,8 @@ import { PlatformRolesService } from './platform-roles.service';
     PlatformHotelsService,
     PlatformHotelCreationService,
     PlatformHotelStatusService,
+    PlatformHotelStaffService,
+    PlatformHotelStaffService,
     PlatformBookingsService,
     PlatformPaymentsService,
     PlatformRefundsService,
