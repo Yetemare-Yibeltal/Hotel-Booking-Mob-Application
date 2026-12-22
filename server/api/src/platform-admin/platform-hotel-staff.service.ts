@@ -55,7 +55,7 @@ export class PlatformHotelStaffService {
     const search = query.q?.trim();
     if (!search || search.length < 2) return [];
 
-    return this.prisma.user.findMany({
+    const users = await this.prisma.user.findMany({
       where: {
         deletedAt: null,
         isActive: true,
@@ -78,6 +78,11 @@ export class PlatformHotelStaffService {
         },
       },
     });
+
+    return users.map(({ hotelMemberships, ...user }) => ({
+      ...user,
+      membership: hotelMemberships[0] ?? null,
+    }));
   }
 
   async assign(hotelId: string, input: AssignPlatformHotelStaffInput) {
