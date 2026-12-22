@@ -148,10 +148,34 @@ export class PlatformHotelStaffService {
         hotelId,
         hotel: { deletedAt: null },
       },
-      select: { id: true },
+      select: {
+        id: true,
+        role: true,
+        isActive: true,
+      },
     });
     if (!membership) {
       throw new NotFoundException('Hotel staff membership not found.');
+    }
+
+    if (
+      membership.role === HotelRole.HOTEL_OWNER &&
+      membership.isActive &&
+      !isActive
+    ) {
+      const activeOwners = await this.prisma.hotelMembership.count({
+        where: {
+          hotelId,
+          role: HotelRole.HOTEL_OWNER,
+          isActive: true,
+        },
+      });
+
+      if (activeOwners <= 1) {
+        throw new ConflictException(
+          'The last active hotel owner cannot be deactivated.',
+        );
+      }
     }
 
     return this.prisma.hotelMembership.update({
