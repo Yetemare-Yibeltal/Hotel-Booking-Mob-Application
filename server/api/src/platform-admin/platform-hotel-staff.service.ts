@@ -7,7 +7,7 @@ import {
 import { HotelRole } from '../generated/prisma';
 import { PrismaService } from '../prisma/prisma.service';
 
-export type PlatformHotelStaffQuery = { q?: string };
+
 export type AssignPlatformHotelStaffInput = {
   userId: string;
   role: HotelRole;

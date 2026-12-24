@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  PayloadTooLargeException,
   Controller,
   Delete,
   Get,
@@ -143,6 +144,10 @@ export class RoomImagesController {
   ) {
     if (!file) {
       throw new BadRequestException('Please select an image to upload.');
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      throw new PayloadTooLargeException('Image size must not exceed 5 MB.');
     }
 
     if (!hasValidImageSignature(file)) {
