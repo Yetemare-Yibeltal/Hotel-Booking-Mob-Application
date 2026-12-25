@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getHotels, type Hotel } from '../services/hotel-api';
 import { getFavoriteHotelIds, saveFavoriteHotelIds } from '../services/favorites-storage';
 import BottomTabBar from '../components/navigation/BottomTabBar';
+import { useAppLanguage } from '../hooks/useAppLanguage';
 
 const COLORS = {
   primary: '#174B3A',
@@ -38,6 +39,7 @@ const HERO_IMAGE = 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { t } = useAppLanguage();
   const params = useLocalSearchParams<{ search?: string }>();
   const { width } = useWindowDimensions();
   const isWideScreen = width >= 700;
@@ -59,7 +61,7 @@ export default function HomeScreen() {
       const response = await getHotels(1, 20);
       setHotels(response.items);
     } catch {
-      setError('We could not load hotels right now. Check your connection and try again.');
+      setError(t('common.home.loadError'));
     } finally {
       setLoading(false);
     }
@@ -120,11 +122,11 @@ export default function HomeScreen() {
 
   const formatStartingPrice = (hotel: Hotel) => {
     if (hotel.priceFromMinor === null || hotel.priceFromMinor === undefined) {
-      return 'Price on request';
+      return t('common.home.priceOnRequest');
     }
 
     const amount = hotel.priceFromMinor / 100;
-    return `From ${hotel.currency ?? 'ETB'} ${amount.toLocaleString()}`;
+    return t('common.home.fromPrice', { currency: hotel.currency ?? 'ETB', amount: amount.toLocaleString() });
   };
 
   return (
@@ -142,14 +144,14 @@ export default function HomeScreen() {
 
           <View style={styles.headerTitleContainer}>
             <Text style={styles.headerTitle}>HOTEL BOOKING</Text>
-            <Text style={styles.headerSubtitle}>Discover. Stay. Enjoy.</Text>
+            <Text style={styles.headerSubtitle}>{t('common.home.subtitle')}</Text>
           </View>
 
           <Pressable
             style={styles.headerAction}
             onPress={() => router.push('/account')}
             accessibilityRole="button"
-            accessibilityLabel="Open account"
+            accessibilityLabel={t('common.home.openAccount')}
           >
             <Text style={styles.headerActionText}>♙</Text>
           </Pressable>
@@ -161,25 +163,25 @@ export default function HomeScreen() {
 
           <View style={styles.heroContent}>
             <View style={styles.heroTag}>
-              <Text style={styles.heroTagText}>YOUR JOURNEY STARTS HERE</Text>
+              <Text style={styles.heroTagText}>{t('common.home.heroTag')}</Text>
             </View>
 
-            <Text style={styles.heroTitle}>Find a place{'\n'}to feel at home.</Text>
+            <Text style={styles.heroTitle}>{t('common.home.heroTitle')}</Text>
 
             <Text style={styles.heroDescription}>
-              Discover welcoming stays and explore destinations for your next journey.
+              {t('common.home.heroDescription')}
             </Text>
 
             <Pressable style={styles.heroButton} onPress={() => router.push('/explore')}>
-              <Text style={styles.heroButtonText}>Explore hotels</Text>
+              <Text style={styles.heroButtonText}>{t('common.home.exploreHotels')}</Text>
               <Text style={styles.heroButtonArrow}>→</Text>
             </Pressable>
           </View>
         </View>
 
         <View style={styles.searchSection}>
-          <Text style={styles.sectionEyebrow}>PLAN YOUR NEXT STAY</Text>
-          <Text style={styles.searchHeading}>Where would you like to go?</Text>
+          <Text style={styles.sectionEyebrow}>{t('common.home.planEyebrow')}</Text>
+          <Text style={styles.searchHeading}>{t('common.home.searchHeading')}</Text>
 
           <View style={styles.searchContainer}>
             <Text style={styles.searchIcon}>⌕</Text>
@@ -187,7 +189,7 @@ export default function HomeScreen() {
             <TextInput
               value={search}
               onChangeText={setSearch}
-              placeholder="Search hotels or destinations"
+              placeholder={t('common.home.searchPlaceholder')}
               placeholderTextColor={COLORS.muted}
               style={styles.searchInput}
               returnKeyType="search"
@@ -199,7 +201,7 @@ export default function HomeScreen() {
                 onPress={() => setSearch('')}
                 hitSlop={10}
                 accessibilityRole="button"
-                accessibilityLabel="Clear search"
+                accessibilityLabel={t('common.home.clearSearch')}
               >
                 <Text style={styles.clearButton}>×</Text>
               </Pressable>
@@ -211,8 +213,8 @@ export default function HomeScreen() {
           <View style={styles.quickInfoItem}>
             <Text style={styles.quickInfoIcon}>⌂</Text>
             <View>
-              <Text style={styles.quickInfoTitle}>Great stays</Text>
-              <Text style={styles.quickInfoSubtitle}>Explore hotels</Text>
+              <Text style={styles.quickInfoTitle}>{t('common.home.greatStays')}</Text>
+              <Text style={styles.quickInfoSubtitle}>{t('common.home.exploreSubtitle')}</Text>
             </View>
           </View>
 
@@ -221,8 +223,8 @@ export default function HomeScreen() {
           <View style={styles.quickInfoItem}>
             <Text style={styles.quickInfoIcon}>♡</Text>
             <View>
-              <Text style={styles.quickInfoTitle}>Your favorites</Text>
-              <Text style={styles.quickInfoSubtitle}>Saved places</Text>
+              <Text style={styles.quickInfoTitle}>{t('common.home.favorites')}</Text>
+              <Text style={styles.quickInfoSubtitle}>{t('common.home.savedPlaces')}</Text>
             </View>
           </View>
         </View>
@@ -230,12 +232,12 @@ export default function HomeScreen() {
         <View style={styles.resultsSection}>
           <View style={styles.resultsHeader}>
             <View style={styles.resultsHeadingGroup}>
-              <Text style={styles.sectionEyebrow}>FIND YOUR NEXT STAY</Text>
-              <Text style={styles.resultsTitle}>Discover hotels</Text>
+              <Text style={styles.sectionEyebrow}>{t('common.home.resultsEyebrow')}</Text>
+              <Text style={styles.resultsTitle}>{t('common.home.resultsTitle')}</Text>
               <Text style={styles.resultsSubtitle}>
                 {loading
-                  ? 'Loading hotel listings...'
-                  : `${filteredHotels.length} hotels available`}
+                  ? t('common.home.loadingListings')
+                  : `${filteredHotels.length} ${t('common.home.hotelsAvailable')}`}
               </Text>
             </View>
 
@@ -259,7 +261,7 @@ export default function HomeScreen() {
                   style={[styles.filterButton, active && styles.filterButtonActive]}
                 >
                   <Text style={[styles.filterText, active && styles.filterTextActive]}>
-                    {filter === 'All' ? 'All destinations' : filter}
+                    {filter === 'All' ? t('common.home.allDestinations') : filter}
                   </Text>
                 </Pressable>
               );
@@ -269,19 +271,19 @@ export default function HomeScreen() {
           {loading ? (
             <View style={styles.stateCard}>
               <ActivityIndicator size="large" color={COLORS.primary} />
-              <Text style={styles.stateTitle}>Finding your next stay</Text>
+              <Text style={styles.stateTitle}>{t('common.home.findingStay')}</Text>
               <Text style={styles.stateDescription}>
-                Please wait while we load available hotels.
+                {t('common.home.loadingDescription')}
               </Text>
             </View>
           ) : error ? (
             <View style={styles.stateCard}>
               <Text style={styles.stateIcon}>!</Text>
-              <Text style={styles.stateTitle}>Unable to load hotels</Text>
+              <Text style={styles.stateTitle}>{t('common.home.loadErrorTitle')}</Text>
               <Text style={styles.stateDescription}>{error}</Text>
 
               <Pressable style={styles.primaryButton} onPress={loadHotels}>
-                <Text style={styles.primaryButtonText}>Try again</Text>
+                <Text style={styles.primaryButtonText}>{t('common.home.tryAgain')}</Text>
               </Pressable>
             </View>
           ) : filteredHotels.length > 0 ? (
@@ -303,7 +305,7 @@ export default function HomeScreen() {
                       />
 
                       <View style={styles.imageLabel}>
-                        <Text style={styles.imageLabelText}>HOTEL</Text>
+                        <Text style={styles.imageLabelText}>{t('common.home.hotelLabel')}</Text>
                       </View>
 
                       <Pressable
@@ -313,8 +315,8 @@ export default function HomeScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={
                           isFavorite
-                            ? `Remove ${hotel.name} from favorites`
-                            : `Add ${hotel.name} to favorites`
+                            ? t('common.home.removeFavorite')
+                            : t('common.home.addFavorite')
                         }
                       >
                         <Text
@@ -349,13 +351,13 @@ export default function HomeScreen() {
                       <View style={styles.cardFooter}>
                         <View style={styles.priceContainer}>
                           <Text style={styles.hotelCategory}>
-                            {hotel.roomTypeCount ?? 0} ROOM TYPES
+                            {hotel.roomTypeCount ?? 0} {t('common.home.roomTypes')}
                           </Text>
                           <Text style={styles.hotelPrice}>{formatStartingPrice(hotel)}</Text>
                         </View>
 
                         <View style={styles.detailsButton}>
-                          <Text style={styles.viewDetails}>Details</Text>
+                          <Text style={styles.viewDetails}>{t('common.home.details')}</Text>
                           <Text style={styles.detailsArrow}>→</Text>
                         </View>
                       </View>
@@ -367,8 +369,8 @@ export default function HomeScreen() {
           ) : (
             <View style={styles.stateCard}>
               <Text style={styles.emptyIcon}>⌕</Text>
-              <Text style={styles.stateTitle}>No hotels found</Text>
-              <Text style={styles.stateDescription}>Try another hotel name or destination.</Text>
+              <Text style={styles.stateTitle}>{t('common.home.noHotels')}</Text>
+              <Text style={styles.stateDescription}>{t('common.home.noHotelsDescription')}</Text>
 
               <Pressable
                 style={styles.primaryButton}
@@ -377,7 +379,7 @@ export default function HomeScreen() {
                   setSelectedFilter('All');
                 }}
               >
-                <Text style={styles.primaryButtonText}>Clear filters</Text>
+                <Text style={styles.primaryButtonText}>{t('common.home.clearFilters')}</Text>
               </Pressable>
             </View>
           )}
@@ -387,15 +389,14 @@ export default function HomeScreen() {
           <View style={styles.disclaimer}>
             <Text style={styles.disclaimerIcon}>ⓘ</Text>
             <Text style={styles.demoNote}>
-              Hotel information is provided by the platform. Images are illustrative until each
-              hotel uploads its own photos.
+              {t('common.home.disclaimer')}
             </Text>
           </View>
         )}
 
         <View style={styles.footer}>
           <Text style={styles.footerBrand}>HOTEL BOOKING PLATFORM</Text>
-          <Text style={styles.footerText}>Discover places. Create memories.</Text>
+          <Text style={styles.footerText}>{t('common.home.footer')}</Text>
         </View>
       </ScrollView>
 
