@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppLanguage } from '../../hooks/useAppLanguage';
 
 const COLORS = {
   primary: '#176B52',
@@ -12,16 +13,17 @@ const COLORS = {
 };
 
 const TABS = [
-  { label: 'Home', route: '/', icon: 'home-outline', activeIcon: 'home' },
-  { label: 'Explore', route: '/explore', icon: 'search-outline', activeIcon: 'search' },
-  { label: 'Favorites', route: '/favorites', icon: 'heart-outline', activeIcon: 'heart' },
-  { label: 'Account', route: '/account', icon: 'person-outline', activeIcon: 'person' },
+  { label: 'Home', translationKey: 'common.navigation.home', route: '/', icon: 'home-outline', activeIcon: 'home' },
+  { label: 'Explore', translationKey: 'common.navigation.explore', route: '/explore', icon: 'search-outline', activeIcon: 'search' },
+  { label: 'Favorites', translationKey: 'common.navigation.favorites', route: '/favorites', icon: 'heart-outline', activeIcon: 'heart' },
+  { label: 'Account', translationKey: 'common.navigation.account', route: '/account', icon: 'person-outline', activeIcon: 'person' },
 ] as const;
 
 export default function BottomTabBar() {
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
+  const { t } = useAppLanguage();
 
   return (
     <View style={[styles.container, { paddingBottom: Math.max(insets.bottom, 10) }]}>
@@ -35,7 +37,7 @@ export default function BottomTabBar() {
           <Pressable
             key={tab.route}
             accessibilityRole="button"
-            accessibilityLabel={tab.label}
+            accessibilityLabel={t(tab.translationKey)}
             accessibilityState={{ selected: active }}
             onPress={() => router.replace(tab.route as never)}
             style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
@@ -47,7 +49,7 @@ export default function BottomTabBar() {
                 color={active ? COLORS.primary : COLORS.muted}
               />
             </View>
-            <Text style={[styles.label, active && styles.activeLabel]}>{tab.label}</Text>
+            <Text style={[styles.label, active && styles.activeLabel]}>{t(tab.translationKey)}</Text>
           </Pressable>
         );
       })}
