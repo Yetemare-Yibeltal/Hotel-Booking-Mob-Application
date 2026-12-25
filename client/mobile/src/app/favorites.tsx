@@ -5,15 +5,14 @@ import {
   Image,
   Pressable,
   ScrollView,
-  StatusBar,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import { getHotels, type Hotel } from '../services/hotel-api';
-import BottomTabBar from '../components/navigation/BottomTabBar';
 import { useAppLanguage } from '../hooks/useAppLanguage';
 import { getFavoriteHotelIds, saveFavoriteHotelIds } from '../services/favorites-storage';
 
@@ -59,7 +58,7 @@ export default function FavoritesScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -91,7 +90,7 @@ export default function FavoritesScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+      <StatusBar style="dark" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -100,7 +99,7 @@ export default function FavoritesScreen() {
         <View style={styles.header}>
           <Pressable
             style={styles.backButton}
-            onPress={() => router.back()}
+            onPress={() => router.push('/(tabs)/explore')}
             accessibilityRole="button"
             accessibilityLabel={t('common.favorites.goBack')}
           >
@@ -261,7 +260,7 @@ export default function FavoritesScreen() {
               {t('common.favorites.emptyDescription')}
             </Text>
 
-            <Pressable style={styles.primaryButton} onPress={() => router.push('/explore')}>
+            <Pressable style={styles.primaryButton} onPress={() => router.push('/(tabs)/explore')}>
               <Text style={styles.primaryButtonText}>{t('common.favorites.discoverHotels')} →</Text>
             </Pressable>
           </View>
@@ -280,7 +279,6 @@ export default function FavoritesScreen() {
         </View>
       </ScrollView>
 
-      <BottomTabBar />
     </SafeAreaView>
   );
 }
