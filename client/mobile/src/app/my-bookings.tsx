@@ -184,7 +184,7 @@ export default function MyBookingsScreen() {
     const location = [booking.hotel?.city, booking.hotel?.country].filter(Boolean).join(', ');
 
     return (
-      <View key={booking.id} style={styles.bookingCard}>
+      <View key={booking.id} style={[styles.bookingCard, wideLayout && styles.wideBookingCard]}>
         <View style={styles.cardTopAccent} />
 
         <View style={styles.cardHeader}>
@@ -719,6 +719,9 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     overflow: 'hidden',
     width: '100%',
+  },
+  wideBookingCard: {
+    width: '48.5%',
   },
   cardTopAccent: {
     height: 4,
