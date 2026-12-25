@@ -323,7 +323,7 @@ export default function BookingScreen() {
             </View>
           </View>
 
-          <View style={styles.bookingColumns}>
+          <View style={[styles.bookingColumns, isWide && styles.bookingColumnsWide]}>
             <View style={styles.mainColumn}>
               <View style={styles.card}>
                 <SectionHeading
@@ -332,7 +332,7 @@ export default function BookingScreen() {
                   subtitle="Choose your arrival and departure dates."
                 />
 
-                <View style={styles.dateFields}>
+                <View style={[styles.dateFields, isWide && styles.dateFieldsWide]}>
                   <View style={styles.dateField}>
                     <Text style={styles.fieldLabel}>CHECK-IN DATE</Text>
                     <TextInput
@@ -436,7 +436,7 @@ export default function BookingScreen() {
               </View>
             </View>
 
-            <View style={styles.summaryColumn}>
+            <View style={[styles.summaryColumn, isWide && styles.summaryColumnWide]}>
               <View style={styles.priceCard}>
                 <Text style={styles.priceEyebrow}>BOOKING SUMMARY</Text>
                 <Text style={styles.priceCardTitle}>Your estimated price</Text>
@@ -707,12 +707,21 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     gap: 15,
   },
+  bookingColumnsWide: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 20,
+  },
   mainColumn: {
     flex: 1,
     minWidth: 0,
   },
   summaryColumn: {
     width: '100%',
+  },
+  summaryColumnWide: {
+    flex: 0.8,
+    width: undefined,
   },
   card: {
     backgroundColor: COLORS.white,
@@ -757,6 +766,9 @@ const styles = StyleSheet.create({
   },
   dateFields: {
     gap: 14,
+  },
+  dateFieldsWide: {
+    flexDirection: 'row',
   },
   dateField: {
     flex: 1,
