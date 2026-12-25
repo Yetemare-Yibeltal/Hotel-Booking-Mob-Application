@@ -1,1 +1,8 @@
-{}
+{
+  "navigation": {
+    "home": "መነሻ",
+    "explore": "ፈልግ",
+    "favorites": "የተወደዱ",
+    "account": "መለያ"
+  }
+}
