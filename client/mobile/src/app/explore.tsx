@@ -184,7 +184,7 @@ export default function ExploreScreen() {
       >
         <View style={styles.header}>
           <View>
-            <Text style={styles.eyebrow}>GRACE HOTEL</Text>
+            <Text style={styles.eyebrow}>HOTEL BOOKING PLATFORM</Text>
             <Text style={styles.heading}>Explore stays</Text>
           </View>
 
@@ -340,9 +340,9 @@ export default function ExploreScreen() {
         )}
 
         <View style={styles.footer}>
-          <Text style={styles.footerTitle}>Grace Hotel</Text>
+          <Text style={styles.footerTitle}>Hotel Booking Platform</Text>
           <Text style={styles.footerText}>Discover places. Create memories.</Text>
-          <Text style={styles.footerCopyright}>© 2026 Grace Hotel Platform</Text>
+          <Text style={styles.footerCopyright}>© 2026 Hotel Booking Platform Platform</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
