@@ -149,6 +149,7 @@
     "noHotelsDescription": "Try another hotel name or destination.",
     "clearFilters": "Clear filters",
     "disclaimer": "Hotel information is provided by the platform. Images are illustrative until each hotel uploads its own photos.",
-    "footer": "Discover places. Create memories."
+    "footer": "Discover places. Create memories.",
+    "loadErrorTitle": "Unable to load hotels"
   }
 }
