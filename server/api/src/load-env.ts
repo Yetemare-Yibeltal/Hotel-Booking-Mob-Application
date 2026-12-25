@@ -1,4 +1,8 @@
-
 import { config } from 'dotenv';
+import path from 'node:path';
 
-config({ override: true, quiet: true });
+config({
+  path: path.resolve(__dirname, '../../.env'),
+  override: true,
+  quiet: true,
+});
