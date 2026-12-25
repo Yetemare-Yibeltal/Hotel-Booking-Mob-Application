@@ -140,7 +140,7 @@ export default function AccountScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={styles.brand}>GRACE HOTEL</Text>
+          <Text style={styles.brand}>HOTEL BOOKING PLATFORM</Text>
           <Text style={styles.heading}>Your Account</Text>
           <Text style={styles.subtitle}>Manage your stays and personal information.</Text>
         </View>
@@ -152,7 +152,7 @@ export default function AccountScreen() {
             </View>
 
             <Text style={styles.profileName}>{user.fullName}</Text>
-            <Text style={styles.profileSubtitle}>Grace Hotel customer</Text>
+            <Text style={styles.profileSubtitle}>Hotel Booking Platform customer</Text>
 
             <View style={styles.divider} />
 
@@ -216,7 +216,7 @@ export default function AccountScreen() {
             </View>
 
             <Text style={styles.formHeading}>
-              {mode === 'login' ? 'Welcome Back' : 'Join Grace Hotel'}
+              {mode === 'login' ? 'Welcome Back' : 'Join Hotel Booking Platform'}
             </Text>
 
             <Text style={styles.formSubtitle}>
