@@ -1,4 +1,4 @@
-import * as SecureStore from 'expo-secure-store';
+import { getStoredItem, setStoredItem, deleteStoredItem } from './appStorage';
 
 const AUTH_TOKENS_KEY = 'grace_hotel_auth_tokens';
 
@@ -13,11 +13,11 @@ export async function saveAuthTokens(tokens: AuthTokens): Promise<void> {
     throw new Error('Valid authentication tokens are required.');
   }
 
-  await SecureStore.setItemAsync(AUTH_TOKENS_KEY, JSON.stringify(tokens));
+  await setStoredItem(AUTH_TOKENS_KEY, JSON.stringify(tokens));
 }
 
 export async function getAuthTokens(): Promise<AuthTokens | null> {
-  const storedTokens = await SecureStore.getItemAsync(AUTH_TOKENS_KEY);
+  const storedTokens = await getStoredItem(AUTH_TOKENS_KEY);
 
   if (!storedTokens) {
     return null;
@@ -57,5 +57,5 @@ export async function getRefreshToken(): Promise<string | null> {
 }
 
 export async function clearAuthTokens(): Promise<void> {
-  await SecureStore.deleteItemAsync(AUTH_TOKENS_KEY);
+  await deleteStoredItem(AUTH_TOKENS_KEY);
 }
