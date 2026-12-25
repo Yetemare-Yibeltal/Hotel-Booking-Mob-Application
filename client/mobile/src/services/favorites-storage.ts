@@ -1,8 +1,8 @@
 import { getStoredItem, setStoredItem } from './appStorage';
 
-const FAVORITES_STORAGE_KEY = 'hotel_app_favorites';
+const FAVORITES_STORAGE_KEY = 'grace_hotel_favorites';
 
-export async function getSavedFavorites(): Promise<string[]> {
+export async function getFavoriteHotelIds(): Promise<string[]> {
   try {
     const storedFavorites = await getStoredItem(FAVORITES_STORAGE_KEY);
 
@@ -12,14 +12,18 @@ export async function getSavedFavorites(): Promise<string[]> {
 
     const parsed: unknown = JSON.parse(storedFavorites);
 
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+    if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
+      return [];
+    }
+
+    return parsed;
   } catch {
     return [];
   }
 }
 
-export async function saveFavorites(ids: string[]): Promise<void> {
-  const uniqueIds = [...new Set(ids)];
+export async function saveFavoriteHotelIds(hotelIds: string[]): Promise<void> {
+  const uniqueIds = [...new Set(hotelIds)];
 
   await setStoredItem(FAVORITES_STORAGE_KEY, JSON.stringify(uniqueIds));
 }
