@@ -20,6 +20,7 @@ import {
   Payment,
   PaymentMethod,
 } from '../../services/payment-api';
+import BottomTabBar from '../../components/navigation/BottomTabBar';
 
 const COLORS = {
   background: '#F5F7F5',
@@ -399,6 +400,7 @@ export default function PaymentScreen() {
           <Text style={styles.footerBrand}>HOTEL BOOKING PLATFORM</Text>
         </View>
       </ScrollView>
+      <BottomTabBar />
     </SafeAreaView>
   );
 }
@@ -412,7 +414,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingBottom: 45,
+    paddingBottom: 110,
   },
   page: {
     width: '100%',
