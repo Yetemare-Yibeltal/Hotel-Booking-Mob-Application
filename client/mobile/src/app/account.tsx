@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { getCurrentUser, login, logout, register, type AuthProfile } from '../services/auth-api';
-import BottomTabBar from '../components/navigation/BottomTabBar';
 import LanguageSwitcher from '../components/forms/LanguageSwitcher';
 import { useAppLanguage } from '../hooks/useAppLanguage';
 
@@ -39,7 +38,7 @@ const COLORS = {
 export default function AccountScreen() {
   const router = useRouter();
 
-const { language, setLanguage, t } = useAppLanguage();
+  const { language, setLanguage, t } = useAppLanguage();
 
   const [mode, setMode] = useState<AuthMode>('login');
   const [user, setUser] = useState<AuthProfile | null>(null);
@@ -267,7 +266,7 @@ const { language, setLanguage, t } = useAppLanguage();
             <TouchableOpacity
               style={styles.actionCard}
               activeOpacity={0.8}
-              onPress={() => router.push('/my-bookings')}
+              onPress={() => router.push('/(tabs)/bookings')}
             >
               <View style={styles.actionIcon}>
                 <Text style={styles.actionIconText}>▤</Text>
@@ -284,7 +283,7 @@ const { language, setLanguage, t } = useAppLanguage();
             <TouchableOpacity
               style={styles.actionCard}
               activeOpacity={0.8}
-              onPress={() => router.push('/favorites')}
+              onPress={() => router.push('/(tabs)/favorites')}
             >
               <View style={[styles.actionIcon, styles.favoriteIcon]}>
                 <Text style={styles.actionIconText}>♡</Text>
@@ -301,7 +300,7 @@ const { language, setLanguage, t } = useAppLanguage();
             <TouchableOpacity
               style={styles.actionCard}
               activeOpacity={0.8}
-              onPress={() => router.push('/explore')}
+              onPress={() => router.push('/(tabs)/explore')}
             >
               <View style={[styles.actionIcon, styles.exploreIcon]}>
                 <Text style={styles.actionIconText}>⌕</Text>
@@ -318,7 +317,7 @@ const { language, setLanguage, t } = useAppLanguage();
             <TouchableOpacity
               style={styles.actionCard}
               activeOpacity={0.8}
-              onPress={() => router.push('/support' as any)}
+              onPress={() => router.push('/support')}
             >
               <View style={[styles.actionIcon, styles.supportIcon]}>
                 <Text style={styles.actionIconText}>?</Text>
@@ -500,7 +499,6 @@ const { language, setLanguage, t } = useAppLanguage();
         <Text style={styles.footerText}>HOTEL BOOKING PLATFORM</Text>
         <Text style={styles.footerSubtext}>{t('common.account.footer')}</Text>
       </ScrollView>
-      <BottomTabBar />
     </KeyboardAvoidingView>
   );
 }
