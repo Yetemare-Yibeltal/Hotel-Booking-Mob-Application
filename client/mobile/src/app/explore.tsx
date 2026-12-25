@@ -15,6 +15,7 @@ import { useRouter } from 'expo-router';
 import { getHotels, type Hotel } from '../services/hotel-api';
 import { getFavoriteHotelIds, saveFavoriteHotelIds } from '../services/favorites-storage';
 import HotelCard from '../components/cards/HotelCard';
+import BottomTabBar from '../components/navigation/BottomTabBar';
 import { colors, radius, spacing, fontSize, fontWeight } from '../theme';
 
 const CATEGORIES = ['All', 'Luxury', 'Resort', 'Business', 'Budget'];
@@ -305,6 +306,7 @@ export default function ExploreScreen() {
           <Text style={styles.footerCopyright}>© 2026 Hotel Booking Platform</Text>
         </View>
       </ScrollView>
+      <BottomTabBar />
     </SafeAreaView>
   );
 }
@@ -320,7 +322,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-    paddingBottom: spacing.xxxl,
+    paddingBottom: 110,
   },
   header: {
     flexDirection: 'row',
