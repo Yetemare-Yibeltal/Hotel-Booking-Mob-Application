@@ -21,6 +21,7 @@ import {
   Menu,
   X,
   Store,
+  Star,
 } from 'lucide-react';
 
 type Profile = {
@@ -46,6 +47,7 @@ const navigation = [
       { label: 'Hotel Applications', href: '/platform/hotel-applications', icon: Store },
       { label: 'Customers', href: '/platform/customers', icon: Users },
       { label: 'Bookings', href: '/platform/bookings', icon: CalendarCheck },
+      { label: 'Reviews', href: '/platform/reviews', icon: Star },
     ],
   },
   {
