@@ -14,6 +14,8 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { getCurrentUser, login, logout, register, type AuthProfile } from '../services/auth-api';
 import BottomTabBar from '../components/navigation/BottomTabBar';
+import LanguageSwitcher from '../components/forms/LanguageSwitcher';
+import { useAppLanguage } from '../hooks/useAppLanguage';
 
 type AuthMode = 'login' | 'register';
 
@@ -36,6 +38,8 @@ const COLORS = {
 
 export default function AccountScreen() {
   const router = useRouter();
+
+const { language, setLanguage, t } = useAppLanguage();
 
   const [mode, setMode] = useState<AuthMode>('login');
   const [user, setUser] = useState<AuthProfile | null>(null);
@@ -67,27 +71,27 @@ export default function AccountScreen() {
 
   const handleAuthentication = async () => {
     if (!password.trim()) {
-      Alert.alert('Required', 'Please enter your password.');
+      Alert.alert(t('common.account.required'), t('common.account.enterPassword'));
       return;
     }
 
     if (mode === 'register') {
       if (fullName.trim().length < 2) {
-        Alert.alert('Required', 'Please enter your full name.');
+        Alert.alert(t('common.account.required'), t('common.account.enterFullName'));
         return;
       }
 
       if (!email.trim() && !phone.trim()) {
-        Alert.alert('Required', 'Please provide an email address or phone number.');
+        Alert.alert(t('common.account.required'), t('common.account.provideContact'));
         return;
       }
     } else if (!identifier.trim()) {
-      Alert.alert('Required', 'Please enter your email address or phone number.');
+      Alert.alert(t('common.account.required'), t('common.account.enterIdentifier'));
       return;
     }
 
     if (password.length < 8) {
-      Alert.alert('Invalid password', 'Your password must contain at least 8 characters.');
+      Alert.alert(t('common.account.invalidPassword'), t('common.account.passwordLength'));
       return;
     }
 
@@ -100,7 +104,7 @@ export default function AccountScreen() {
           email: email.trim() || undefined,
           phone: phone.trim() || undefined,
           password,
-          preferredLanguage: 'EN',
+          preferredLanguage: language === 'am' ? 'AM' : 'EN',
         });
       } else {
         await login({
@@ -112,11 +116,11 @@ export default function AccountScreen() {
       const profile = await getCurrentUser();
       setUser(profile);
       setPassword('');
-      Alert.alert('Welcome', 'Your account is ready.');
+      Alert.alert(t('common.account.welcomeAlert'), t('common.account.accountReady'));
     } catch (error) {
       Alert.alert(
-        'Authentication failed',
-        error instanceof Error ? error.message : 'Something went wrong. Please try again.',
+        t('common.account.authenticationFailed'),
+        error instanceof Error ? error.message : t('common.account.genericError'),
       );
     } finally {
       setLoading(false);
@@ -131,9 +135,9 @@ export default function AccountScreen() {
       setUser(null);
       setIdentifier('');
       setPassword('');
-      Alert.alert('Signed out', 'You have successfully signed out.');
+      Alert.alert(t('common.account.signedOut'), t('common.account.signedOutMessage'));
     } catch (error) {
-      Alert.alert('Sign out failed', error instanceof Error ? error.message : 'Please try again.');
+      Alert.alert(t('common.account.signOutFailed'), error instanceof Error ? error.message : t('common.account.tryAgain'));
     } finally {
       setLoading(false);
     }
@@ -151,8 +155,8 @@ export default function AccountScreen() {
         <View style={styles.loadingIcon}>
           <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
-        <Text style={styles.loadingTitle}>Preparing your account</Text>
-        <Text style={styles.loadingText}>Please wait a moment...</Text>
+        <Text style={styles.loadingTitle}>{t("common.account.loadingTitle")}</Text>
+        <Text style={styles.loadingText}>{t("common.account.loadingMessage")}</Text>
       </View>
     );
   }
@@ -173,18 +177,24 @@ export default function AccountScreen() {
             <View style={styles.brandUnderline} />
           </View>
           <View style={styles.topBadge}>
-            <Text style={styles.topBadgeText}>ACCOUNT</Text>
+            <Text style={styles.topBadgeText}>{t("common.account.badge")}</Text>
           </View>
         </View>
 
         <View style={styles.headingArea}>
-          <Text style={styles.eyebrow}>{user ? 'WELCOME BACK' : 'YOUR PERSONAL SPACE'}</Text>
-          <Text style={styles.heading}>{user ? 'Your Account' : 'Stay connected.'}</Text>
+          <Text style={styles.eyebrow}>{user ? t('common.account.welcomeBack') : t('common.account.personalSpace')}</Text>
+          <Text style={styles.heading}>{user ? t('common.account.title') : t('common.account.stayConnected')}</Text>
           <Text style={styles.subtitle}>
             {user
-              ? 'Manage your profile, saved hotels and reservations.'
-              : 'Sign in or create an account to manage your hotel stays.'}
+              ? t('common.account.profileDescription')
+              : t('common.account.guestDescription')}
           </Text>
+        </View>
+
+        <View style={{ backgroundColor: COLORS.surface, borderRadius: 16, padding: 16, marginBottom: 22, borderWidth: 1, borderColor: COLORS.border }}>
+          <Text style={{ color: COLORS.text, fontSize: 14, fontWeight: '800', marginBottom: 5 }}>{t("common.account.appLanguage")}</Text>
+          <Text style={{ color: COLORS.muted, fontSize: 12, marginBottom: 12 }}>{t("common.account.languageDescription")}</Text>
+          <LanguageSwitcher value={language} onChange={setLanguage} />
         </View>
 
         {user ? (
@@ -196,38 +206,38 @@ export default function AccountScreen() {
 
               <View style={styles.profileIdentity}>
                 <Text style={styles.profileName}>{user.fullName}</Text>
-                <Text style={styles.profileSubtitle}>Hotel Booking Platform customer</Text>
+                <Text style={styles.profileSubtitle}>{t("common.account.customer")}</Text>
                 <View style={styles.memberBadge}>
                   <View style={styles.memberDot} />
-                  <Text style={styles.memberBadgeText}>Account active</Text>
+                  <Text style={styles.memberBadgeText}>{t("common.account.active")}</Text>
                 </View>
               </View>
             </View>
 
             <View style={styles.sectionHeading}>
-              <Text style={styles.sectionTitle}>Personal information</Text>
-              <Text style={styles.sectionCaption}>YOUR PROFILE</Text>
+              <Text style={styles.sectionTitle}>{t("common.account.personalInformation")}</Text>
+              <Text style={styles.sectionCaption}>{t("common.account.yourProfile")}</Text>
             </View>
 
-            <ProfileRow label="Email address" value={user.email || 'Not provided'} symbol="@" />
-            <ProfileRow label="Phone number" value={user.phone || 'Not provided'} symbol="☎" />
+            <ProfileRow label={t("common.account.email")} value={user.email || t("common.account.notProvided")} symbol="@" />
+            <ProfileRow label={t("common.account.phone")} value={user.phone || t("common.account.notProvided")} symbol="☎" />
             <ProfileRow
-              label="Preferred language"
-              value={user.preferredLanguage === 'AM' ? 'Amharic' : 'English'}
+              label={t("common.account.preferredLanguage")}
+              value={user.preferredLanguage === 'AM' ? t('common.account.amharic') : t('common.account.english')}
               symbol="文"
             />
 
             <View style={styles.sectionHeading}>
-              <Text style={styles.sectionTitle}>Verification</Text>
-              <Text style={styles.sectionCaption}>ACCOUNT SECURITY</Text>
+              <Text style={styles.sectionTitle}>{t("common.account.verification")}</Text>
+              <Text style={styles.sectionCaption}>{t("common.account.accountSecurity")}</Text>
             </View>
 
-            <VerificationRow label="Email verification" verified={user.emailVerified} />
-            <VerificationRow label="Phone verification" verified={user.phoneVerified} />
+            <VerificationRow label={t("common.account.emailVerification")} verified={user.emailVerified} verifiedLabel={t("common.account.verified")} notVerifiedLabel={t("common.account.notVerified")} />
+            <VerificationRow label={t("common.account.phoneVerification")} verified={user.phoneVerified} verifiedLabel={t("common.account.verified")} notVerifiedLabel={t("common.account.notVerified")} />
 
             <View style={styles.sectionHeading}>
-              <Text style={styles.sectionTitle}>Your activity</Text>
-              <Text style={styles.sectionCaption}>QUICK ACCESS</Text>
+              <Text style={styles.sectionTitle}>{t("common.account.activity")}</Text>
+              <Text style={styles.sectionCaption}>{t("common.account.quickAccess")}</Text>
             </View>
 
             <TouchableOpacity
@@ -239,9 +249,9 @@ export default function AccountScreen() {
                 <Text style={styles.actionIconText}>▤</Text>
               </View>
               <View style={styles.actionContent}>
-                <Text style={styles.actionTitle}>My bookings</Text>
+                <Text style={styles.actionTitle}>{t("common.account.myBookings")}</Text>
                 <Text style={styles.actionDescription}>
-                  View your reservations and stay details.
+                  {t("common.account.bookingsDescription")}
                 </Text>
               </View>
               <Text style={styles.actionArrow}>›</Text>
@@ -256,8 +266,8 @@ export default function AccountScreen() {
                 <Text style={styles.actionIconText}>♡</Text>
               </View>
               <View style={styles.actionContent}>
-                <Text style={styles.actionTitle}>Saved hotels</Text>
-                <Text style={styles.actionDescription}>Find the hotels you have saved.</Text>
+                <Text style={styles.actionTitle}>{t("common.account.savedHotels")}</Text>
+                <Text style={styles.actionDescription}>{t("common.account.savedHotelsDescription")}</Text>
               </View>
               <Text style={styles.actionArrow}>›</Text>
             </TouchableOpacity>
@@ -271,8 +281,8 @@ export default function AccountScreen() {
                 <Text style={styles.actionIconText}>⌕</Text>
               </View>
               <View style={styles.actionContent}>
-                <Text style={styles.actionTitle}>Discover hotels</Text>
-                <Text style={styles.actionDescription}>Explore hotels and available rooms.</Text>
+                <Text style={styles.actionTitle}>{t("common.account.discoverHotels")}</Text>
+                <Text style={styles.actionDescription}>{t("common.account.discoverDescription")}</Text>
               </View>
               <Text style={styles.actionArrow}>›</Text>
             </TouchableOpacity>
@@ -288,7 +298,7 @@ export default function AccountScreen() {
               ) : (
                 <>
                   <Text style={styles.logoutIcon}>↪</Text>
-                  <Text style={styles.logoutButtonText}>Sign out</Text>
+                  <Text style={styles.logoutButtonText}>{t("common.account.signOut")}</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -302,7 +312,7 @@ export default function AccountScreen() {
                 activeOpacity={0.85}
               >
                 <Text style={[styles.modeText, mode === 'login' && styles.activeModeText]}>
-                  Sign in
+                  {t("common.account.signIn")}
                 </Text>
               </TouchableOpacity>
 
@@ -312,27 +322,27 @@ export default function AccountScreen() {
                 activeOpacity={0.85}
               >
                 <Text style={[styles.modeText, mode === 'register' && styles.activeModeText]}>
-                  Create account
+                  {t("common.account.createAccount")}
                 </Text>
               </TouchableOpacity>
             </View>
 
             <View style={styles.formIntro}>
               <Text style={styles.formHeading}>
-                {mode === 'login' ? 'Welcome back' : 'Create your account'}
+                {mode === 'login' ? t('common.account.welcomeHeading') : t('common.account.createHeading')}
               </Text>
               <Text style={styles.formSubtitle}>
                 {mode === 'login'
-                  ? 'Enter your details to access your bookings and saved hotels.'
-                  : 'Join us and make your next hotel stay easier to manage.'}
+                  ? t('common.account.loginDescription')
+                  : t('common.account.registerDescription')}
               </Text>
             </View>
 
             {mode === 'register' && (
               <>
                 <FormField
-                  label="Full name"
-                  placeholder="Enter your full name"
+                  label={t("common.account.fullName")}
+                  placeholder={t("common.account.fullNamePlaceholder")}
                   value={fullName}
                   onChangeText={setFullName}
                   autoCapitalize="words"
@@ -340,7 +350,7 @@ export default function AccountScreen() {
                 />
 
                 <FormField
-                  label="Email address (optional)"
+                  label={t("common.account.emailOptional")}
                   placeholder="you@example.com"
                   value={email}
                   onChangeText={setEmail}
@@ -350,7 +360,7 @@ export default function AccountScreen() {
                 />
 
                 <FormField
-                  label="Phone number (optional)"
+                  label={t("common.account.phoneOptional")}
                   placeholder="09XXXXXXXX"
                   value={phone}
                   onChangeText={setPhone}
@@ -362,8 +372,8 @@ export default function AccountScreen() {
 
             {mode === 'login' && (
               <FormField
-                label="Email or phone number"
-                placeholder="Enter your email or phone"
+                label={t("common.account.emailOrPhone")}
+                placeholder={t("common.account.identifierPlaceholder")}
                 value={identifier}
                 onChangeText={setIdentifier}
                 autoCapitalize="none"
@@ -371,14 +381,14 @@ export default function AccountScreen() {
               />
             )}
 
-            <Text style={styles.fieldLabel}>Password</Text>
+            <Text style={styles.fieldLabel}>{t("common.account.password")}</Text>
             <View style={styles.passwordContainer}>
               <View style={styles.inputSymbol}>
                 <Text style={styles.inputSymbolText}>◆</Text>
               </View>
               <TextInput
                 style={styles.passwordInput}
-                placeholder="At least 8 characters"
+                placeholder={t("common.account.passwordPlaceholder")}
                 placeholderTextColor="#9AA39D"
                 value={password}
                 onChangeText={setPassword}
@@ -390,9 +400,9 @@ export default function AccountScreen() {
               <TouchableOpacity
                 style={styles.passwordToggle}
                 onPress={() => setShowPassword((current) => !current)}
-                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                accessibilityLabel={showPassword ? t('common.account.hidePassword') : t('common.account.showPassword')}
               >
-                <Text style={styles.passwordToggleText}>{showPassword ? 'HIDE' : 'SHOW'}</Text>
+                <Text style={styles.passwordToggleText}>{showPassword ? t('common.account.hidePassword') : t('common.account.showPassword')}</Text>
               </TouchableOpacity>
             </View>
 
@@ -407,7 +417,7 @@ export default function AccountScreen() {
               ) : (
                 <>
                   <Text style={styles.primaryButtonText}>
-                    {mode === 'login' ? 'Sign in to your account' : 'Create account'}
+                    {mode === 'login' ? t('common.account.signInButton') : t('common.account.createAccount')}
                   </Text>
                   <Text style={styles.primaryButtonArrow}>→</Text>
                 </>
@@ -416,18 +426,18 @@ export default function AccountScreen() {
 
             <View style={styles.formFooter}>
               <Text style={styles.switchText}>
-                {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}
+                {mode === 'login' ? t('common.account.noAccount') : t('common.account.alreadyHaveAccount')}
               </Text>
               <TouchableOpacity onPress={() => switchMode(mode === 'login' ? 'register' : 'login')}>
                 <Text style={styles.switchAction}>
-                  {mode === 'login' ? 'Create one' : 'Sign in'}
+                  {mode === 'login' ? t('common.account.createOne') : t('common.account.signIn')}
                 </Text>
               </TouchableOpacity>
             </View>
 
             <View style={styles.securityNote}>
               <Text style={styles.securityIcon}>✓</Text>
-              <Text style={styles.securityText}>Your account information is handled securely.</Text>
+              <Text style={styles.securityText}>{t("common.account.securityNote")}</Text>
             </View>
           </View>
         )}
@@ -435,7 +445,7 @@ export default function AccountScreen() {
 
 
         <Text style={styles.footerText}>HOTEL BOOKING PLATFORM</Text>
-        <Text style={styles.footerSubtext}>Discover your next comfortable stay.</Text>
+        <Text style={styles.footerSubtext}>{t("common.account.footer")}</Text>
       </ScrollView>
       <BottomTabBar />
     </KeyboardAvoidingView>
@@ -495,7 +505,7 @@ function ProfileRow({ label, value, symbol }: { label: string; value: string; sy
   );
 }
 
-function VerificationRow({ label, verified }: { label: string; verified: boolean }) {
+function VerificationRow({ label, verified, verifiedLabel, notVerifiedLabel }: { label: string; verified: boolean; verifiedLabel: string; notVerifiedLabel: string }) {
   return (
     <View style={styles.verificationRow}>
       <Text style={styles.verificationLabel}>{label}</Text>
@@ -508,7 +518,7 @@ function VerificationRow({ label, verified }: { label: string; verified: boolean
             verified ? styles.verifiedText : styles.unverifiedText,
           ]}
         >
-          {verified ? '✓ Verified' : 'Not verified'}
+          {verified ? '✓ ' + verifiedLabel : notVerifiedLabel}
         </Text>
       </View>
     </View>
