@@ -16,25 +16,31 @@ export default async function DashboardPage() {
   if (accessToken) {
     const apiBase = process.env.API_BASE_URL;
 
-    if (!apiBase) {
-      throw new Error('Backend API is not configured.');
-    }
+    if (apiBase) {
+      try {
+        const response = await fetch(`${apiBase}/auth/me`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          cache: 'no-store',
+          signal: AbortSignal.timeout(8000),
+        });
 
-    const response = await fetch(`${apiBase}/auth/me`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      cache: 'no-store',
-    });
+        if (response.status === 401 && !refreshToken) {
+          redirect('/login');
+        }
 
-    if (response.status === 401 && refreshToken) {
-      redirect('/login');
-    }
+        if (response.ok) {
+          const profile = await response.json();
+          const roles = Array.isArray(profile.roles) ? profile.roles : [];
 
-    if (response.ok) {
-      const profile = await response.json();
-      const roles = Array.isArray(profile.roles) ? profile.roles : [];
-
-      if (roles.includes('PLATFORM_ADMIN') || roles.includes('SUPER_ADMIN')) {
-        redirect('/platform/overview');
+          if (roles.includes('PLATFORM_ADMIN') || roles.includes('SUPER_ADMIN')) {
+            redirect('/platform/overview');
+          }
+        }
+      } catch (error) {
+        if (error && typeof error === 'object' && 'digest' in error) {
+          throw error;
+        }
+        // The client dashboard will retry profile loading and handle token refresh.
       }
     }
   }
