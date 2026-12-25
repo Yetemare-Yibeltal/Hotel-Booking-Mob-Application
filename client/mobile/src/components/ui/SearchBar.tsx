@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-interface SearchBarProps {
+export interface SearchBarProps {
   value: string;
   onChangeText: (value: string) => void;
   placeholder?: string;
