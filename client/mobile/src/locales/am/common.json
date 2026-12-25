@@ -74,7 +74,11 @@
     "signedOut": "ከመለያዎ ወጥተዋል",
     "signedOutMessage": "በተሳካ ሁኔታ ከመለያዎ ወጥተዋል።",
     "signOutFailed": "መውጣት አልተሳካም",
-    "tryAgain": "እባክዎ እንደገና ይሞክሩ።"
+    "tryAgain": "እባክዎ እንደገና ይሞክሩ።",
+    "notifications": "ማሳወቂያዎች",
+    "notificationsDescription": "ስለ ቦታ ማስያዣዎችዎ እና መለያዎ ዝማኔዎችን ይመልከቱ።",
+    "languagePreferences": "የቋንቋ ምርጫዎች",
+    "languagePreferencesDescription": "ለመተግበሪያው እንግሊዝኛ ወይም አማርኛ ይምረጡ።"
   },
   "navigation": {
     "home": "መነሻ",
