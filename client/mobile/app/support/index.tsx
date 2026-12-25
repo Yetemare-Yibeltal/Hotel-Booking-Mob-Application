@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useAppLanguage } from '../../src/i18n/useAppLanguage';
+import { useAppLanguage } from '../../src/hooks/useAppLanguage';
 import { submitSupportTicket, useMySupportTickets } from '../../src/features/support/support.hooks';
 import type { SupportTicketStatus } from '../../src/features/support/support.types';
 
