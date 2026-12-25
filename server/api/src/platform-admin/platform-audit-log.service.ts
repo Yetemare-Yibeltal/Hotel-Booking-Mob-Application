@@ -20,7 +20,7 @@ export class PlatformAuditLogService {
     const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)));
     const skip = (safePage - 1) * safeLimit;
 
-    const [items, total] = await this.prisma.([
+    const [items, total] = await this.prisma.$transaction([
       this.prisma.auditLog.findMany({
         orderBy: { createdAt: 'desc' },
         skip,
