@@ -75,5 +75,11 @@
     "signedOutMessage": "You have successfully signed out.",
     "signOutFailed": "Sign out failed",
     "tryAgain": "Please try again."
+  },
+  "navigation": {
+    "home": "Home",
+    "explore": "Explore",
+    "favorites": "Favorites",
+    "account": "Account"
   }
 }
