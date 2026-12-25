@@ -29,7 +29,9 @@ function getHotelCategory(hotel: Hotel): string {
   if (matches("resort", "lake", "ሪዞርት", "ሐይቅ")) return "Resort";
   if (matches("business", "conference", "meeting", "ንግድ", "ስብሰባ")) return "Business";
   return "Budget";
-}export default function ExploreScreen() {
+}
+
+export default function ExploreScreen() {
   const router = useRouter();
   const { t } = useAppLanguage();
 
@@ -396,34 +398,6 @@ const styles = StyleSheet.create({
   heroDecorationText: {
     color: 'rgba(255,255,255,0.3)',
     fontSize: 65,
-  },
-  searchContainer: {
-    minHeight: 58,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing.xxl,
-  },
-  searchIcon: {
-    color: colors.primary,
-    fontSize: 27,
-    marginRight: spacing.sm,
-  },
-  searchInput: {
-    flex: 1,
-    minWidth: 0,
-    color: colors.text,
-    fontSize: fontSize.sm,
-    paddingVertical: spacing.md,
-  },
-  clearSearch: {
-    color: colors.textSecondary,
-    fontSize: 24,
-    paddingHorizontal: spacing.sm,
   },
   sectionHeader: {
     flexDirection: 'row',
