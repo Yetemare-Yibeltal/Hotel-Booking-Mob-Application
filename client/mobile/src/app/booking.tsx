@@ -16,6 +16,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { createBooking, type Booking } from '../services/booking-api';
 import { getCurrentUser } from '../services/auth-api';
+import BottomTabBar from '../components/navigation/BottomTabBar';
 
 const COLORS = {
   background: '#F5F7F5',
@@ -278,6 +279,7 @@ export default function BookingScreen() {
             </Pressable>
           </View>
         </ScrollView>
+        <BottomTabBar />
       </SafeAreaView>
     );
   }
@@ -500,6 +502,7 @@ export default function BookingScreen() {
           <Text style={styles.footerBrand}>HOTEL BOOKING PLATFORM</Text>
         </View>
       </ScrollView>
+      <BottomTabBar />
     </SafeAreaView>
   );
 }
@@ -594,7 +597,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   scrollContent: {
-    paddingBottom: 45,
+    paddingBottom: 110,
   },
   page: {
     width: '100%',
