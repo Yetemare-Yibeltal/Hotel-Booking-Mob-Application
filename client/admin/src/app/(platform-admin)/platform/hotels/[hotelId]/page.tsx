@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import PlatformHotelStaffManager from '@/components/platform/PlatformHotelStaffManager';
+import PlatformHotelAmenityManager from '@/components/platform/PlatformHotelAmenityManager';
+import PlatformHotelGalleryManager from '@/components/platform/PlatformHotelGalleryManager';
 import PlatformHotelProfileEditor from '@/components/platform/PlatformHotelProfileEditor';
 
 type HotelMembership = {
@@ -425,8 +427,10 @@ export default function PlatformHotelDetailsPage() {
           </dl>
         </article>
       </section>
+
       <PlatformHotelRoomManager hotelId={hotel.id} />
-      <PlatformHotelStaffManager hotelId={hotel.id} />
+      <PlatformHotelAmenityManager hotelId={hotel.id} />
+      <PlatformHotelGalleryManager hotelId={hotel.id} />
       <PlatformHotelStaffManager hotelId={hotel.id} />
 
       <style jsx>{`
