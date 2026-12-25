@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,48 +13,18 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 
 import { getHotels, type Hotel } from '../services/hotel-api';
-import {
-  getFavoriteHotelIds,
-  saveFavoriteHotelIds,
-} from '../services/favorites-storage';
-
-const COLORS = {
-  background: '#F8FAFC',
-  white: '#FFFFFF',
-  primary: '#174B3A',
-  primaryLight: '#E8F2ED',
-  text: '#17211D',
-  muted: '#84918A',
-  border: '#E8EDE9',
-  error: '#B42318',
-};
+import { getFavoriteHotelIds, saveFavoriteHotelIds } from '../services/favorites-storage';
+import HotelCard from '../components/cards/HotelCard';
+import { colors, radius, spacing, fontSize, fontWeight } from '../theme';
 
 const CATEGORIES = ['All', 'Luxury', 'Resort', 'Business', 'Budget'];
-
-const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=900';
-
-function formatPrice(amountMinor: number, currency: string) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: currency || 'ETB',
-    maximumFractionDigits: 2,
-  }).format(amountMinor / 100);
-}
 
 function getHotelCategory(hotel: Hotel): string {
   const text = `${hotel.name} ${hotel.description ?? ''}`.toLowerCase();
 
-  if (text.includes('luxury') || text.includes('premium')) {
-    return 'Luxury';
-  }
-
-  if (text.includes('resort') || text.includes('lake')) {
-    return 'Resort';
-  }
-
-  if (text.includes('business') || text.includes('conference')) {
-    return 'Business';
-  }
+  if (text.includes('luxury') || text.includes('premium')) return 'Luxury';
+  if (text.includes('resort') || text.includes('lake')) return 'Resort';
+  if (text.includes('business') || text.includes('conference')) return 'Business';
 
   return 'Budget';
 }
@@ -96,10 +65,24 @@ export default function ExploreScreen() {
     }
   }, [favoriteIds, favoritesLoaded]);
 
+  const loadHotels = async () => {
+    try {
+      setLoading(true);
+      setError('');
+
+      const response = await getHotels(1, 50);
+      setHotels(response.items ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load hotels. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     let active = true;
 
-    async function loadHotels() {
+    async function initialLoad() {
       try {
         setLoading(true);
         setError('');
@@ -114,13 +97,11 @@ export default function ExploreScreen() {
           setError(err instanceof Error ? err.message : 'Unable to load hotels. Please try again.');
         }
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     }
 
-    loadHotels();
+    void initialLoad();
 
     return () => {
       active = false;
@@ -143,7 +124,6 @@ export default function ExploreScreen() {
         .toLowerCase();
 
       const matchesSearch = searchableText.includes(query);
-
       const matchesCategory =
         selectedCategory === 'All' || getHotelCategory(hotel) === selectedCategory;
 
@@ -153,24 +133,13 @@ export default function ExploreScreen() {
 
   const toggleFavorite = (hotelId: string) => {
     setFavoriteIds((current) =>
-      current.includes(hotelId)
-        ? current.filter((id) => id !== hotelId)
-        : [...current, hotelId],
+      current.includes(hotelId) ? current.filter((id) => id !== hotelId) : [...current, hotelId],
     );
   };
 
-  const retryLoading = async () => {
-    try {
-      setLoading(true);
-      setError('');
-
-      const response = await getHotels(1, 50);
-      setHotels(response.items ?? []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load hotels. Please try again.');
-    } finally {
-      setLoading(false);
-    }
+  const clearFilters = () => {
+    setSearch('');
+    setSelectedCategory('All');
   };
 
   return (
@@ -181,19 +150,38 @@ export default function ExploreScreen() {
         style={styles.container}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <View>
+          <View style={styles.brandMark}>
+            <Text style={styles.brandMarkText}>H</Text>
+          </View>
+
+          <View style={styles.headerText}>
             <Text style={styles.eyebrow}>HOTEL BOOKING PLATFORM</Text>
             <Text style={styles.heading}>Explore stays</Text>
           </View>
 
-          <View style={styles.profileCircle}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open account"
+            onPress={() => router.push('/account')}
+            style={({ pressed }) => [styles.profileButton, pressed && styles.pressed]}
+          >
             <Text style={styles.profileInitial}>G</Text>
-          </View>
+          </Pressable>
         </View>
 
-        <Text style={styles.description}>Find a place that feels like home.</Text>
+        <View style={styles.hero}>
+          <Text style={styles.heroEyebrow}>YOUR NEXT JOURNEY STARTS HERE</Text>
+          <Text style={styles.heroTitle}>Find a place worth staying.</Text>
+          <Text style={styles.heroDescription}>
+            Discover hotels and choose a stay that feels right.
+          </Text>
+          <View style={styles.heroDecoration}>
+            <Text style={styles.heroDecorationText}>✦</Text>
+          </View>
+        </View>
 
         <View style={styles.searchContainer}>
           <Text style={styles.searchIcon}>⌕</Text>
@@ -201,22 +189,34 @@ export default function ExploreScreen() {
           <TextInput
             style={styles.searchInput}
             placeholder="Search hotels or destinations"
-            placeholderTextColor={COLORS.muted}
+            placeholderTextColor={colors.textMuted}
             value={search}
             onChangeText={setSearch}
             returnKeyType="search"
+            accessibilityLabel="Search hotels and destinations"
           />
 
           {search.length > 0 && (
-            <Pressable onPress={() => setSearch('')}>
-              <Text style={styles.clearSearch}>✕</Text>
+            <Pressable
+              onPress={() => setSearch('')}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              hitSlop={8}
+            >
+              <Text style={styles.clearSearch}>×</Text>
             </Pressable>
           )}
         </View>
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Discover hotels</Text>
-          <Text style={styles.resultCount}>{filteredHotels.length} results</Text>
+          <View>
+            <Text style={styles.sectionTitle}>Explore destinations</Text>
+            <Text style={styles.sectionSubtitle}>Choose the experience you want.</Text>
+          </View>
+
+          <Text style={styles.resultCount}>
+            {loading ? '...' : `${filteredHotels.length} stays`}
+          </Text>
         </View>
 
         <ScrollView
@@ -231,7 +231,13 @@ export default function ExploreScreen() {
               <Pressable
                 key={category}
                 onPress={() => setSelectedCategory(category)}
-                style={[styles.categoryButton, selected && styles.categoryButtonSelected]}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                style={({ pressed }) => [
+                  styles.categoryButton,
+                  selected && styles.categoryButtonSelected,
+                  pressed && styles.pressed,
+                ]}
               >
                 <Text style={[styles.categoryText, selected && styles.categoryTextSelected]}>
                   {category}
@@ -241,108 +247,62 @@ export default function ExploreScreen() {
           })}
         </ScrollView>
 
+        <View style={styles.listHeader}>
+          <Text style={styles.listTitle}>Handpicked stays</Text>
+          <Text style={styles.listSubtitle}>Explore available properties.</Text>
+        </View>
+
         {loading ? (
           <View style={styles.stateContainer}>
-            <ActivityIndicator size="large" color={COLORS.primary} />
-            <Text style={styles.stateText}>Finding hotels for you...</Text>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={styles.stateText}>Discovering beautiful stays...</Text>
           </View>
         ) : error ? (
-          <View style={styles.stateContainer}>
+          <View style={styles.stateCard}>
             <Text style={styles.stateIcon}>!</Text>
             <Text style={styles.emptyTitle}>Unable to load hotels</Text>
             <Text style={styles.stateText}>{error}</Text>
 
-            <Pressable style={styles.primaryButton} onPress={retryLoading}>
+            <Pressable style={styles.primaryButton} onPress={() => void loadHotels()}>
               <Text style={styles.primaryButtonText}>Try again</Text>
             </Pressable>
           </View>
         ) : filteredHotels.length > 0 ? (
           <View style={styles.hotelList}>
-            {filteredHotels.map((hotel) => {
-              const isFavorite = favoriteIds.includes(hotel.id);
-              const location = [hotel.city, hotel.region, hotel.country].filter(Boolean).join(', ');
-
-              return (
-                <Pressable
-                  key={hotel.id}
-                  style={styles.hotelCard}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/hotels/[slug]',
-                      params: { slug: hotel.slug },
-                    })
-                  }
-                >
-                  <View style={styles.imageContainer}>
-                    <Image
-                      source={{ uri: FALLBACK_IMAGE }}
-                      style={styles.hotelImage}
-                      resizeMode="cover"
-                    />
-
-                    <Pressable
-                      onPress={(event) => {
-                        event.stopPropagation();
-                        toggleFavorite(hotel.id);
-                      }}
-                      style={styles.favoriteButton}
-                      accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-                    >
-                      <Text style={[styles.favoriteIcon, isFavorite && styles.favoriteActive]}>
-                        {isFavorite ? '♥' : '♡'}
-                      </Text>
-                    </Pressable>
-                  </View>
-
-                  <View style={styles.hotelInfo}>
-                    <View style={styles.hotelTitleRow}>
-                      <Text style={styles.hotelName}>{hotel.name}</Text>
-                      <Text style={styles.hotelCategory}>{getHotelCategory(hotel)}</Text>
-                    </View>
-
-                    {location ? <Text style={styles.hotelLocation}>📍 {location}</Text> : null}
-
-                    <View style={styles.hotelFooter}>
-                      <View>
-                        {hotel.priceFromMinor != null ? (
-                          <Text style={styles.price}>
-                            {formatPrice(hotel.priceFromMinor, hotel.currency || 'ETB')}
-                            <Text style={styles.priceUnit}> / night</Text>
-                          </Text>
-                        ) : (
-                          <Text style={styles.priceUnavailable}>Price on request</Text>
-                        )}
-                      </View>
-
-                      <Text style={styles.viewButtonText}>View details →</Text>
-                    </View>
-                  </View>
-                </Pressable>
-              );
-            })}
+            {filteredHotels.map((hotel) => (
+              <HotelCard
+                key={hotel.id}
+                hotel={hotel}
+                isFavorite={favoriteIds.includes(hotel.id)}
+                onPress={() =>
+                  router.push({
+                    pathname: '/hotels/[slug]',
+                    params: { slug: hotel.slug },
+                  })
+                }
+                onToggleFavorite={() => toggleFavorite(hotel.id)}
+              />
+            ))}
           </View>
         ) : (
-          <View style={styles.stateContainer}>
+          <View style={styles.stateCard}>
             <Text style={styles.stateIcon}>⌕</Text>
             <Text style={styles.emptyTitle}>No hotels found</Text>
-            <Text style={styles.stateText}>Try another search or select a different category.</Text>
+            <Text style={styles.stateText}>Try another search or choose a different category.</Text>
 
-            <Pressable
-              style={styles.primaryButton}
-              onPress={() => {
-                setSearch('');
-                setSelectedCategory('All');
-              }}
-            >
+            <Pressable style={styles.primaryButton} onPress={clearFilters}>
               <Text style={styles.primaryButtonText}>Clear filters</Text>
             </Pressable>
           </View>
         )}
 
         <View style={styles.footer}>
+          <View style={styles.footerMark}>
+            <Text style={styles.footerMarkText}>H</Text>
+          </View>
           <Text style={styles.footerTitle}>Hotel Booking Platform</Text>
           <Text style={styles.footerText}>Discover places. Create memories.</Text>
-          <Text style={styles.footerCopyright}>© 2026 Hotel Booking Platform Platform</Text>
+          <Text style={styles.footerCopyright}>© 2026 Hotel Booking Platform</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -352,267 +312,282 @@ export default function ExploreScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   container: {
     flex: 1,
   },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 32,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxxl,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.md,
+    marginBottom: spacing.xl,
+  },
+  brandMark: {
+    width: 46,
+    height: 46,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandMarkText: {
+    color: colors.textInverse,
+    fontSize: fontSize.xxl,
+    fontWeight: fontWeight.bold,
+  },
+  headerText: {
+    flex: 1,
   },
   eyebrow: {
-    color: COLORS.primary,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 2,
-    marginBottom: 5,
+    color: colors.secondary,
+    fontSize: 9,
+    letterSpacing: 1.2,
+    fontWeight: fontWeight.bold,
   },
   heading: {
-    color: COLORS.text,
-    fontSize: 28,
-    fontWeight: '800',
+    color: colors.text,
+    fontSize: fontSize.xl,
+    fontWeight: fontWeight.bold,
+    marginTop: 2,
   },
-  profileCircle: {
+  profileButton: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.primaryLight,
+    borderRadius: radius.pill,
+    backgroundColor: colors.secondaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   profileInitial: {
-    color: COLORS.primary,
-    fontSize: 18,
-    fontWeight: '800',
+    color: colors.primary,
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
   },
-  description: {
-    color: COLORS.muted,
-    fontSize: 14,
-    marginTop: 8,
-    marginBottom: 22,
+  hero: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.xl,
+    padding: spacing.xl,
+    marginBottom: spacing.xl,
+    overflow: 'hidden',
+    minHeight: 180,
+    justifyContent: 'center',
+  },
+  heroEyebrow: {
+    color: '#D9C28D',
+    fontSize: 10,
+    letterSpacing: 1.1,
+    fontWeight: fontWeight.bold,
+  },
+  heroTitle: {
+    color: colors.textInverse,
+    fontSize: fontSize.xxxl,
+    fontWeight: fontWeight.bold,
+    lineHeight: 36,
+    marginTop: spacing.sm,
+    maxWidth: 290,
+  },
+  heroDescription: {
+    color: '#E0EBE5',
+    fontSize: fontSize.sm,
+    marginTop: spacing.sm,
+    maxWidth: 270,
+    lineHeight: 21,
+  },
+  heroDecoration: {
+    position: 'absolute',
+    right: -14,
+    bottom: -42,
+    width: 150,
+    height: 150,
+    borderRadius: 100,
+    borderWidth: 22,
+    borderColor: 'rgba(255,255,255,0.09)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroDecorationText: {
+    color: 'rgba(255,255,255,0.3)',
+    fontSize: 65,
   },
   searchContainer: {
-    height: 54,
-    backgroundColor: COLORS.white,
-    borderRadius: 15,
+    minHeight: 58,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 15,
+    marginBottom: spacing.xxl,
   },
   searchIcon: {
+    color: colors.primary,
     fontSize: 27,
-    color: COLORS.primary,
-    marginRight: 10,
+    marginRight: spacing.sm,
   },
   searchInput: {
     flex: 1,
-    color: COLORS.text,
-    fontSize: 14,
+    minWidth: 0,
+    color: colors.text,
+    fontSize: fontSize.sm,
+    paddingVertical: spacing.md,
   },
   clearSearch: {
-    color: COLORS.muted,
-    fontSize: 18,
-    padding: 5,
+    color: colors.textSecondary,
+    fontSize: 24,
+    paddingHorizontal: spacing.sm,
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 28,
-    marginBottom: 15,
+    marginBottom: spacing.md,
   },
   sectionTitle: {
-    color: COLORS.text,
-    fontSize: 19,
-    fontWeight: '800',
+    color: colors.text,
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
+  },
+  sectionSubtitle: {
+    color: colors.textSecondary,
+    fontSize: fontSize.xs,
+    marginTop: 3,
   },
   resultCount: {
-    color: COLORS.muted,
-    fontSize: 12,
+    color: colors.primary,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.semibold,
   },
   categoryList: {
-    gap: 9,
-    paddingBottom: 20,
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingRight: spacing.lg,
   },
   categoryButton: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 22,
-    backgroundColor: COLORS.white,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
   },
   categoryButtonSelected: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   categoryText: {
-    color: COLORS.text,
-    fontSize: 13,
-    fontWeight: '600',
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.medium,
   },
   categoryTextSelected: {
-    color: COLORS.white,
+    color: colors.textInverse,
+    fontWeight: fontWeight.semibold,
+  },
+  listHeader: {
+    marginTop: spacing.xl,
+    marginBottom: spacing.lg,
+  },
+  listTitle: {
+    color: colors.text,
+    fontSize: fontSize.xl,
+    fontWeight: fontWeight.bold,
+  },
+  listSubtitle: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    marginTop: spacing.xs,
   },
   hotelList: {
-    gap: 18,
-  },
-  hotelCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 18,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  imageContainer: {
-    height: 190,
-    position: 'relative',
-  },
-  hotelImage: {
     width: '100%',
-    height: '100%',
-    backgroundColor: COLORS.primaryLight,
-  },
-  favoriteButton: {
-    position: 'absolute',
-    top: 13,
-    right: 13,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  favoriteIcon: {
-    color: COLORS.text,
-    fontSize: 24,
-  },
-  favoriteActive: {
-    color: '#D9485F',
-  },
-  hotelInfo: {
-    padding: 15,
-  },
-  hotelTitleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
-  },
-  hotelName: {
-    flex: 1,
-    color: COLORS.text,
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  hotelCategory: {
-    color: COLORS.primary,
-    fontSize: 11,
-    fontWeight: '700',
-    backgroundColor: COLORS.primaryLight,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 7,
-  },
-  hotelLocation: {
-    color: COLORS.muted,
-    fontSize: 12,
-    marginTop: 9,
-  },
-  hotelFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 17,
-    gap: 8,
-  },
-  price: {
-    color: COLORS.primary,
-    fontSize: 17,
-    fontWeight: '800',
-  },
-  priceUnit: {
-    color: COLORS.muted,
-    fontSize: 11,
-    fontWeight: '400',
-  },
-  priceUnavailable: {
-    color: COLORS.muted,
-    fontSize: 12,
-  },
-  viewButtonText: {
-    color: COLORS.primary,
-    fontSize: 12,
-    fontWeight: '800',
   },
   stateContainer: {
+    minHeight: 190,
     alignItems: 'center',
-    paddingVertical: 45,
-    paddingHorizontal: 20,
-    backgroundColor: COLORS.white,
-    borderRadius: 18,
+    justifyContent: 'center',
+    gap: spacing.md,
+  },
+  stateCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    padding: spacing.xl,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: spacing.md,
   },
   stateIcon: {
-    color: COLORS.muted,
+    color: colors.primary,
     fontSize: 38,
-    fontWeight: '700',
-  },
-  stateText: {
-    color: COLORS.muted,
-    fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 20,
-    marginTop: 10,
+    fontWeight: fontWeight.bold,
   },
   emptyTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: '800',
-    marginTop: 12,
+    color: colors.text,
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
     textAlign: 'center',
   },
+  stateText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    textAlign: 'center',
+    lineHeight: 21,
+  },
   primaryButton: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 10,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    marginTop: 18,
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    marginTop: spacing.sm,
   },
   primaryButtonText: {
-    color: COLORS.white,
-    fontWeight: '700',
-    fontSize: 13,
+    color: colors.textInverse,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.semibold,
   },
   footer: {
-    alignItems: 'center',
+    marginTop: spacing.xxxl,
+    paddingTop: spacing.xl,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    marginTop: 35,
-    paddingTop: 25,
+    borderTopColor: colors.border,
+    alignItems: 'center',
+  },
+  footerMark: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
+  footerMarkText: {
+    color: colors.textInverse,
+    fontSize: fontSize.xl,
+    fontWeight: fontWeight.bold,
   },
   footerTitle: {
-    color: COLORS.primary,
-    fontSize: 18,
-    fontWeight: '800',
+    color: colors.text,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.bold,
   },
   footerText: {
-    color: COLORS.muted,
-    fontSize: 12,
-    marginTop: 7,
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    marginTop: spacing.xs,
   },
   footerCopyright: {
-    color: COLORS.muted,
-    fontSize: 10,
-    marginTop: 15,
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
+    marginTop: spacing.lg,
+  },
+  pressed: {
+    opacity: 0.8,
   },
 });
