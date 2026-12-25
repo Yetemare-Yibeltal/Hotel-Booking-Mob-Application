@@ -87,3 +87,11 @@ export class PlatformSupportTicketsQueryDto {
   @MaxLength(80)
   category?: string;
 }
+export class CreatePlatformSupportMessageDto extends CreateSupportTicketMessageDto {
+  @ApiPropertyOptional({
+    default: false,
+    description: 'When true, the message is visible only to platform administrators.',
+  })
+  @IsOptional()
+  isInternal?: boolean;
+}
