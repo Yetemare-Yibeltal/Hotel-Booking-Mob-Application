@@ -183,7 +183,7 @@ export default function HotelAdminShell({ children }: { children: React.ReactNod
             <Building2 size={21} />
           </div>
           <div>
-            <strong>GRACE HOTEL</strong>
+            <strong>HOTEL BOOKING PLATFORM</strong>
             <span>Hotel Management</span>
           </div>
           <button
