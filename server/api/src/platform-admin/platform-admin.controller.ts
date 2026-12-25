@@ -13,6 +13,8 @@ import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { HotelRole } from '../generated/prisma';
 
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { AuthUser } from '../auth/auth.types';
 import { PlatformAdminGuard } from './platform-admin.guard';
 import { PlatformAdminService } from './platform-admin.service';
 import { PlatformBookingsService, type PlatformBookingsQuery } from './platform-bookings.service';
@@ -125,8 +127,9 @@ export class PlatformAdminController {
   assignHotelStaff(
     @Param('hotelId', ParseUUIDPipe) hotelId: string,
     @Body() body: AssignHotelStaffDto,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.platformHotelStaffService.assign(hotelId, body);
+    return this.platformHotelStaffService.assign(hotelId, body, user.id);
   }
 
   @Patch('hotels/:hotelId/staff/:membershipId/status')
@@ -135,11 +138,13 @@ export class PlatformAdminController {
     @Param('hotelId', ParseUUIDPipe) hotelId: string,
     @Param('membershipId', ParseUUIDPipe) membershipId: string,
     @Body() body: ChangeHotelStaffStatusDto,
+    @CurrentUser() user: AuthUser,
   ) {
     return this.platformHotelStaffService.setActive(
       hotelId,
       membershipId,
       body.isActive,
+      user.id,
     );
   }
 
