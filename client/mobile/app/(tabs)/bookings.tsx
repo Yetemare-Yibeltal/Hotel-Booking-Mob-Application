@@ -13,7 +13,7 @@ import { useBookings } from '../../src/features/bookings/bookings.hooks';
 import type { BookingStatus } from '../../src/features/bookings/bookings.types';
 
 const COLORS = {
-  background: '#F7F8FA',
+  background: '#F4F7F5',
   surface: '#FFFFFF',
   primary: '#173F35',
   primaryLight: '#E8F1ED',
@@ -309,12 +309,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 24,
-    paddingBottom: 40,
+    paddingHorizontal: 18,
+    paddingTop: 28,
+    paddingBottom: 44,
   },
   header: {
-    marginBottom: 22,
+    marginBottom: 26,
   },
   eyebrow: {
     color: COLORS.primary,
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.text,
-    fontSize: 29,
+    fontSize: 31,
     fontWeight: '800',
     letterSpacing: -0.8,
   },
@@ -338,15 +338,20 @@ const styles = StyleSheet.create({
   summaryRow: {
     flexDirection: 'row',
     gap: 12,
-    marginBottom: 30,
+    marginBottom: 28,
   },
   summaryCard: {
     flex: 1,
     backgroundColor: COLORS.surface,
-    borderRadius: 16,
+    borderRadius: 19,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 17,
+    padding: 18,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.045,
+    shadowRadius: 10,
+    elevation: 2,
   },
   summaryNumber: {
     color: COLORS.primary,
@@ -378,13 +383,19 @@ const styles = StyleSheet.create({
   },
   bookingCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 17,
+    padding: 18,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.055,
+    shadowRadius: 12,
+    elevation: 2,
   },
   cardPressed: {
-    opacity: 0.85,
+    opacity: 0.92,
+    transform: [{ scale: 0.99 }],
   },
   cardTop: {
     flexDirection: 'row',
@@ -418,9 +429,9 @@ const styles = StyleSheet.create({
   },
   referenceContainer: {
     backgroundColor: COLORS.background,
-    borderRadius: 10,
-    padding: 11,
-    marginTop: 17,
+    borderRadius: 12,
+    padding: 13,
+    marginTop: 18,
   },
   referenceLabel: {
     color: COLORS.muted,
@@ -438,7 +449,7 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     backgroundColor: COLORS.border,
-    marginVertical: 15,
+    marginVertical: 17,
   },
   stayRow: {
     flexDirection: 'row',
@@ -501,10 +512,10 @@ const styles = StyleSheet.create({
   },
   stateContainer: {
     backgroundColor: COLORS.surface,
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: COLORS.border,
-    paddingHorizontal: 22,
+    paddingHorizontal: 24,
     paddingVertical: 35,
     alignItems: 'center',
   },
@@ -552,9 +563,9 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     backgroundColor: COLORS.primary,
-    borderRadius: 11,
-    paddingHorizontal: 22,
-    paddingVertical: 12,
+    borderRadius: 13,
+    paddingHorizontal: 24,
+    paddingVertical: 13,
   },
   primaryButtonText: {
     color: '#FFFFFF',
