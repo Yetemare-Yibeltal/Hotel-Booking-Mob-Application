@@ -55,7 +55,7 @@ export default function FavoritesScreen() {
       setFavoriteIds(savedIds);
       setHotels(response.items.filter((hotel) => savedIds.includes(hotel.id)));
     } catch {
-      setError('{t('common.favorites.loadError')}');
+      setError(t('common.favorites.loadError'));
     } finally {
       setLoading(false);
     }
@@ -76,7 +76,7 @@ export default function FavoritesScreen() {
     try {
       await saveFavoriteHotelIds(updatedIds);
     } catch {
-      setError('{t('common.favorites.saveError')}');
+      setError(t('common.favorites.saveError'));
       void loadFavorites();
     }
   };
