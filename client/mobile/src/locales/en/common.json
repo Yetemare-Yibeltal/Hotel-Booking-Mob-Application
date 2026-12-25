@@ -74,7 +74,11 @@
     "signedOut": "Signed out",
     "signedOutMessage": "You have successfully signed out.",
     "signOutFailed": "Sign out failed",
-    "tryAgain": "Please try again."
+    "tryAgain": "Please try again.",
+    "notifications": "Notifications",
+    "notificationsDescription": "View updates about your bookings and account.",
+    "languagePreferences": "Language preferences",
+    "languagePreferencesDescription": "Choose English or Amharic for the app."
   },
   "navigation": {
     "home": "Home",
