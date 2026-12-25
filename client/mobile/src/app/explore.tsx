@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -68,48 +68,29 @@ export default function ExploreScreen() {
     }
   }, [favoriteIds, favoritesLoaded]);
 
-  const loadHotels = async () => {
+  const loadHotels = useCallback(async (isActive: () => boolean = () => true) => {
     try {
       setLoading(true);
       setError('');
 
       const response = await getHotels(1, 50);
-      setHotels(response.items ?? []);
+      if (isActive()) setHotels(response.items ?? []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.explore.loadError'));
+      if (isActive()) {
+        setError(err instanceof Error ? err.message : t('common.explore.loadError'));
+      }
     } finally {
-      setLoading(false);
+      if (isActive()) setLoading(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
     let active = true;
-
-    async function initialLoad() {
-      try {
-        setLoading(true);
-        setError('');
-
-        const response = await getHotels(1, 50);
-
-        if (active) {
-          setHotels(response.items ?? []);
-        }
-      } catch (err) {
-        if (active) {
-          setError(err instanceof Error ? err.message : t('common.explore.loadError'));
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    void initialLoad();
-
+    void loadHotels(() => active);
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadHotels]);
 
   const filteredHotels = useMemo(() => {
     const query = search.trim().toLowerCase();
