@@ -1,0 +1,408 @@
+import { useCallback } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useNotifications } from '../../src/features/notifications/notifications.hooks';
+import { useAppLanguage } from '../../src/hooks/useAppLanguage';
+import BottomTabBar from '../../src/components/navigation/BottomTabBar';
+
+const COLORS = {
+  primary: '#174B3A',
+  primaryLight: '#E9F1ED',
+  background: '#F5F7F5',
+  surface: '#FFFFFF',
+  text: '#1D2924',
+  muted: '#758078',
+  border: '#E5EAE6',
+  gold: '#C49A45',
+  unread: '#F0F6F2',
+  danger: '#B54747',
+};
+
+export default function NotificationsScreen() {
+  const router = useRouter();
+  const { t } = useAppLanguage();
+
+  const {
+    notifications,
+    unreadCount,
+    loading,
+    refreshing,
+    error,
+    loadNotifications,
+    markAsRead,
+    markAllAsRead,
+  } = useNotifications();
+
+  useFocusEffect(
+    useCallback(() => {
+      loadNotifications();
+    }, [loadNotifications]),
+  );
+
+  const handleNotificationPress = async (id: string, readAt: string | null) => {
+    if (!readAt) {
+      await markAsRead(id);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    await markAllAsRead();
+  };
+
+  const formatDate = (value: string) => {
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
+
+    return date.toLocaleString(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+  };
+
+  const renderNotification = ({ item }: { item: (typeof notifications)[number] }) => {
+    const isUnread = !item.readAt;
+
+    return (
+      <TouchableOpacity
+        style={[styles.notificationCard, isUnread && styles.unreadCard]}
+        activeOpacity={0.8}
+        onPress={() => handleNotificationPress(item.id, item.readAt)}
+        accessibilityRole="button"
+        accessibilityLabel={`${item.title}. ${item.body}`}
+      >
+        <View style={styles.notificationTop}>
+          <View style={styles.notificationHeading}>
+            <View style={styles.iconCircle}>
+              <Text style={styles.iconText}>♧</Text>
+            </View>
+
+            <View style={styles.titleContainer}>
+              <Text style={styles.notificationTitle}>{item.title}</Text>
+              <Text style={styles.notificationDate}>{formatDate(item.createdAt)}</Text>
+            </View>
+          </View>
+
+          {isUnread && <View style={styles.unreadDot} />}
+        </View>
+
+        <Text style={styles.notificationBody}>{item.body}</Text>
+
+        {isUnread && <Text style={styles.unreadLabel}>{t('notifications.unread')}</Text>}
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <View style={styles.screen}>
+      <FlatList
+        data={notifications}
+        keyExtractor={(item) => item.id}
+        renderItem={renderNotification}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => loadNotifications(true)}
+            tintColor={COLORS.primary}
+          />
+        }
+        ListHeaderComponent={
+          <View>
+            <View style={styles.header}>
+              <TouchableOpacity
+                onPress={() => router.back()}
+                style={styles.backButton}
+                accessibilityLabel={t('notifications.back')}
+              >
+                <Text style={styles.backText}>‹</Text>
+              </TouchableOpacity>
+
+              <View style={styles.headerText}>
+                <Text style={styles.eyebrow}>{t('notifications.eyebrow')}</Text>
+                <Text style={styles.heading}>{t('notifications.title')}</Text>
+                <Text style={styles.subtitle}>{t('notifications.subtitle')}</Text>
+              </View>
+            </View>
+
+            <View style={styles.summaryRow}>
+              <View>
+                <Text style={styles.summaryNumber}>{notifications.length}</Text>
+                <Text style={styles.summaryLabel}>{t('notifications.total')}</Text>
+              </View>
+
+              <View>
+                <Text style={styles.summaryNumber}>{unreadCount}</Text>
+                <Text style={styles.summaryLabel}>{t('notifications.unreadCount')}</Text>
+              </View>
+
+              {unreadCount > 0 && (
+                <TouchableOpacity
+                  style={styles.markAllButton}
+                  onPress={handleMarkAllRead}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.markAllText}>{t('notifications.markAllRead')}</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {error ? (
+              <View style={styles.errorCard}>
+                <Text style={styles.errorText}>{error}</Text>
+                <TouchableOpacity onPress={() => loadNotifications()}>
+                  <Text style={styles.retryText}>{t('notifications.retry')}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+
+            {loading && (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color={COLORS.primary} />
+                <Text style={styles.loadingText}>{t('notifications.loading')}</Text>
+              </View>
+            )}
+          </View>
+        }
+        ListEmptyComponent={
+          !loading ? (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyIcon}>♧</Text>
+              <Text style={styles.emptyTitle}>{t('notifications.emptyTitle')}</Text>
+              <Text style={styles.emptyDescription}>{t('notifications.emptyDescription')}</Text>
+            </View>
+          ) : undefined
+        }
+        ListFooterComponent={<View style={styles.footerSpace} />}
+      />
+
+      <BottomTabBar />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  content: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+    paddingTop: 55,
+    paddingBottom: 110,
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 25,
+  },
+  backButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: COLORS.surface,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  backText: {
+    fontSize: 30,
+    lineHeight: 34,
+    color: COLORS.primary,
+  },
+  headerText: {
+    flex: 1,
+  },
+  eyebrow: {
+    color: COLORS.gold,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+  },
+  heading: {
+    color: COLORS.text,
+    fontSize: 28,
+    fontWeight: '800',
+    marginTop: 5,
+  },
+  subtitle: {
+    color: COLORS.muted,
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: 5,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: 18,
+    padding: 18,
+    marginBottom: 18,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    gap: 24,
+  },
+  summaryNumber: {
+    color: COLORS.primary,
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  summaryLabel: {
+    color: COLORS.muted,
+    fontSize: 11,
+    marginTop: 3,
+  },
+  markAllButton: {
+    marginLeft: 'auto',
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  markAllText: {
+    color: COLORS.primary,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  notificationCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 18,
+    padding: 17,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  unreadCard: {
+    backgroundColor: COLORS.unread,
+    borderColor: '#D6E6DB',
+  },
+  notificationTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
+  notificationHeading: {
+    flexDirection: 'row',
+    flex: 1,
+    alignItems: 'center',
+  },
+  iconCircle: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: COLORS.primaryLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  iconText: {
+    fontSize: 23,
+    color: COLORS.primary,
+  },
+  titleContainer: {
+    flex: 1,
+  },
+  notificationTitle: {
+    color: COLORS.text,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  notificationDate: {
+    color: COLORS.muted,
+    fontSize: 10,
+    marginTop: 5,
+  },
+  unreadDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: COLORS.gold,
+    marginTop: 5,
+    marginLeft: 8,
+  },
+  notificationBody: {
+    color: COLORS.muted,
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: 14,
+  },
+  unreadLabel: {
+    color: COLORS.primary,
+    fontSize: 10,
+    fontWeight: '800',
+    marginTop: 12,
+  },
+  emptyCard: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    padding: 32,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginTop: 8,
+  },
+  emptyIcon: {
+    fontSize: 42,
+    color: COLORS.primary,
+    marginBottom: 14,
+  },
+  emptyTitle: {
+    color: COLORS.text,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  emptyDescription: {
+    color: COLORS.muted,
+    fontSize: 13,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  loadingContainer: {
+    alignItems: 'center',
+    padding: 24,
+  },
+  loadingText: {
+    color: COLORS.muted,
+    fontSize: 12,
+    marginTop: 10,
+  },
+  errorCard: {
+    backgroundColor: '#FCEEEE',
+    padding: 14,
+    borderRadius: 14,
+    marginBottom: 14,
+  },
+  errorText: {
+    color: COLORS.danger,
+    fontSize: 12,
+  },
+  retryText: {
+    color: COLORS.primary,
+    fontWeight: '800',
+    fontSize: 12,
+    marginTop: 8,
+  },
+  footerSpace: {
+    height: 30,
+  },
+});
