@@ -129,7 +129,7 @@ export default function HomeScreen() {
           </Pressable>
 
           <View style={styles.headerTitleContainer}>
-            <Text style={styles.headerTitle}>Grace Hotel</Text>
+            <Text style={styles.headerTitle}>Hotel Booking Platform</Text>
             <Text style={styles.headerSubtitle}>Discover your next stay</Text>
           </View>
 
@@ -139,7 +139,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.intro}>
-          <Text style={styles.eyebrow}>WELCOME TO GRACE</Text>
+          <Text style={styles.eyebrow}>WELCOME TO HOTEL BOOKING</Text>
           <Text style={styles.title}>Find your perfect stay.</Text>
           <Text style={styles.description}>
             Explore hotels, compare accommodation options, and discover places for your next
