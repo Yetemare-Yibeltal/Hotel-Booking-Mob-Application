@@ -23,15 +23,15 @@ import { useAppLanguage } from '../hooks/useAppLanguage';
 const CATEGORIES = ['All', 'Luxury', 'Resort', 'Business', 'Budget'];
 
 function getHotelCategory(hotel: Hotel): string {
-  const text = `${hotel.name} ${hotel.description ?? ''}`.toLowerCase();
+  const text = `${hotel.name} ${hotel.description ?? ""}`.toLowerCase();
+  const matches = (...keywords: string[]) => keywords.some((keyword) => text.includes(keyword));
 
-  if (text.includes('luxury') || text.includes('premium')) return 'Luxury';
-  if (text.includes('resort') || text.includes('lake')) return 'Resort';
-  if (text.includes('business') || text.includes('conference')) return 'Business';
+  if (matches("luxury", "premium", "ቅንጦት")) return "Luxury";
+  if (matches("resort", "lake", "ሪዞርት", "ሐይቅ")) return "Resort";
+  if (matches("business", "conference", "meeting", "ንግድ", "ስብሰባ")) return "Business";
 
-  return 'Budget';
+  return "Budget";
 }
-
 export default function ExploreScreen() {
   const router = useRouter();
   const { t } = useAppLanguage();
