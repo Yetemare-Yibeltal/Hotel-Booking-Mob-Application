@@ -33,7 +33,7 @@ export class HotelsService {
     const orderBy: Prisma.HotelOrderByWithRelationInput =
       query.sort === 'newest' ? { createdAt: 'desc' } : { name: 'asc' };
 
-    const [total, hotels] = await this.prisma.$transaction([
+    const [total, hotels] = await Promise.all([
       this.prisma.hotel.count({ where }),
       this.prisma.hotel.findMany({
         where,
