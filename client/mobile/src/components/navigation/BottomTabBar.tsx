@@ -16,6 +16,7 @@ const TABS = [
   { label: 'Home', translationKey: 'common.navigation.home', route: '/', icon: 'home-outline', activeIcon: 'home' },
   { label: 'Explore', translationKey: 'common.navigation.explore', route: '/explore', icon: 'search-outline', activeIcon: 'search' },
   { label: 'Favorites', translationKey: 'common.navigation.favorites', route: '/favorites', icon: 'heart-outline', activeIcon: 'heart' },
+  { label: 'Bookings', translationKey: 'common.navigation.bookings', route: '/my-bookings', icon: 'calendar-outline', activeIcon: 'calendar' },
   { label: 'Account', translationKey: 'common.navigation.account', route: '/account', icon: 'person-outline', activeIcon: 'person' },
 ] as const;
 
