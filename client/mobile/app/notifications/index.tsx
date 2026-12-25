@@ -9,9 +9,9 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useNotifications } from '../../src/features/notifications/notifications.hooks';
 import { useAppLanguage } from '../../src/hooks/useAppLanguage';
-import BottomTabBar from '../../src/components/navigation/BottomTabBar';
 
 const COLORS = {
   primary: '#174B3A',
@@ -25,6 +25,17 @@ const COLORS = {
   unread: '#F0F6F2',
   danger: '#B54747',
 };
+
+function getNotificationIcon(type: string): keyof typeof Ionicons.glyphMap {
+  const value = type.toLowerCase();
+
+  if (value.includes("booking") || value.includes("reservation")) return "calendar-outline";
+  if (value.includes("payment") || value.includes("refund")) return "card-outline";
+  if (value.includes("security") || value.includes("password")) return "shield-checkmark-outline";
+  if (value.includes("account") || value.includes("profile")) return "person-circle-outline";
+
+  return "notifications-outline";
+}
 
 export default function NotificationsScreen() {
   const router = useRouter();
@@ -84,7 +95,11 @@ export default function NotificationsScreen() {
         <View style={styles.notificationTop}>
           <View style={styles.notificationHeading}>
             <View style={styles.iconCircle}>
-              <Text style={styles.iconText}>♧</Text>
+              <Ionicons
+                name={getNotificationIcon(item.type)}
+                size={22}
+                color={COLORS.primary}
+              />
             </View>
 
             <View style={styles.titleContainer}>
@@ -126,7 +141,7 @@ export default function NotificationsScreen() {
                 style={styles.backButton}
                 accessibilityLabel={t('notifications.back')}
               >
-                <Text style={styles.backText}>‹</Text>
+                <Ionicons name="arrow-back" size={21} color={COLORS.primary} />
               </TouchableOpacity>
 
               <View style={styles.headerText}>
@@ -178,7 +193,9 @@ export default function NotificationsScreen() {
         ListEmptyComponent={
           !loading ? (
             <View style={styles.emptyCard}>
-              <Text style={styles.emptyIcon}>♧</Text>
+              <View style={styles.emptyIconCircle}>
+                <Ionicons name="notifications-off-outline" size={38} color={COLORS.primary} />
+              </View>
               <Text style={styles.emptyTitle}>{t('notifications.emptyTitle')}</Text>
               <Text style={styles.emptyDescription}>{t('notifications.emptyDescription')}</Text>
             </View>
@@ -187,7 +204,6 @@ export default function NotificationsScreen() {
         ListFooterComponent={<View style={styles.footerSpace} />}
       />
 
-      <BottomTabBar />
     </View>
   );
 }
@@ -253,12 +269,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.surface,
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 18,
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 20,
     borderWidth: 1,
     borderColor: COLORS.border,
     gap: 24,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
   },
   summaryNumber: {
     color: COLORS.primary,
@@ -284,11 +305,16 @@ const styles = StyleSheet.create({
   },
   notificationCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: 18,
-    padding: 17,
-    marginBottom: 12,
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 13,
     borderWidth: 1,
     borderColor: COLORS.border,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.035,
+    shadowRadius: 8,
+    elevation: 1,
   },
   unreadCard: {
     backgroundColor: COLORS.unread,
@@ -360,10 +386,14 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     marginTop: 8,
   },
-  emptyIcon: {
-    fontSize: 42,
-    color: COLORS.primary,
-    marginBottom: 14,
+  emptyIconCircle: {
+    width: 82,
+    height: 82,
+    borderRadius: 28,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 18,
   },
   emptyTitle: {
     color: COLORS.text,
