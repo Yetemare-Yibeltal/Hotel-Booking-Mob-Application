@@ -317,6 +317,40 @@ export default function AccountScreen() {
             <TouchableOpacity
               style={styles.actionCard}
               activeOpacity={0.8}
+              onPress={() => router.push('/notifications')}
+            >
+              <View style={styles.actionIcon}>
+                <Text style={styles.actionIconText}>♧</Text>
+              </View>
+              <View style={styles.actionContent}>
+                <Text style={styles.actionTitle}>{t('common.account.notifications')}</Text>
+                <Text style={styles.actionDescription}>
+                  {t('common.account.notificationsDescription')}
+                </Text>
+              </View>
+              <Text style={styles.actionArrow}>›</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.actionCard}
+              activeOpacity={0.8}
+              onPress={() => router.push('/settings/language')}
+            >
+              <View style={[styles.actionIcon, styles.exploreIcon]}>
+                <Text style={styles.actionIconText}>文</Text>
+              </View>
+              <View style={styles.actionContent}>
+                <Text style={styles.actionTitle}>{t('common.account.languagePreferences')}</Text>
+                <Text style={styles.actionDescription}>
+                  {t('common.account.languagePreferencesDescription')}
+                </Text>
+              </View>
+              <Text style={styles.actionArrow}>›</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.actionCard}
+              activeOpacity={0.8}
               onPress={() => router.push('/support')}
             >
               <View style={[styles.actionIcon, styles.supportIcon]}>
