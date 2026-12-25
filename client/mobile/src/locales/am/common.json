@@ -81,5 +81,35 @@
     "explore": "ፈልግ",
     "favorites": "ተወዳጆች",
     "account": "መለያ"
+  },
+  "explore": {
+    "eyebrow": "የሆቴል ማስያዣ መድረክ",
+    "title": "ሆቴሎችን ያስሱ",
+    "openAccount": "መለያ ይክፈቱ",
+    "heroEyebrow": "ቀጣዩ ጉዞዎ እዚህ ይጀምራል",
+    "heroTitle": "ለቆይታዎ የሚመች ቦታ ያግኙ።",
+    "heroDescription": "ሆቴሎችን ያግኙና የሚመችዎትን ቆይታ ይምረጡ።",
+    "searchPlaceholder": "ሆቴሎችን ወይም መዳረሻዎችን ይፈልጉ",
+    "searchAccessibility": "ሆቴሎችን እና መዳረሻዎችን ይፈልጉ",
+    "clearSearch": "ፍለጋውን አጽዳ",
+    "destinations": "መዳረሻዎችን ያስሱ",
+    "destinationSubtitle": "የሚፈልጉትን ተሞክሮ ይምረጡ።",
+    "stays": "ቆይታዎች",
+    "categories": {
+      "all": "ሁሉም",
+      "luxury": "የቅንጦት",
+      "resort": "ሪዞርት",
+      "business": "የንግድ",
+      "budget": "ተመጣጣኝ"
+    },
+    "handpicked": "የተመረጡ ሆቴሎች",
+    "available": "ያሉትን ሆቴሎች ያስሱ።",
+    "loading": "ሆቴሎችን በመፈለግ ላይ...",
+    "loadError": "ሆቴሎችን መጫን አልተቻለም",
+    "tryAgain": "እንደገና ይሞክሩ",
+    "noResults": "ምንም ሆቴል አልተገኘም",
+    "noResultsDescription": "ሌላ ፍለጋ ይሞክሩ ወይም ሌላ ምድብ ይምረጡ።",
+    "clearFilters": "ማጣሪያዎችን አጽዳ",
+    "footer": "ቦታዎችን ያግኙ። ትዝታዎችን ይፍጠሩ።"
   }
 }
