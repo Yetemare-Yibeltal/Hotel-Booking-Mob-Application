@@ -1,11 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,6 +16,7 @@ import { getFavoriteHotelIds, saveFavoriteHotelIds } from '../services/favorites
 import HotelCard from '../components/cards/HotelCard';
 import BottomTabBar from '../components/navigation/BottomTabBar';
 import { colors, radius, spacing, fontSize, fontWeight } from '../theme';
+import SearchBar from '../components/ui/SearchBar';
 import LoadingSkeleton from '../components/feedback/LoadingSkeleton';
 import { useAppLanguage } from '../hooks/useAppLanguage';
 
@@ -183,29 +182,14 @@ function getHotelCategory(hotel: Hotel): string {
           </View>
         </View>
 
-        <View style={styles.searchContainer}>
-          <Text style={styles.searchIcon}>⌕</Text>
-
-          <TextInput
-            style={styles.searchInput}
-            placeholder={t('common.explore.searchPlaceholder')}
-            placeholderTextColor={colors.textMuted}
+        <View style={{ marginBottom: spacing.xxl }}>
+          <SearchBar
             value={search}
             onChangeText={setSearch}
-            returnKeyType="search"
+            placeholder={t('common.explore.searchPlaceholder')}
             accessibilityLabel={t('common.explore.searchAccessibility')}
+            clearAccessibilityLabel={t('common.explore.clearSearch')}
           />
-
-          {search.length > 0 && (
-            <Pressable
-              onPress={() => setSearch('')}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.explore.clearSearch')}
-              hitSlop={8}
-            >
-              <Text style={styles.clearSearch}>×</Text>
-            </Pressable>
-          )}
         </View>
 
         <View style={styles.sectionHeader}>
