@@ -13,6 +13,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 
 import { getHotels, type Hotel } from '../services/hotel-api';
+import { getCurrentUser, type AuthProfile } from '../services/auth-api';
 import { getFavoriteHotelIds, saveFavoriteHotelIds } from '../services/favorites-storage';
 import HotelCard from '../components/cards/HotelCard';
 import BottomTabBar from '../components/navigation/BottomTabBar';
@@ -36,12 +37,29 @@ export default function ExploreScreen() {
   const { t } = useAppLanguage();
 
   const [hotels, setHotels] = useState<Hotel[]>([]);
+  const [profile, setProfile] = useState<AuthProfile | null>(null);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [favoritesLoaded, setFavoritesLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    getCurrentUser()
+      .then((currentProfile) => {
+        if (active) setProfile(currentProfile);
+      })
+      .catch(() => {
+        if (active) setProfile(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -152,7 +170,7 @@ export default function ExploreScreen() {
             onPress={() => router.push('/account')}
             style={({ pressed }) => [styles.profileButton, pressed && styles.pressed]}
           >
-            <Text style={styles.profileInitial}>G</Text>
+            <Text style={styles.profileInitial}>{profile?.fullName?.trim().charAt(0).toUpperCase() || 'G'}</Text>
           </Pressable>
         </View>
 
