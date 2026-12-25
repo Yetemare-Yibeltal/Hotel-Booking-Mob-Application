@@ -1,5 +1,5 @@
 'use client';
-
+import PlatformHotelRoomManager from '@/components/platform/PlatformHotelRoomManager';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -425,7 +425,8 @@ export default function PlatformHotelDetailsPage() {
           </dl>
         </article>
       </section>
-
+      <PlatformHotelRoomManager hotelId={hotel.id} />
+      <PlatformHotelStaffManager hotelId={hotel.id} />
       <PlatformHotelStaffManager hotelId={hotel.id} />
 
       <style jsx>{`
