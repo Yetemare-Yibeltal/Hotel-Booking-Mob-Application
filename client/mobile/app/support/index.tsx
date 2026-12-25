@@ -89,7 +89,7 @@ export default function SupportTicketsScreen() {
       setShowForm(false);
 
       await loadTickets();
-      router.push(`/support/${ticket.id}`);
+      router.push(`/support/${ticket.id}` as any);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : t('support.createError'));
     } finally {
@@ -101,7 +101,7 @@ export default function SupportTicketsScreen() {
     <Pressable
       key={ticket.id}
       style={({ pressed }) => [styles.ticketCard, pressed && styles.pressed]}
-      onPress={() => router.push(`/support/${ticket.id}`)}
+      onPress={() => router.push(`/support/${ticket.id}` as any)}
     >
       <View style={styles.ticketTopRow}>
         <Text style={styles.category}>{ticket.category}</Text>
