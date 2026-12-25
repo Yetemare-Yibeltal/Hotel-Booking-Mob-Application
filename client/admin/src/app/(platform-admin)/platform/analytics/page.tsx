@@ -3,21 +3,26 @@
 import { useCallback, useEffect, useState } from 'react';
 
 type Overview = {
-  totalUsers?: number;
+  metrics?: {
+    totalUsers?: number;
+    activeUsers?: number;
+    inactiveUsers?: number;
+    totalHotels?: number;
+    totalBookings?: number;
+    totalPayments?: number;
+    totalRefunds?: number;
+  };
   activeUsers?: number;
   inactiveUsers?: number;
   totalHotels?: number;
   totalBookings?: number;
   totalPayments?: number;
   totalRefunds?: number;
-  bookingsByStatus?: Array<{ status: string; _count: { _all: number } }>;
-  paymentsByStatus?: Array<{ status: string; _count: { _all: number } }>;
-  refundsByStatus?: Array<{ status: string; _count: { _all: number } }>;
-  hotelsByStatus?: Array<{ status: string; _count: { _all: number } }>;
-  paidTotalsByCurrency?: Array<{
-    currency: string;
-    _sum: { amountMinor: number | null };
-  }>;
+  bookingsByStatus?: Array<{ status: string; count: number }>;
+  paymentsByStatus?: Array<{ status: string; count: number }>;
+  refundsByStatus?: Array<{ status: string; count: number }>;
+  hotelsByStatus?: Array<{ status: string; count: number }>;
+  paidTotalsByCurrency?: Array<{ currency: string; amountMinor: number }>;
 };
 
 function MetricCard({ label, value }: { label: string; value?: number }) {
@@ -34,7 +39,7 @@ function Breakdown({
   items,
 }: {
   title: string;
-  items?: Array<{ status: string; _count: { _all: number } }>;
+  items?: Array<{ status: string; count: number }>;
 }) {
   return (
     <section className="rounded-xl border border-gray-200 bg-white p-5">
@@ -45,8 +50,8 @@ function Breakdown({
       ) : (
         <div className="mt-4 space-y-4">
           {items.map((item) => {
-            const count = item._count?._all ?? 0;
-            const maximum = Math.max(...items.map((entry) => entry._count?._all ?? 0), 1);
+            const count = item.count ?? 0;
+            const maximum = Math.max(...items.map((entry) => entry.count ?? 0), 1);
             const percentage = (count / maximum) * 100;
 
             return (
@@ -153,13 +158,13 @@ export default function PlatformAnalyticsPage() {
       </div>
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Total users" value={overview.totalUsers} />
-        <MetricCard label="Active users" value={overview.activeUsers} />
-        <MetricCard label="Inactive users" value={overview.inactiveUsers} />
-        <MetricCard label="Total hotels" value={overview.totalHotels} />
-        <MetricCard label="Total bookings" value={overview.totalBookings} />
-        <MetricCard label="Total payments" value={overview.totalPayments} />
-        <MetricCard label="Total refunds" value={overview.totalRefunds} />
+        <MetricCard label="Total users" value={overview.metrics?.totalUsers} />
+        <MetricCard label="Active users" value={overview.metrics?.activeUsers} />
+        <MetricCard label="Inactive users" value={overview.metrics?.inactiveUsers} />
+        <MetricCard label="Total hotels" value={overview.metrics?.totalHotels} />
+        <MetricCard label="Total bookings" value={overview.metrics?.totalBookings} />
+        <MetricCard label="Total payments" value={overview.metrics?.totalPayments} />
+        <MetricCard label="Total refunds" value={overview.metrics?.totalRefunds} />
       </section>
 
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -194,7 +199,7 @@ export default function PlatformAnalyticsPage() {
                       {new Intl.NumberFormat('en', {
                         style: 'currency',
                         currency: item.currency,
-                      }).format((item._sum?.amountMinor ?? 0) / 100)}
+                      }).format((item.amountMinor ?? 0) / 100)}
                     </td>
                   </tr>
                 ))}
