@@ -318,7 +318,7 @@ const { language, setLanguage, t } = useAppLanguage();
             <TouchableOpacity
               style={styles.actionCard}
               activeOpacity={0.8}
-              onPress={() => router.push('/support')}
+              onPress={() => router.push('/support' as any)}
             >
               <View style={[styles.actionIcon, styles.supportIcon]}>
                 <Text style={styles.actionIconText}>?</Text>
