@@ -1,10 +1,10 @@
-import * as SecureStore from 'expo-secure-store';
+import { getStoredItem, setStoredItem } from './appStorage';
 
-const FAVORITES_STORAGE_KEY = 'grace_hotel_favorites';
+const FAVORITES_STORAGE_KEY = 'hotel_app_favorites';
 
-export async function getFavoriteHotelIds(): Promise<string[]> {
+export async function getSavedFavorites(): Promise<string[]> {
   try {
-    const storedFavorites = await SecureStore.getItemAsync(FAVORITES_STORAGE_KEY);
+    const storedFavorites = await getStoredItem(FAVORITES_STORAGE_KEY);
 
     if (!storedFavorites) {
       return [];
@@ -12,18 +12,14 @@ export async function getFavoriteHotelIds(): Promise<string[]> {
 
     const parsed: unknown = JSON.parse(storedFavorites);
 
-    if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
-      return [];
-    }
-
-    return parsed;
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
   } catch {
     return [];
   }
 }
 
-export async function saveFavoriteHotelIds(hotelIds: string[]): Promise<void> {
-  const uniqueIds = [...new Set(hotelIds)];
+export async function saveFavorites(ids: string[]): Promise<void> {
+  const uniqueIds = [...new Set(ids)];
 
-  await SecureStore.setItemAsync(FAVORITES_STORAGE_KEY, JSON.stringify(uniqueIds));
+  await setStoredItem(FAVORITES_STORAGE_KEY, JSON.stringify(uniqueIds));
 }
