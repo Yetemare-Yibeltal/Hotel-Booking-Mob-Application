@@ -3,11 +3,11 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Grace Hotel | Management Portal',
-    template: '%s | Grace Hotel',
+    default: 'Hotel Booking Platform | Management Portal',
+    template: '%s | Hotel Booking Platform',
   },
-  description: 'Grace Hotel staff and hotel operations management portal.',
-  applicationName: 'Grace Hotel Management Portal',
+  description: 'Multi-hotel booking, management, and operations platform.',
+  applicationName: 'Hotel Booking Platform',
 };
 
 export default function RootLayout({
