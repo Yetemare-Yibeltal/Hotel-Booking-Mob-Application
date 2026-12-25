@@ -36,8 +36,9 @@ export default function BottomTabBar() {
         return (
           <Pressable
             key={tab.route}
-            accessibilityRole="button"
+            accessibilityRole="tab"
             accessibilityLabel={t(tab.translationKey)}
+            accessibilityHint="Opens this navigation section."
             accessibilityState={{ selected: active }}
             onPress={() => router.replace(tab.route as never)}
             style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
