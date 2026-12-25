@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useAppLanguage } from '../../src/i18n/useAppLanguage';
+import { useAppLanguage } from '../../src/hooks/useAppLanguage';
 import { useSupportTicket } from '../../src/features/support/support.hooks';
 
 export default function SupportTicketDetailScreen() {
