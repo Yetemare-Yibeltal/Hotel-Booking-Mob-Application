@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -8,26 +8,47 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import {
-  Booking,
-  cancelMyBooking,
-  getMyBookings,
-} from '../services/booking-api';
+import { Booking, cancelMyBooking, getMyBookings } from '../services/booking-api';
+
+const COLORS = {
+  primary: '#174B3A',
+  primaryDark: '#10382C',
+  primaryLight: '#E9F1ED',
+  gold: '#C49A45',
+  background: '#F5F7F5',
+  surface: '#FFFFFF',
+  text: '#1D2924',
+  muted: '#758078',
+  border: '#E5EAE6',
+  success: '#24835B',
+  successLight: '#E9F5EE',
+  danger: '#B54747',
+  dangerLight: '#FCEEEE',
+  warning: '#A87525',
+  warningLight: '#FBF3E5',
+};
 
 function formatPrice(amountMinor: number, currency: string) {
-  return new Intl.NumberFormat('en', {
-    style: 'currency',
-    currency: currency || 'ETB',
-    maximumFractionDigits: 2,
-  }).format(amountMinor / 100);
+  try {
+    return new Intl.NumberFormat('en', {
+      style: 'currency',
+      currency: currency || 'ETB',
+      maximumFractionDigits: 2,
+    }).format(amountMinor / 100);
+  } catch {
+    return `${currency || 'ETB'} ${(amountMinor / 100).toFixed(2)}`;
+  }
 }
 
 function formatDate(value: string) {
   const date = new Date(value);
+
   if (Number.isNaN(date.getTime())) return value;
+
   return date.toLocaleDateString('en', {
     year: 'numeric',
     month: 'short',
@@ -38,25 +59,44 @@ function formatDate(value: string) {
 function statusColor(status: string) {
   switch (status.toUpperCase()) {
     case 'CONFIRMED':
-      return '#15803d';
+      return COLORS.success;
     case 'CANCELLED':
     case 'REJECTED':
-      return '#dc2626';
+      return COLORS.danger;
     case 'CHECKED_IN':
     case 'CHECKED_OUT':
-      return '#2563eb';
+      return COLORS.primary;
     default:
-      return '#b45309';
+      return COLORS.warning;
+  }
+}
+
+function statusBackground(status: string) {
+  switch (status.toUpperCase()) {
+    case 'CONFIRMED':
+      return COLORS.successLight;
+    case 'CANCELLED':
+    case 'REJECTED':
+      return COLORS.dangerLight;
+    case 'CHECKED_IN':
+    case 'CHECKED_OUT':
+      return COLORS.primaryLight;
+    default:
+      return COLORS.warningLight;
   }
 }
 
 export default function MyBookingsScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const wideLayout = width >= 720;
+
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [cancellingReference, setCancellingReference] = useState('');
+  const [activeFilter, setActiveFilter] = useState('ALL');
 
   const loadBookings = useCallback(async (refresh = false) => {
     if (refresh) setRefreshing(true);
@@ -69,9 +109,7 @@ export default function MyBookingsScreen() {
       setBookings(Array.isArray(result) ? result : []);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to load your bookings. Please try again.',
+        err instanceof Error ? err.message : 'Unable to load your bookings. Please try again.',
       );
     } finally {
       setLoading(false);
@@ -82,6 +120,29 @@ export default function MyBookingsScreen() {
   useEffect(() => {
     loadBookings();
   }, [loadBookings]);
+
+  const counts = useMemo(() => {
+    return {
+      ALL: bookings.length,
+      PENDING: bookings.filter((item) => item.status.toUpperCase() === 'PENDING').length,
+      CONFIRMED: bookings.filter((item) => item.status.toUpperCase() === 'CONFIRMED').length,
+      COMPLETED: bookings.filter((item) =>
+        ['CHECKED_OUT', 'COMPLETED'].includes(item.status.toUpperCase()),
+      ).length,
+    };
+  }, [bookings]);
+
+  const filteredBookings = useMemo(() => {
+    if (activeFilter === 'ALL') return bookings;
+
+    if (activeFilter === 'COMPLETED') {
+      return bookings.filter((item) =>
+        ['CHECKED_OUT', 'COMPLETED'].includes(item.status.toUpperCase()),
+      );
+    }
+
+    return bookings.filter((item) => item.status.toUpperCase() === activeFilter);
+  }, [bookings, activeFilter]);
 
   const handleCancel = (booking: Booking) => {
     Alert.alert(
@@ -97,18 +158,13 @@ export default function MyBookingsScreen() {
             setError('');
 
             try {
-              await cancelMyBooking(
-                booking.bookingReference,
-                'Cancelled by customer',
-              );
+              await cancelMyBooking(booking.bookingReference, 'Cancelled by customer');
               await loadBookings(true);
               Alert.alert('Reservation cancelled', 'Your booking has been cancelled.');
             } catch (err) {
               Alert.alert(
                 'Cancellation failed',
-                err instanceof Error
-                  ? err.message
-                  : 'The reservation could not be cancelled.',
+                err instanceof Error ? err.message : 'The reservation could not be cancelled.',
               );
             } finally {
               setCancellingReference('');
@@ -122,29 +178,26 @@ export default function MyBookingsScreen() {
   const renderBooking = (booking: Booking) => {
     const status = booking.status.toUpperCase();
     const canCancel = status === 'PENDING' || status === 'CONFIRMED';
-    const isCancelling =
-      cancellingReference === booking.bookingReference;
+    const isCancelling = cancellingReference === booking.bookingReference;
+
+    const location = [booking.hotel?.city, booking.hotel?.country].filter(Boolean).join(', ');
 
     return (
       <View key={booking.id} style={styles.bookingCard}>
+        <View style={styles.cardTopAccent} />
+
         <View style={styles.cardHeader}>
-          <View style={styles.hotelInfo}>
-            <Text style={styles.hotelName}>
-              {booking.hotel?.name || 'Hotel reservation'}
-            </Text>
-            <Text style={styles.location}>
-              {[booking.hotel?.city, booking.hotel?.country]
-                .filter(Boolean)
-                .join(', ')}
-            </Text>
+          <View style={styles.hotelIcon}>
+            <Text style={styles.hotelIconText}>⌂</Text>
           </View>
 
-          <View
-            style={[
-              styles.statusBadge,
-              { backgroundColor: `${statusColor(status)}18` },
-            ]}
-          >
+          <View style={styles.hotelInfo}>
+            <Text style={styles.hotelName}>{booking.hotel?.name || 'Hotel reservation'}</Text>
+            <Text style={styles.location}>{location || 'Hotel booking'}</Text>
+          </View>
+
+          <View style={[styles.statusBadge, { backgroundColor: statusBackground(status) }]}>
+            <View style={[styles.statusDot, { backgroundColor: statusColor(status) }]} />
             <Text style={[styles.statusText, { color: statusColor(status) }]}>
               {status.replace(/_/g, ' ')}
             </Text>
@@ -152,46 +205,52 @@ export default function MyBookingsScreen() {
         </View>
 
         <View style={styles.referenceBox}>
-          <Text style={styles.label}>BOOKING REFERENCE</Text>
-          <Text style={styles.reference}>{booking.bookingReference}</Text>
+          <View>
+            <Text style={styles.label}>BOOKING REFERENCE</Text>
+            <Text style={styles.reference}>{booking.bookingReference}</Text>
+          </View>
+          <Text style={styles.referenceIcon}>▤</Text>
         </View>
 
         <View style={styles.divider} />
 
-        <View style={styles.detailRow}>
-          <Text style={styles.label}>Room</Text>
-          <Text style={styles.detailValue}>
-            {booking.roomType?.name || 'Room'}
-          </Text>
+        <View style={styles.dateGrid}>
+          <View style={styles.dateBlock}>
+            <Text style={styles.dateCaption}>CHECK-IN</Text>
+            <Text style={styles.dateValue}>{formatDate(booking.checkInDate)}</Text>
+          </View>
+
+          <View style={styles.dateConnector}>
+            <Text style={styles.dateConnectorText}>→</Text>
+          </View>
+
+          <View style={styles.dateBlock}>
+            <Text style={styles.dateCaption}>CHECK-OUT</Text>
+            <Text style={styles.dateValue}>{formatDate(booking.checkOutDate)}</Text>
+          </View>
         </View>
 
-        <View style={styles.detailRow}>
-          <Text style={styles.label}>Check-in</Text>
-          <Text style={styles.detailValue}>
-            {formatDate(booking.checkInDate)}
-          </Text>
-        </View>
-
-        <View style={styles.detailRow}>
-          <Text style={styles.label}>Check-out</Text>
-          <Text style={styles.detailValue}>
-            {formatDate(booking.checkOutDate)}
-          </Text>
-        </View>
-
-        <View style={styles.detailRow}>
-          <Text style={styles.label}>Rooms / Guests</Text>
-          <Text style={styles.detailValue}>
-            {booking.numberOfRooms} room(s) · {booking.adultCount} adult(s)
-            {booking.childCount > 0 ? ` · ${booking.childCount} child(ren)` : ''}
-          </Text>
+        <View style={styles.detailSection}>
+          <DetailRow label="Room type" value={booking.roomType?.name || 'Room'} symbol="▦" />
+          <DetailRow
+            label="Rooms and guests"
+            value={`${booking.numberOfRooms} room(s) · ${booking.adultCount} adult(s)${
+              booking.childCount > 0 ? ` · ${booking.childCount} child(ren)` : ''
+            }`}
+            symbol="♙"
+          />
         </View>
 
         <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>Total amount</Text>
-          <Text style={styles.totalAmount}>
-            {formatPrice(booking.totalAmountMinor, booking.currency)}
-          </Text>
+          <View>
+            <Text style={styles.totalLabel}>TOTAL BOOKING AMOUNT</Text>
+            <Text style={styles.totalAmount}>
+              {formatPrice(booking.totalAmountMinor, booking.currency)}
+            </Text>
+          </View>
+          <View style={styles.amountIcon}>
+            <Text style={styles.amountIconText}>ETB</Text>
+          </View>
         </View>
 
         {status === 'PENDING' && (
@@ -204,21 +263,19 @@ export default function MyBookingsScreen() {
               })
             }
           >
-            <Text style={styles.paymentButtonText}>Make Payment</Text>
+            <Text style={styles.paymentButtonText}>Continue to payment</Text>
+            <Text style={styles.paymentArrow}>→</Text>
           </Pressable>
         )}
 
         {canCancel && (
           <Pressable
-            style={[
-              styles.cancelButton,
-              isCancelling && styles.disabledButton,
-            ]}
+            style={[styles.cancelButton, isCancelling && styles.disabledButton]}
             disabled={isCancelling}
             onPress={() => handleCancel(booking)}
           >
             {isCancelling ? (
-              <ActivityIndicator color="#dc2626" />
+              <ActivityIndicator color={COLORS.danger} />
             ) : (
               <Text style={styles.cancelButtonText}>Cancel reservation</Text>
             )}
@@ -231,13 +288,19 @@ export default function MyBookingsScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backButton}>
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.backButton}
+          accessibilityLabel="Go back"
+        >
           <Text style={styles.backText}>‹</Text>
         </Pressable>
+
         <View style={styles.headerTitleContainer}>
+          <Text style={styles.headerEyebrow}>YOUR STAYS</Text>
           <Text style={styles.title}>My Bookings</Text>
-          <Text style={styles.subtitle}>Your reservation history</Text>
         </View>
+
         <Pressable
           onPress={() => loadBookings(true)}
           style={styles.refreshButton}
@@ -249,249 +312,620 @@ export default function MyBookingsScreen() {
 
       {loading ? (
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color="#2563eb" />
-          <Text style={styles.stateText}>Loading your bookings...</Text>
+          <View style={styles.loadingIcon}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+          </View>
+          <Text style={styles.stateTitle}>Loading your stays</Text>
+          <Text style={styles.stateText}>Fetching your reservation information...</Text>
         </View>
       ) : error && bookings.length === 0 ? (
         <View style={styles.centerState}>
+          <View style={styles.stateIcon}>
+            <Text style={styles.stateIconText}>!</Text>
+          </View>
           <Text style={styles.errorTitle}>Unable to load bookings</Text>
           <Text style={styles.stateText}>{error}</Text>
-          <Pressable
-            style={styles.primaryButton}
-            onPress={() => loadBookings()}
-          >
+
+          <Pressable style={styles.primaryButton} onPress={() => loadBookings()}>
             <Text style={styles.primaryButtonText}>Try again</Text>
           </Pressable>
+
           <Pressable onPress={() => router.push('/account')}>
             <Text style={styles.linkText}>Go to account</Text>
           </Pressable>
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, wideLayout && styles.wideContent]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => loadBookings(true)}
+              tintColor={COLORS.primary}
+              colors={[COLORS.primary]}
             />
           }
+          showsVerticalScrollIndicator={false}
         >
-          {error ? <Text style={styles.inlineError}>{error}</Text> : null}
+          <View style={styles.hero}>
+            <View style={styles.heroTextArea}>
+              <Text style={styles.heroEyebrow}>TRAVEL ORGANIZED</Text>
+              <Text style={styles.heroTitle}>Every stay, in one place.</Text>
+              <Text style={styles.heroSubtitle}>
+                Keep track of your hotel reservations and upcoming stays.
+              </Text>
+            </View>
 
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryTitle}>Your reservations</Text>
-            <Text style={styles.countText}>{bookings.length} total</Text>
+            <View style={styles.heroIllustration}>
+              <Text style={styles.heroIllustrationText}>⌂</Text>
+              <View style={styles.heroGoldDot} />
+            </View>
+
+            <View style={styles.heroBottom}>
+              <Text style={styles.heroBottomLabel}>TOTAL RESERVATIONS</Text>
+              <Text style={styles.heroBottomCount}>{bookings.length}</Text>
+            </View>
           </View>
 
-          {bookings.length === 0 ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>No bookings yet</Text>
-              <Text style={styles.stateText}>
-                Your hotel reservations will appear here after you make a booking.
-              </Text>
+          {error ? <Text style={styles.inlineError}>{error}</Text> : null}
+
+          <View style={styles.summaryHeading}>
+            <View>
+              <Text style={styles.summaryTitle}>Your reservations</Text>
+              <Text style={styles.summarySubtitle}>Review and manage your hotel stays.</Text>
+            </View>
+            <View style={styles.countBadge}>
+              <Text style={styles.countText}>{filteredBookings.length}</Text>
+            </View>
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterList}
+          >
+            {[
+              { key: 'ALL', label: 'All', count: counts.ALL },
+              { key: 'PENDING', label: 'Pending', count: counts.PENDING },
+              {
+                key: 'CONFIRMED',
+                label: 'Confirmed',
+                count: counts.CONFIRMED,
+              },
+              {
+                key: 'COMPLETED',
+                label: 'Completed',
+                count: counts.COMPLETED,
+              },
+            ].map((filter) => (
               <Pressable
-                style={styles.primaryButton}
-                onPress={() => router.replace('/')}
+                key={filter.key}
+                onPress={() => setActiveFilter(filter.key)}
+                style={[
+                  styles.filterButton,
+                  activeFilter === filter.key && styles.activeFilterButton,
+                ]}
               >
-                <Text style={styles.primaryButtonText}>Explore hotels</Text>
+                <Text
+                  style={[
+                    styles.filterText,
+                    activeFilter === filter.key && styles.activeFilterText,
+                  ]}
+                >
+                  {filter.label}
+                </Text>
+                <Text
+                  style={[
+                    styles.filterCount,
+                    activeFilter === filter.key && styles.activeFilterCount,
+                  ]}
+                >
+                  {filter.count}
+                </Text>
               </Pressable>
+            ))}
+          </ScrollView>
+
+          {filteredBookings.length === 0 ? (
+            <View style={styles.emptyCard}>
+              <View style={styles.emptyIcon}>
+                <Text style={styles.emptyIconText}>▤</Text>
+              </View>
+
+              <Text style={styles.emptyTitle}>
+                {bookings.length === 0 ? 'No bookings yet' : 'No reservations in this category'}
+              </Text>
+
+              <Text style={styles.stateText}>
+                {bookings.length === 0
+                  ? 'Your hotel reservations will appear here after you make your first booking.'
+                  : 'Try another booking filter to see your reservations.'}
+              </Text>
+
+              {bookings.length === 0 ? (
+                <Pressable style={styles.primaryButton} onPress={() => router.replace('/')}>
+                  <Text style={styles.primaryButtonText}>Explore hotels</Text>
+                </Pressable>
+              ) : (
+                <Pressable style={styles.primaryButton} onPress={() => setActiveFilter('ALL')}>
+                  <Text style={styles.primaryButtonText}>View all reservations</Text>
+                </Pressable>
+              )}
             </View>
           ) : (
-            bookings.map(renderBooking)
+            <View style={[styles.bookingList, wideLayout && styles.wideBookingList]}>
+              {filteredBookings.map(renderBooking)}
+            </View>
           )}
+
+          <View style={styles.footer}>
+            <Text style={styles.footerBrand}>HOTEL BOOKING PLATFORM</Text>
+            <Text style={styles.footerText}>Your next comfortable stay starts here.</Text>
+          </View>
         </ScrollView>
       )}
     </SafeAreaView>
   );
 }
 
+function DetailRow({ label, value, symbol }: { label: string; value: string; symbol: string }) {
+  return (
+    <View style={styles.detailRow}>
+      <View style={styles.detailSymbol}>
+        <Text style={styles.detailSymbolText}>{symbol}</Text>
+      </View>
+      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.detailValue}>{value}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: COLORS.background,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingVertical: 14,
-    backgroundColor: '#ffffff',
+    paddingVertical: 13,
+    backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: COLORS.border,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: '#f1f5f9',
+    width: 41,
+    height: 41,
+    borderRadius: 13,
+    backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   backText: {
     fontSize: 30,
     lineHeight: 34,
-    color: '#0f172a',
+    color: COLORS.primary,
   },
   headerTitleContainer: {
     flex: 1,
     marginLeft: 12,
   },
-  title: {
-    fontSize: 21,
-    fontWeight: '800',
-    color: '#0f172a',
+  headerEyebrow: {
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.4,
+    color: COLORS.gold,
   },
-  subtitle: {
-    fontSize: 12,
-    color: '#64748b',
+  title: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: COLORS.primaryDark,
     marginTop: 2,
   },
   refreshButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: '#eff6ff',
+    width: 41,
+    height: 41,
+    borderRadius: 13,
+    backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   refreshText: {
     fontSize: 25,
-    color: '#2563eb',
+    color: COLORS.primary,
   },
   content: {
     padding: 18,
-    paddingBottom: 40,
+    paddingBottom: 42,
+    width: '100%',
+    maxWidth: 1000,
+    alignSelf: 'center',
   },
-  summaryRow: {
+  wideContent: {
+    paddingHorizontal: 28,
+  },
+  hero: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 23,
+    padding: 21,
+    minHeight: 210,
+    overflow: 'hidden',
+    marginBottom: 27,
+  },
+  heroTextArea: {
+    maxWidth: '80%',
+    zIndex: 1,
+  },
+  heroEyebrow: {
+    color: '#DCC38F',
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.7,
+  },
+  heroTitle: {
+    color: '#FFFFFF',
+    fontSize: 25,
+    lineHeight: 32,
+    fontWeight: '900',
+    marginTop: 10,
+    maxWidth: 280,
+  },
+  heroSubtitle: {
+    color: '#D4E2DA',
+    fontSize: 12,
+    lineHeight: 19,
+    marginTop: 8,
+    maxWidth: 290,
+  },
+  heroIllustration: {
+    position: 'absolute',
+    right: 18,
+    top: 20,
+    width: 95,
+    height: 95,
+    borderRadius: 28,
+    backgroundColor: 'rgba(255,255,255,0.09)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ rotate: '-8deg' }],
+  },
+  heroIllustrationText: {
+    color: '#FFFFFF',
+    fontSize: 58,
+    fontWeight: '800',
+  },
+  heroGoldDot: {
+    position: 'absolute',
+    width: 13,
+    height: 13,
+    borderRadius: 7,
+    backgroundColor: COLORS.gold,
+    right: 6,
+    top: 7,
+  },
+  heroBottom: {
+    position: 'absolute',
+    bottom: 18,
+    left: 21,
+    right: 21,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.2)',
+    paddingTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  heroBottomLabel: {
+    color: '#D4E2DA',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  heroBottomCount: {
+    color: '#FFFFFF',
+    fontSize: 21,
+    fontWeight: '900',
+  },
+  inlineError: {
+    color: COLORS.danger,
+    backgroundColor: COLORS.dangerLight,
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 14,
+    fontSize: 12,
+  },
+  summaryHeading: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 16,
   },
   summaryTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#0f172a',
+    fontSize: 18,
+    fontWeight: '900',
+    color: COLORS.text,
+  },
+  summarySubtitle: {
+    fontSize: 11,
+    color: COLORS.muted,
+    marginTop: 5,
+  },
+  countBadge: {
+    minWidth: 38,
+    height: 38,
+    paddingHorizontal: 8,
+    borderRadius: 13,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   countText: {
-    color: '#64748b',
-    fontSize: 13,
+    color: COLORS.primary,
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  filterList: {
+    gap: 8,
+    paddingBottom: 17,
+  },
+  filterButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    gap: 7,
+  },
+  activeFilterButton: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  filterText: {
+    color: COLORS.muted,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  activeFilterText: {
+    color: '#FFFFFF',
+  },
+  filterCount: {
+    color: COLORS.muted,
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  activeFilterCount: {
+    color: '#DCC38F',
+  },
+  bookingList: {
+    width: '100%',
+  },
+  wideBookingList: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
   },
   bookingCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
+    backgroundColor: COLORS.surface,
+    borderRadius: 19,
     padding: 16,
-    marginBottom: 14,
+    marginBottom: 15,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: COLORS.border,
+    overflow: 'hidden',
+    width: '100%',
+  },
+  cardTopAccent: {
+    height: 4,
+    backgroundColor: COLORS.gold,
+    marginHorizontal: -16,
+    marginTop: -16,
+    marginBottom: 15,
   },
   cardHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: 10,
+  },
+  hotelIcon: {
+    width: 43,
+    height: 43,
+    borderRadius: 14,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hotelIconText: {
+    color: COLORS.primary,
+    fontSize: 26,
+    fontWeight: '800',
   },
   hotelInfo: {
     flex: 1,
+    minWidth: 0,
   },
   hotelName: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#0f172a',
+    fontSize: 15,
+    fontWeight: '900',
+    color: COLORS.text,
   },
   location: {
-    fontSize: 12,
-    color: '#64748b',
+    fontSize: 11,
+    color: COLORS.muted,
     marginTop: 4,
   },
   statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    gap: 5,
+    flexShrink: 0,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   statusText: {
-    fontSize: 10,
-    fontWeight: '800',
+    fontSize: 9,
+    fontWeight: '900',
   },
   referenceBox: {
-    backgroundColor: '#f8fafc',
-    padding: 11,
-    borderRadius: 10,
+    backgroundColor: '#F6F8F6',
+    padding: 12,
+    borderRadius: 12,
     marginTop: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   label: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#64748b',
+    color: COLORS.muted,
   },
   reference: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#0f172a',
+    fontSize: 13,
+    fontWeight: '900',
+    color: COLORS.primary,
     marginTop: 4,
     letterSpacing: 0.5,
   },
+  referenceIcon: {
+    fontSize: 20,
+    color: COLORS.gold,
+  },
   divider: {
     height: 1,
-    backgroundColor: '#e2e8f0',
-    marginVertical: 14,
+    backgroundColor: COLORS.border,
+    marginVertical: 16,
+  },
+  dateGrid: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FAFBFA',
+    borderRadius: 13,
+    padding: 12,
+  },
+  dateBlock: {
+    flex: 1,
+  },
+  dateCaption: {
+    color: COLORS.muted,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 0.8,
+  },
+  dateValue: {
+    color: COLORS.text,
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 6,
+  },
+  dateConnector: {
+    width: 27,
+    alignItems: 'center',
+  },
+  dateConnectorText: {
+    color: COLORS.gold,
+    fontSize: 20,
+    fontWeight: '900',
+  },
+  detailSection: {
+    marginTop: 14,
   },
   detailRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 11,
-    gap: 12,
+    marginBottom: 12,
+    gap: 8,
+  },
+  detailSymbol: {
+    width: 25,
+    alignItems: 'center',
+  },
+  detailSymbolText: {
+    color: COLORS.gold,
+    fontSize: 15,
+    fontWeight: '900',
   },
   detailValue: {
     flex: 1,
     textAlign: 'right',
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#334155',
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.text,
   },
   totalRow: {
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
-    paddingTop: 13,
+    borderTopColor: COLORS.border,
+    paddingTop: 14,
     marginTop: 3,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   totalLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#334155',
+    fontSize: 9,
+    fontWeight: '900',
+    color: COLORS.muted,
+    letterSpacing: 0.7,
   },
   totalAmount: {
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: '900',
-    color: '#0f172a',
+    color: COLORS.primary,
+    marginTop: 5,
+  },
+  amountIcon: {
+    backgroundColor: COLORS.warningLight,
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+  },
+  amountIconText: {
+    color: COLORS.warning,
+    fontSize: 10,
+    fontWeight: '900',
   },
   paymentButton: {
-    backgroundColor: '#173D35',
-    borderRadius: 10,
-    paddingVertical: 12,
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    minHeight: 47,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 15,
+    justifyContent: 'center',
+    marginTop: 16,
   },
   paymentButtonText: {
-    color: '#ffffff',
-    fontSize: 13,
-    fontWeight: '800',
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  paymentArrow: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    marginLeft: 10,
   },
   cancelButton: {
     borderWidth: 1,
-    borderColor: '#fecaca',
-    borderRadius: 10,
-    paddingVertical: 11,
+    borderColor: '#F0CECE',
+    backgroundColor: '#FFFDFD',
+    borderRadius: 12,
+    minHeight: 43,
     alignItems: 'center',
-    marginTop: 15,
+    justifyContent: 'center',
+    marginTop: 10,
   },
   cancelButtonText: {
-    color: '#dc2626',
-    fontSize: 13,
+    color: COLORS.danger,
+    fontSize: 11,
     fontWeight: '800',
   },
   disabledButton: {
@@ -503,52 +937,105 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 28,
   },
+  loadingIcon: {
+    width: 65,
+    height: 65,
+    borderRadius: 22,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 18,
+  },
+  stateIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 20,
+    backgroundColor: COLORS.dangerLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  stateIconText: {
+    color: COLORS.danger,
+    fontSize: 28,
+    fontWeight: '900',
+  },
+  stateTitle: {
+    color: COLORS.text,
+    fontSize: 17,
+    fontWeight: '900',
+  },
   stateText: {
-    color: '#64748b',
+    color: COLORS.muted,
     textAlign: 'center',
     lineHeight: 21,
     marginTop: 9,
+    fontSize: 12,
   },
   errorTitle: {
-    color: '#0f172a',
+    color: COLORS.text,
     fontSize: 18,
-    fontWeight: '800',
-  },
-  inlineError: {
-    color: '#b91c1c',
-    backgroundColor: '#fef2f2',
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 12,
+    fontWeight: '900',
   },
   emptyCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 24,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    padding: 26,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: COLORS.border,
+    marginTop: 5,
+  },
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 21,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 17,
+  },
+  emptyIconText: {
+    color: COLORS.primary,
+    fontSize: 30,
   },
   emptyTitle: {
-    color: '#0f172a',
-    fontSize: 18,
-    fontWeight: '800',
+    color: COLORS.text,
+    fontSize: 17,
+    fontWeight: '900',
+    textAlign: 'center',
   },
   primaryButton: {
-    backgroundColor: '#2563eb',
-    borderRadius: 10,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    marginTop: 18,
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingHorizontal: 22,
+    paddingVertical: 13,
+    marginTop: 19,
   },
   primaryButtonText: {
-    color: '#ffffff',
-    fontSize: 13,
-    fontWeight: '800',
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '900',
   },
   linkText: {
-    color: '#2563eb',
-    fontWeight: '700',
+    color: COLORS.primary,
+    fontWeight: '800',
     marginTop: 16,
+    fontSize: 12,
+  },
+  footer: {
+    alignItems: 'center',
+    paddingTop: 27,
+  },
+  footerBrand: {
+    color: COLORS.primary,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.4,
+  },
+  footerText: {
+    color: COLORS.muted,
+    fontSize: 10,
+    marginTop: 6,
   },
 });
