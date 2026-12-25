@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Booking, cancelMyBooking, getMyBookings } from '../services/booking-api';
+import BottomTabBar from '../components/navigation/BottomTabBar';
 
 const COLORS = {
   primary: '#174B3A',
@@ -464,6 +465,7 @@ export default function MyBookingsScreen() {
           </View>
         </ScrollView>
       )}
+      <BottomTabBar />
     </SafeAreaView>
   );
 }
@@ -537,7 +539,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 18,
-    paddingBottom: 42,
+    paddingBottom: 110,
     width: '100%',
     maxWidth: 1000,
     alignSelf: 'center',
