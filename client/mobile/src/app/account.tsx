@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import {
   ActivityIndicator,
   Alert,
@@ -269,7 +270,7 @@ export default function AccountScreen() {
               onPress={() => router.push('/(tabs)/bookings')}
             >
               <View style={styles.actionIcon}>
-                <Text style={styles.actionIconText}>▤</Text>
+                <Ionicons name="calendar-outline" size={22} color={COLORS.primary} />
               </View>
               <View style={styles.actionContent}>
                 <Text style={styles.actionTitle}>{t('common.account.myBookings')}</Text>
@@ -277,7 +278,7 @@ export default function AccountScreen() {
                   {t('common.account.bookingsDescription')}
                 </Text>
               </View>
-              <Text style={styles.actionArrow}>›</Text>
+              <Ionicons name="chevron-forward" size={19} color={COLORS.primary} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -286,7 +287,7 @@ export default function AccountScreen() {
               onPress={() => router.push('/(tabs)/favorites')}
             >
               <View style={[styles.actionIcon, styles.favoriteIcon]}>
-                <Text style={styles.actionIconText}>♡</Text>
+                <Ionicons name="heart-outline" size={22} color="#B85C69" />
               </View>
               <View style={styles.actionContent}>
                 <Text style={styles.actionTitle}>{t('common.account.savedHotels')}</Text>
@@ -294,7 +295,7 @@ export default function AccountScreen() {
                   {t('common.account.savedHotelsDescription')}
                 </Text>
               </View>
-              <Text style={styles.actionArrow}>›</Text>
+              <Ionicons name="chevron-forward" size={19} color={COLORS.primary} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -303,7 +304,7 @@ export default function AccountScreen() {
               onPress={() => router.push('/(tabs)/explore')}
             >
               <View style={[styles.actionIcon, styles.exploreIcon]}>
-                <Text style={styles.actionIconText}>⌕</Text>
+                <Ionicons name="search-outline" size={22} color="#98733A" />
               </View>
               <View style={styles.actionContent}>
                 <Text style={styles.actionTitle}>{t('common.account.discoverHotels')}</Text>
@@ -311,7 +312,7 @@ export default function AccountScreen() {
                   {t('common.account.discoverDescription')}
                 </Text>
               </View>
-              <Text style={styles.actionArrow}>›</Text>
+              <Ionicons name="chevron-forward" size={19} color={COLORS.primary} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -320,7 +321,7 @@ export default function AccountScreen() {
               onPress={() => router.push('/notifications')}
             >
               <View style={styles.actionIcon}>
-                <Text style={styles.actionIconText}>♧</Text>
+                <Ionicons name="notifications-outline" size={22} color={COLORS.primary} />
               </View>
               <View style={styles.actionContent}>
                 <Text style={styles.actionTitle}>{t('common.account.notifications')}</Text>
@@ -328,7 +329,7 @@ export default function AccountScreen() {
                   {t('common.account.notificationsDescription')}
                 </Text>
               </View>
-              <Text style={styles.actionArrow}>›</Text>
+              <Ionicons name="chevron-forward" size={19} color={COLORS.primary} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -337,7 +338,7 @@ export default function AccountScreen() {
               onPress={() => router.push('/settings/language')}
             >
               <View style={[styles.actionIcon, styles.exploreIcon]}>
-                <Text style={styles.actionIconText}>文</Text>
+                <Ionicons name="language-outline" size={22} color="#98733A" />
               </View>
               <View style={styles.actionContent}>
                 <Text style={styles.actionTitle}>{t('common.account.languagePreferences')}</Text>
@@ -345,7 +346,7 @@ export default function AccountScreen() {
                   {t('common.account.languagePreferencesDescription')}
                 </Text>
               </View>
-              <Text style={styles.actionArrow}>›</Text>
+              <Ionicons name="chevron-forward" size={19} color={COLORS.primary} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -354,13 +355,13 @@ export default function AccountScreen() {
               onPress={() => router.push('/support')}
             >
               <View style={[styles.actionIcon, styles.supportIcon]}>
-                <Text style={styles.actionIconText}>?</Text>
+                <Ionicons name="help-circle-outline" size={22} color={COLORS.primary} />
               </View>
               <View style={styles.actionContent}>
                 <Text style={styles.actionTitle}>{t('support.title')}</Text>
                 <Text style={styles.actionDescription}>{t('support.subtitle')}</Text>
               </View>
-              <Text style={styles.actionArrow}>›</Text>
+              <Ionicons name="chevron-forward" size={19} color={COLORS.primary} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -715,10 +716,10 @@ const styles = StyleSheet.create({
   profileHero: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingBottom: 23,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    marginBottom: 22,
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 19,
+    padding: 15,
+    marginBottom: 24,
   },
   avatar: {
     width: 68,
@@ -863,17 +864,22 @@ const styles = StyleSheet.create({
   actionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FAFBFA',
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 16,
-    padding: 13,
-    marginBottom: 10,
+    borderColor: '#E8EEE9',
+    borderRadius: 18,
+    padding: 15,
+    marginBottom: 11,
+    shadowColor: '#183D2B',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.045,
+    shadowRadius: 8,
+    elevation: 1,
   },
   actionIcon: {
-    width: 43,
-    height: 43,
-    borderRadius: 14,
+    width: 46,
+    height: 46,
+    borderRadius: 15,
     backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
