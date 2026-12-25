@@ -177,23 +177,25 @@ const { language, setLanguage, t } = useAppLanguage();
             <View style={styles.brandUnderline} />
           </View>
           <View style={styles.topBadge}>
-            <Text style={styles.topBadgeText}>{t("common.account.badge")}</Text>
+            <Text style={styles.topBadgeText}>{t('common.account.badge')}</Text>
           </View>
         </View>
 
         <View style={styles.headingArea}>
-          <Text style={styles.eyebrow}>{user ? t('common.account.welcomeBack') : t('common.account.personalSpace')}</Text>
-          <Text style={styles.heading}>{user ? t('common.account.title') : t('common.account.stayConnected')}</Text>
+          <Text style={styles.eyebrow}>
+            {user ? t('common.account.welcomeBack') : t('common.account.personalSpace')}
+          </Text>
+          <Text style={styles.heading}>
+            {user ? t('common.account.title') : t('common.account.stayConnected')}
+          </Text>
           <Text style={styles.subtitle}>
-            {user
-              ? t('common.account.profileDescription')
-              : t('common.account.guestDescription')}
+            {user ? t('common.account.profileDescription') : t('common.account.guestDescription')}
           </Text>
         </View>
 
-        <View style={{ backgroundColor: COLORS.surface, borderRadius: 16, padding: 16, marginBottom: 22, borderWidth: 1, borderColor: COLORS.border }}>
-          <Text style={{ color: COLORS.text, fontSize: 14, fontWeight: '800', marginBottom: 5 }}>{t("common.account.appLanguage")}</Text>
-          <Text style={{ color: COLORS.muted, fontSize: 12, marginBottom: 12 }}>{t("common.account.languageDescription")}</Text>
+        <View style={styles.languageCard}>
+          <Text style={styles.languageTitle}>{t('common.account.appLanguage')}</Text>
+          <Text style={styles.languageDescription}>{t('common.account.languageDescription')}</Text>
           <LanguageSwitcher value={language} onChange={setLanguage} />
         </View>
 
@@ -206,38 +208,60 @@ const { language, setLanguage, t } = useAppLanguage();
 
               <View style={styles.profileIdentity}>
                 <Text style={styles.profileName}>{user.fullName}</Text>
-                <Text style={styles.profileSubtitle}>{t("common.account.customer")}</Text>
+                <Text style={styles.profileSubtitle}>{t('common.account.customer')}</Text>
                 <View style={styles.memberBadge}>
                   <View style={styles.memberDot} />
-                  <Text style={styles.memberBadgeText}>{t("common.account.active")}</Text>
+                  <Text style={styles.memberBadgeText}>{t('common.account.active')}</Text>
                 </View>
               </View>
             </View>
 
             <View style={styles.sectionHeading}>
-              <Text style={styles.sectionTitle}>{t("common.account.personalInformation")}</Text>
-              <Text style={styles.sectionCaption}>{t("common.account.yourProfile")}</Text>
+              <Text style={styles.sectionTitle}>{t('common.account.personalInformation')}</Text>
+              <Text style={styles.sectionCaption}>{t('common.account.yourProfile')}</Text>
             </View>
 
-            <ProfileRow label={t("common.account.email")} value={user.email || t("common.account.notProvided")} symbol="@" />
-            <ProfileRow label={t("common.account.phone")} value={user.phone || t("common.account.notProvided")} symbol="☎" />
             <ProfileRow
-              label={t("common.account.preferredLanguage")}
-              value={user.preferredLanguage === 'AM' ? t('common.account.amharic') : t('common.account.english')}
+              label={t('common.account.email')}
+              value={user.email || t('common.account.notProvided')}
+              symbol="@"
+            />
+            <ProfileRow
+              label={t('common.account.phone')}
+              value={user.phone || t('common.account.notProvided')}
+              symbol="☎"
+            />
+            <ProfileRow
+              label={t('common.account.preferredLanguage')}
+              value={
+                user.preferredLanguage === 'AM'
+                  ? t('common.account.amharic')
+                  : t('common.account.english')
+              }
               symbol="文"
             />
 
             <View style={styles.sectionHeading}>
-              <Text style={styles.sectionTitle}>{t("common.account.verification")}</Text>
-              <Text style={styles.sectionCaption}>{t("common.account.accountSecurity")}</Text>
+              <Text style={styles.sectionTitle}>{t('common.account.verification')}</Text>
+              <Text style={styles.sectionCaption}>{t('common.account.accountSecurity')}</Text>
             </View>
 
-            <VerificationRow label={t("common.account.emailVerification")} verified={user.emailVerified} verifiedLabel={t("common.account.verified")} notVerifiedLabel={t("common.account.notVerified")} />
-            <VerificationRow label={t("common.account.phoneVerification")} verified={user.phoneVerified} verifiedLabel={t("common.account.verified")} notVerifiedLabel={t("common.account.notVerified")} />
+            <VerificationRow
+              label={t('common.account.emailVerification')}
+              verified={user.emailVerified}
+              verifiedLabel={t('common.account.verified')}
+              notVerifiedLabel={t('common.account.notVerified')}
+            />
+            <VerificationRow
+              label={t('common.account.phoneVerification')}
+              verified={user.phoneVerified}
+              verifiedLabel={t('common.account.verified')}
+              notVerifiedLabel={t('common.account.notVerified')}
+            />
 
             <View style={styles.sectionHeading}>
-              <Text style={styles.sectionTitle}>{t("common.account.activity")}</Text>
-              <Text style={styles.sectionCaption}>{t("common.account.quickAccess")}</Text>
+              <Text style={styles.sectionTitle}>{t('common.account.activity')}</Text>
+              <Text style={styles.sectionCaption}>{t('common.account.quickAccess')}</Text>
             </View>
 
             <TouchableOpacity
@@ -249,9 +273,9 @@ const { language, setLanguage, t } = useAppLanguage();
                 <Text style={styles.actionIconText}>▤</Text>
               </View>
               <View style={styles.actionContent}>
-                <Text style={styles.actionTitle}>{t("common.account.myBookings")}</Text>
+                <Text style={styles.actionTitle}>{t('common.account.myBookings')}</Text>
                 <Text style={styles.actionDescription}>
-                  {t("common.account.bookingsDescription")}
+                  {t('common.account.bookingsDescription')}
                 </Text>
               </View>
               <Text style={styles.actionArrow}>›</Text>
@@ -266,8 +290,10 @@ const { language, setLanguage, t } = useAppLanguage();
                 <Text style={styles.actionIconText}>♡</Text>
               </View>
               <View style={styles.actionContent}>
-                <Text style={styles.actionTitle}>{t("common.account.savedHotels")}</Text>
-                <Text style={styles.actionDescription}>{t("common.account.savedHotelsDescription")}</Text>
+                <Text style={styles.actionTitle}>{t('common.account.savedHotels')}</Text>
+                <Text style={styles.actionDescription}>
+                  {t('common.account.savedHotelsDescription')}
+                </Text>
               </View>
               <Text style={styles.actionArrow}>›</Text>
             </TouchableOpacity>
@@ -281,8 +307,25 @@ const { language, setLanguage, t } = useAppLanguage();
                 <Text style={styles.actionIconText}>⌕</Text>
               </View>
               <View style={styles.actionContent}>
-                <Text style={styles.actionTitle}>{t("common.account.discoverHotels")}</Text>
-                <Text style={styles.actionDescription}>{t("common.account.discoverDescription")}</Text>
+                <Text style={styles.actionTitle}>{t('common.account.discoverHotels')}</Text>
+                <Text style={styles.actionDescription}>
+                  {t('common.account.discoverDescription')}
+                </Text>
+              </View>
+              <Text style={styles.actionArrow}>›</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.actionCard}
+              activeOpacity={0.8}
+              onPress={() => router.push('/support')}
+            >
+              <View style={[styles.actionIcon, styles.supportIcon]}>
+                <Text style={styles.actionIconText}>?</Text>
+              </View>
+              <View style={styles.actionContent}>
+                <Text style={styles.actionTitle}>{t('support.title')}</Text>
+                <Text style={styles.actionDescription}>{t('support.subtitle')}</Text>
               </View>
               <Text style={styles.actionArrow}>›</Text>
             </TouchableOpacity>
@@ -298,7 +341,7 @@ const { language, setLanguage, t } = useAppLanguage();
               ) : (
                 <>
                   <Text style={styles.logoutIcon}>↪</Text>
-                  <Text style={styles.logoutButtonText}>{t("common.account.signOut")}</Text>
+                  <Text style={styles.logoutButtonText}>{t('common.account.signOut')}</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -312,7 +355,7 @@ const { language, setLanguage, t } = useAppLanguage();
                 activeOpacity={0.85}
               >
                 <Text style={[styles.modeText, mode === 'login' && styles.activeModeText]}>
-                  {t("common.account.signIn")}
+                  {t('common.account.signIn')}
                 </Text>
               </TouchableOpacity>
 
@@ -322,14 +365,16 @@ const { language, setLanguage, t } = useAppLanguage();
                 activeOpacity={0.85}
               >
                 <Text style={[styles.modeText, mode === 'register' && styles.activeModeText]}>
-                  {t("common.account.createAccount")}
+                  {t('common.account.createAccount')}
                 </Text>
               </TouchableOpacity>
             </View>
 
             <View style={styles.formIntro}>
               <Text style={styles.formHeading}>
-                {mode === 'login' ? t('common.account.welcomeHeading') : t('common.account.createHeading')}
+                {mode === 'login'
+                  ? t('common.account.welcomeHeading')
+                  : t('common.account.createHeading')}
               </Text>
               <Text style={styles.formSubtitle}>
                 {mode === 'login'
@@ -341,8 +386,8 @@ const { language, setLanguage, t } = useAppLanguage();
             {mode === 'register' && (
               <>
                 <FormField
-                  label={t("common.account.fullName")}
-                  placeholder={t("common.account.fullNamePlaceholder")}
+                  label={t('common.account.fullName')}
+                  placeholder={t('common.account.fullNamePlaceholder')}
                   value={fullName}
                   onChangeText={setFullName}
                   autoCapitalize="words"
@@ -350,7 +395,7 @@ const { language, setLanguage, t } = useAppLanguage();
                 />
 
                 <FormField
-                  label={t("common.account.emailOptional")}
+                  label={t('common.account.emailOptional')}
                   placeholder="you@example.com"
                   value={email}
                   onChangeText={setEmail}
@@ -360,7 +405,7 @@ const { language, setLanguage, t } = useAppLanguage();
                 />
 
                 <FormField
-                  label={t("common.account.phoneOptional")}
+                  label={t('common.account.phoneOptional')}
                   placeholder="09XXXXXXXX"
                   value={phone}
                   onChangeText={setPhone}
@@ -372,8 +417,8 @@ const { language, setLanguage, t } = useAppLanguage();
 
             {mode === 'login' && (
               <FormField
-                label={t("common.account.emailOrPhone")}
-                placeholder={t("common.account.identifierPlaceholder")}
+                label={t('common.account.emailOrPhone')}
+                placeholder={t('common.account.identifierPlaceholder')}
                 value={identifier}
                 onChangeText={setIdentifier}
                 autoCapitalize="none"
@@ -381,14 +426,14 @@ const { language, setLanguage, t } = useAppLanguage();
               />
             )}
 
-            <Text style={styles.fieldLabel}>{t("common.account.password")}</Text>
+            <Text style={styles.fieldLabel}>{t('common.account.password')}</Text>
             <View style={styles.passwordContainer}>
               <View style={styles.inputSymbol}>
                 <Text style={styles.inputSymbolText}>◆</Text>
               </View>
               <TextInput
                 style={styles.passwordInput}
-                placeholder={t("common.account.passwordPlaceholder")}
+                placeholder={t('common.account.passwordPlaceholder')}
                 placeholderTextColor="#9AA39D"
                 value={password}
                 onChangeText={setPassword}
@@ -400,9 +445,15 @@ const { language, setLanguage, t } = useAppLanguage();
               <TouchableOpacity
                 style={styles.passwordToggle}
                 onPress={() => setShowPassword((current) => !current)}
-                accessibilityLabel={showPassword ? t('common.account.hidePassword') : t('common.account.showPassword')}
+                accessibilityLabel={
+                  showPassword ? t('common.account.hidePassword') : t('common.account.showPassword')
+                }
               >
-                <Text style={styles.passwordToggleText}>{showPassword ? t('common.account.hidePassword') : t('common.account.showPassword')}</Text>
+                <Text style={styles.passwordToggleText}>
+                  {showPassword
+                    ? t('common.account.hidePassword')
+                    : t('common.account.showPassword')}
+                </Text>
               </TouchableOpacity>
             </View>
 
@@ -417,7 +468,9 @@ const { language, setLanguage, t } = useAppLanguage();
               ) : (
                 <>
                   <Text style={styles.primaryButtonText}>
-                    {mode === 'login' ? t('common.account.signInButton') : t('common.account.createAccount')}
+                    {mode === 'login'
+                      ? t('common.account.signInButton')
+                      : t('common.account.createAccount')}
                   </Text>
                   <Text style={styles.primaryButtonArrow}>→</Text>
                 </>
@@ -426,7 +479,9 @@ const { language, setLanguage, t } = useAppLanguage();
 
             <View style={styles.formFooter}>
               <Text style={styles.switchText}>
-                {mode === 'login' ? t('common.account.noAccount') : t('common.account.alreadyHaveAccount')}
+                {mode === 'login'
+                  ? t('common.account.noAccount')
+                  : t('common.account.alreadyHaveAccount')}
               </Text>
               <TouchableOpacity onPress={() => switchMode(mode === 'login' ? 'register' : 'login')}>
                 <Text style={styles.switchAction}>
@@ -437,15 +492,13 @@ const { language, setLanguage, t } = useAppLanguage();
 
             <View style={styles.securityNote}>
               <Text style={styles.securityIcon}>✓</Text>
-              <Text style={styles.securityText}>{t("common.account.securityNote")}</Text>
+              <Text style={styles.securityText}>{t('common.account.securityNote')}</Text>
             </View>
           </View>
         )}
 
-
-
         <Text style={styles.footerText}>HOTEL BOOKING PLATFORM</Text>
-        <Text style={styles.footerSubtext}>{t("common.account.footer")}</Text>
+        <Text style={styles.footerSubtext}>{t('common.account.footer')}</Text>
       </ScrollView>
       <BottomTabBar />
     </KeyboardAvoidingView>
@@ -800,6 +853,9 @@ const styles = StyleSheet.create({
   exploreIcon: {
     backgroundColor: '#F6F0E5',
   },
+  supportIcon: {
+    backgroundColor: '#EAF2ED',
+  },
   actionIconText: {
     color: COLORS.primary,
     fontSize: 21,
@@ -994,6 +1050,25 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '900',
     marginLeft: 5,
+  },
+  languageCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 22,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  languageTitle: {
+    color: COLORS.text,
+    fontSize: 14,
+    fontWeight: '800',
+    marginBottom: 5,
+  },
+  languageDescription: {
+    color: COLORS.muted,
+    fontSize: 12,
+    marginBottom: 12,
   },
   securityNote: {
     flexDirection: 'row',
