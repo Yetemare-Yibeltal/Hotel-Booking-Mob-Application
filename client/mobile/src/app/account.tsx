@@ -16,6 +16,23 @@ import { getCurrentUser, login, logout, register, type AuthProfile } from '../se
 
 type AuthMode = 'login' | 'register';
 
+const COLORS = {
+  primary: '#174B3A',
+  primaryDark: '#10382C',
+  primaryLight: '#E9F1ED',
+  gold: '#C49A45',
+  background: '#F5F7F5',
+  surface: '#FFFFFF',
+  text: '#1D2924',
+  muted: '#758078',
+  border: '#E5EAE6',
+  success: '#24835B',
+  successLight: '#E9F5EE',
+  danger: '#B54747',
+  dangerLight: '#FCEEEE',
+  white: '#FFFFFF',
+};
+
 export default function AccountScreen() {
   const router = useRouter();
 
@@ -26,6 +43,7 @@ export default function AccountScreen() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
 
@@ -120,11 +138,20 @@ export default function AccountScreen() {
     }
   };
 
+  const switchMode = (nextMode: AuthMode) => {
+    setMode(nextMode);
+    setPassword('');
+    setShowPassword(false);
+  };
+
   if (checkingSession) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#B68A45" />
-        <Text style={styles.loadingText}>Checking your account...</Text>
+        <View style={styles.loadingIcon}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+        <Text style={styles.loadingTitle}>Preparing your account</Text>
+        <Text style={styles.loadingText}>Please wait a moment...</Text>
       </View>
     );
   }
@@ -139,57 +166,129 @@ export default function AccountScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <Text style={styles.brand}>HOTEL BOOKING PLATFORM</Text>
-          <Text style={styles.heading}>Your Account</Text>
-          <Text style={styles.subtitle}>Manage your stays and personal information.</Text>
+        <View style={styles.topBar}>
+          <View>
+            <Text style={styles.brand}>HOTEL BOOKING PLATFORM</Text>
+            <View style={styles.brandUnderline} />
+          </View>
+          <View style={styles.topBadge}>
+            <Text style={styles.topBadgeText}>ACCOUNT</Text>
+          </View>
+        </View>
+
+        <View style={styles.headingArea}>
+          <Text style={styles.eyebrow}>{user ? 'WELCOME BACK' : 'YOUR PERSONAL SPACE'}</Text>
+          <Text style={styles.heading}>{user ? 'Your Account' : 'Stay connected.'}</Text>
+          <Text style={styles.subtitle}>
+            {user
+              ? 'Manage your profile, saved hotels and reservations.'
+              : 'Sign in or create an account to manage your hotel stays.'}
+          </Text>
         </View>
 
         {user ? (
           <View style={styles.profileCard}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{user.fullName.charAt(0).toUpperCase()}</Text>
+            <View style={styles.profileHero}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{user.fullName.charAt(0).toUpperCase()}</Text>
+              </View>
+
+              <View style={styles.profileIdentity}>
+                <Text style={styles.profileName}>{user.fullName}</Text>
+                <Text style={styles.profileSubtitle}>Hotel Booking Platform customer</Text>
+                <View style={styles.memberBadge}>
+                  <View style={styles.memberDot} />
+                  <Text style={styles.memberBadgeText}>Account active</Text>
+                </View>
+              </View>
             </View>
 
-            <Text style={styles.profileName}>{user.fullName}</Text>
-            <Text style={styles.profileSubtitle}>Hotel Booking Platform customer</Text>
+            <View style={styles.sectionHeading}>
+              <Text style={styles.sectionTitle}>Personal information</Text>
+              <Text style={styles.sectionCaption}>YOUR PROFILE</Text>
+            </View>
 
-            <View style={styles.divider} />
-
-            <ProfileRow label="Email" value={user.email || 'Not provided'} />
-            <ProfileRow label="Phone" value={user.phone || 'Not provided'} />
+            <ProfileRow label="Email address" value={user.email || 'Not provided'} symbol="@" />
+            <ProfileRow label="Phone number" value={user.phone || 'Not provided'} symbol="☎" />
             <ProfileRow
-              label="Language"
+              label="Preferred language"
               value={user.preferredLanguage === 'AM' ? 'Amharic' : 'English'}
-            />
-            <ProfileRow
-              label="Email verification"
-              value={user.emailVerified ? 'Verified' : 'Not verified'}
-            />
-            <ProfileRow
-              label="Phone verification"
-              value={user.phoneVerified ? 'Verified' : 'Not verified'}
+              symbol="文"
             />
 
-            <TouchableOpacity
-              style={styles.secondaryButton}
-              onPress={() => router.push('/favorites')}
-            >
-              <Text style={styles.secondaryButtonText}>View saved hotels</Text>
-            </TouchableOpacity>
+            <View style={styles.sectionHeading}>
+              <Text style={styles.sectionTitle}>Verification</Text>
+              <Text style={styles.sectionCaption}>ACCOUNT SECURITY</Text>
+            </View>
+
+            <VerificationRow label="Email verification" verified={user.emailVerified} />
+            <VerificationRow label="Phone verification" verified={user.phoneVerified} />
+
+            <View style={styles.sectionHeading}>
+              <Text style={styles.sectionTitle}>Your activity</Text>
+              <Text style={styles.sectionCaption}>QUICK ACCESS</Text>
+            </View>
 
             <TouchableOpacity
-              style={styles.secondaryButton}
+              style={styles.actionCard}
+              activeOpacity={0.8}
               onPress={() => router.push('/my-bookings')}
             >
-              <Text style={styles.secondaryButtonText}>View my bookings</Text>
+              <View style={styles.actionIcon}>
+                <Text style={styles.actionIconText}>▤</Text>
+              </View>
+              <View style={styles.actionContent}>
+                <Text style={styles.actionTitle}>My bookings</Text>
+                <Text style={styles.actionDescription}>
+                  View your reservations and stay details.
+                </Text>
+              </View>
+              <Text style={styles.actionArrow}>›</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} disabled={loading}>
+            <TouchableOpacity
+              style={styles.actionCard}
+              activeOpacity={0.8}
+              onPress={() => router.push('/favorites')}
+            >
+              <View style={[styles.actionIcon, styles.favoriteIcon]}>
+                <Text style={styles.actionIconText}>♡</Text>
+              </View>
+              <View style={styles.actionContent}>
+                <Text style={styles.actionTitle}>Saved hotels</Text>
+                <Text style={styles.actionDescription}>Find the hotels you have saved.</Text>
+              </View>
+              <Text style={styles.actionArrow}>›</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.actionCard}
+              activeOpacity={0.8}
+              onPress={() => router.push('/explore')}
+            >
+              <View style={[styles.actionIcon, styles.exploreIcon]}>
+                <Text style={styles.actionIconText}>⌕</Text>
+              </View>
+              <View style={styles.actionContent}>
+                <Text style={styles.actionTitle}>Discover hotels</Text>
+                <Text style={styles.actionDescription}>Explore hotels and available rooms.</Text>
+              </View>
+              <Text style={styles.actionArrow}>›</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.logoutButton}
+              onPress={handleLogout}
+              disabled={loading}
+              activeOpacity={0.85}
+            >
               {loading ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={COLORS.white} />
               ) : (
-                <Text style={styles.logoutButtonText}>Sign Out</Text>
+                <>
+                  <Text style={styles.logoutIcon}>↪</Text>
+                  <Text style={styles.logoutButtonText}>Sign out</Text>
+                </>
               )}
             </TouchableOpacity>
           </View>
@@ -198,380 +297,793 @@ export default function AccountScreen() {
             <View style={styles.modeSwitch}>
               <TouchableOpacity
                 style={[styles.modeButton, mode === 'login' && styles.activeModeButton]}
-                onPress={() => setMode('login')}
+                onPress={() => switchMode('login')}
+                activeOpacity={0.85}
               >
                 <Text style={[styles.modeText, mode === 'login' && styles.activeModeText]}>
-                  Sign In
+                  Sign in
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 style={[styles.modeButton, mode === 'register' && styles.activeModeButton]}
-                onPress={() => setMode('register')}
+                onPress={() => switchMode('register')}
+                activeOpacity={0.85}
               >
                 <Text style={[styles.modeText, mode === 'register' && styles.activeModeText]}>
-                  Create Account
+                  Create account
                 </Text>
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.formHeading}>
-              {mode === 'login' ? 'Welcome Back' : 'Join Hotel Booking Platform'}
-            </Text>
-
-            <Text style={styles.formSubtitle}>
-              {mode === 'login'
-                ? 'Sign in to manage your hotel bookings.'
-                : 'Create an account to enjoy a better booking experience.'}
-            </Text>
+            <View style={styles.formIntro}>
+              <Text style={styles.formHeading}>
+                {mode === 'login' ? 'Welcome back' : 'Create your account'}
+              </Text>
+              <Text style={styles.formSubtitle}>
+                {mode === 'login'
+                  ? 'Enter your details to access your bookings and saved hotels.'
+                  : 'Join us and make your next hotel stay easier to manage.'}
+              </Text>
+            </View>
 
             {mode === 'register' && (
               <>
-                <Text style={styles.label}>Full Name</Text>
-                <TextInput
-                  style={styles.input}
+                <FormField
+                  label="Full name"
                   placeholder="Enter your full name"
-                  placeholderTextColor="#999999"
                   value={fullName}
                   onChangeText={setFullName}
                   autoCapitalize="words"
+                  symbol="●"
                 />
 
-                <Text style={styles.label}>Email Address (optional)</Text>
-                <TextInput
-                  style={styles.input}
+                <FormField
+                  label="Email address (optional)"
                   placeholder="you@example.com"
-                  placeholderTextColor="#999999"
                   value={email}
                   onChangeText={setEmail}
                   keyboardType="email-address"
                   autoCapitalize="none"
+                  symbol="@"
                 />
 
-                <Text style={styles.label}>Phone Number (optional)</Text>
-                <TextInput
-                  style={styles.input}
+                <FormField
+                  label="Phone number (optional)"
                   placeholder="09XXXXXXXX"
-                  placeholderTextColor="#999999"
                   value={phone}
                   onChangeText={setPhone}
                   keyboardType="phone-pad"
+                  symbol="☎"
                 />
               </>
             )}
 
             {mode === 'login' && (
-              <>
-                <Text style={styles.label}>Email or Phone Number</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Enter email or phone"
-                  placeholderTextColor="#999999"
-                  value={identifier}
-                  onChangeText={setIdentifier}
-                  autoCapitalize="none"
-                />
-              </>
+              <FormField
+                label="Email or phone number"
+                placeholder="Enter your email or phone"
+                value={identifier}
+                onChangeText={setIdentifier}
+                autoCapitalize="none"
+                symbol="@"
+              />
             )}
 
-            <Text style={styles.label}>Password</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="At least 8 characters"
-              placeholderTextColor="#999999"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              autoCapitalize="none"
-            />
+            <Text style={styles.fieldLabel}>Password</Text>
+            <View style={styles.passwordContainer}>
+              <View style={styles.inputSymbol}>
+                <Text style={styles.inputSymbolText}>◆</Text>
+              </View>
+              <TextInput
+                style={styles.passwordInput}
+                placeholder="At least 8 characters"
+                placeholderTextColor="#9AA39D"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoCorrect={false}
+                textContentType={mode === 'login' ? 'password' : 'newPassword'}
+              />
+              <TouchableOpacity
+                style={styles.passwordToggle}
+                onPress={() => setShowPassword((current) => !current)}
+                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+              >
+                <Text style={styles.passwordToggleText}>{showPassword ? 'HIDE' : 'SHOW'}</Text>
+              </TouchableOpacity>
+            </View>
 
             <TouchableOpacity
-              style={styles.primaryButton}
+              style={[styles.primaryButton, loading && styles.disabledButton]}
               onPress={handleAuthentication}
               disabled={loading}
+              activeOpacity={0.85}
             >
               {loading ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={COLORS.white} />
               ) : (
-                <Text style={styles.primaryButtonText}>
-                  {mode === 'login' ? 'Sign In' : 'Create Account'}
-                </Text>
+                <>
+                  <Text style={styles.primaryButtonText}>
+                    {mode === 'login' ? 'Sign in to your account' : 'Create account'}
+                  </Text>
+                  <Text style={styles.primaryButtonArrow}>→</Text>
+                </>
               )}
             </TouchableOpacity>
 
-            <Text style={styles.switchText}>
-              {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}
-            </Text>
-
-            <TouchableOpacity onPress={() => setMode(mode === 'login' ? 'register' : 'login')}>
-              <Text style={styles.switchAction}>
-                {mode === 'login' ? 'Create an account' : 'Sign in instead'}
+            <View style={styles.formFooter}>
+              <Text style={styles.switchText}>
+                {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}
               </Text>
-            </TouchableOpacity>
+              <TouchableOpacity onPress={() => switchMode(mode === 'login' ? 'register' : 'login')}>
+                <Text style={styles.switchAction}>
+                  {mode === 'login' ? 'Create one' : 'Sign in'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.securityNote}>
+              <Text style={styles.securityIcon}>✓</Text>
+              <Text style={styles.securityText}>Your account information is handled securely.</Text>
+            </View>
           </View>
         )}
 
         <View style={styles.bottomNavigation}>
-          <TouchableOpacity onPress={() => router.replace('/')}>
-            <Text style={styles.navText}>Home</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={() => router.push('/explore')}>
-            <Text style={styles.navText}>Explore</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={() => router.push('/favorites')}>
-            <Text style={styles.navText}>Favorites</Text>
-          </TouchableOpacity>
-
-          <Text style={styles.activeNavText}>Account</Text>
+          <NavItem label="Home" symbol="⌂" onPress={() => router.replace('/')} />
+          <NavItem label="Explore" symbol="⌕" onPress={() => router.push('/explore')} />
+          <NavItem label="Favorites" symbol="♡" onPress={() => router.push('/favorites')} />
+          <NavItem label="Account" symbol="●" active />
         </View>
+
+        <Text style={styles.footerText}>HOTEL BOOKING PLATFORM</Text>
+        <Text style={styles.footerSubtext}>Discover your next comfortable stay.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-function ProfileRow({ label, value }: { label: string; value: string }) {
+function FormField({
+  label,
+  placeholder,
+  value,
+  onChangeText,
+  keyboardType,
+  autoCapitalize,
+  symbol,
+}: {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChangeText: (value: string) => void;
+  keyboardType?: 'default' | 'email-address' | 'phone-pad';
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  symbol: string;
+}) {
+  return (
+    <>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <View style={styles.inputContainer}>
+        <View style={styles.inputSymbol}>
+          <Text style={styles.inputSymbolText}>{symbol}</Text>
+        </View>
+        <TextInput
+          style={styles.input}
+          placeholder={placeholder}
+          placeholderTextColor="#9AA39D"
+          value={value}
+          onChangeText={onChangeText}
+          keyboardType={keyboardType || 'default'}
+          autoCapitalize={autoCapitalize || 'sentences'}
+          autoCorrect={false}
+        />
+      </View>
+    </>
+  );
+}
+
+function ProfileRow({ label, value, symbol }: { label: string; value: string; symbol: string }) {
   return (
     <View style={styles.profileRow}>
-      <Text style={styles.profileLabel}>{label}</Text>
-      <Text style={styles.profileValue}>{value}</Text>
+      <View style={styles.profileRowSymbol}>
+        <Text style={styles.profileRowSymbolText}>{symbol}</Text>
+      </View>
+      <View style={styles.profileRowContent}>
+        <Text style={styles.profileLabel}>{label}</Text>
+        <Text style={styles.profileValue}>{value}</Text>
+      </View>
     </View>
+  );
+}
+
+function VerificationRow({ label, verified }: { label: string; verified: boolean }) {
+  return (
+    <View style={styles.verificationRow}>
+      <Text style={styles.verificationLabel}>{label}</Text>
+      <View
+        style={[styles.verificationBadge, verified ? styles.verifiedBadge : styles.unverifiedBadge]}
+      >
+        <Text
+          style={[
+            styles.verificationBadgeText,
+            verified ? styles.verifiedText : styles.unverifiedText,
+          ]}
+        >
+          {verified ? '✓ Verified' : 'Not verified'}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function NavItem({
+  label,
+  symbol,
+  active,
+  onPress,
+}: {
+  label: string;
+  symbol: string;
+  active?: boolean;
+  onPress?: () => void;
+}) {
+  const content = (
+    <>
+      <Text style={[styles.navSymbol, active && styles.activeNavSymbol]}>{symbol}</Text>
+      <Text style={[styles.navText, active && styles.activeNavText]}>{label}</Text>
+    </>
+  );
+
+  if (active) {
+    return <View style={styles.navItem}>{content}</View>;
+  }
+
+  return (
+    <TouchableOpacity style={styles.navItem} onPress={onPress} activeOpacity={0.7}>
+      {content}
+    </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#F8F7F4',
+    backgroundColor: COLORS.background,
   },
   content: {
     flexGrow: 1,
     paddingHorizontal: 22,
-    paddingTop: 55,
-    paddingBottom: 30,
+    paddingTop: Platform.OS === 'android' ? 38 : 58,
+    paddingBottom: 28,
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
   },
   centered: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F8F7F4',
+    backgroundColor: COLORS.background,
+    padding: 24,
+  },
+  loadingIcon: {
+    width: 68,
+    height: 68,
+    borderRadius: 22,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 18,
+  },
+  loadingTitle: {
+    color: COLORS.text,
+    fontSize: 18,
+    fontWeight: '800',
   },
   loadingText: {
-    marginTop: 14,
-    color: '#777777',
-    fontSize: 14,
+    color: COLORS.muted,
+    fontSize: 13,
+    marginTop: 8,
   },
-  header: {
-    marginBottom: 28,
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 34,
   },
   brand: {
-    color: '#B68A45',
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 3,
+    color: COLORS.primary,
+    fontSize: 12,
+    fontWeight: '900',
+    letterSpacing: 1.5,
   },
-  heading: {
-    color: '#25231F',
-    fontSize: 32,
-    fontWeight: '800',
-    marginTop: 12,
+  brandUnderline: {
+    width: 36,
+    height: 3,
+    backgroundColor: COLORS.gold,
+    borderRadius: 3,
+    marginTop: 7,
   },
-  subtitle: {
-    color: '#77736B',
-    fontSize: 14,
-    marginTop: 8,
-    lineHeight: 21,
-  },
-  formCard: {
-    backgroundColor: '#FFFFFF',
+  topBadge: {
+    backgroundColor: COLORS.primaryLight,
     borderRadius: 20,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#EDEAE4',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
-  modeSwitch: {
-    flexDirection: 'row',
-    backgroundColor: '#F4F2ED',
-    borderRadius: 12,
-    padding: 4,
+  topBadgeText: {
+    color: COLORS.primary,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.1,
+  },
+  headingArea: {
     marginBottom: 25,
   },
-  modeButton: {
-    flex: 1,
-    paddingVertical: 12,
-    alignItems: 'center',
-    borderRadius: 9,
+  eyebrow: {
+    color: COLORS.gold,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 2,
+    marginBottom: 9,
   },
-  activeModeButton: {
-    backgroundColor: '#FFFFFF',
+  heading: {
+    color: COLORS.primaryDark,
+    fontSize: 32,
+    lineHeight: 39,
+    fontWeight: '900',
+    letterSpacing: -0.8,
   },
-  modeText: {
-    color: '#77736B',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  activeModeText: {
-    color: '#9C7135',
-  },
-  formHeading: {
-    color: '#25231F',
-    fontSize: 23,
-    fontWeight: '800',
-  },
-  formSubtitle: {
-    color: '#77736B',
-    fontSize: 13,
-    lineHeight: 20,
-    marginTop: 7,
-    marginBottom: 22,
-  },
-  label: {
-    color: '#39362F',
-    fontSize: 13,
-    fontWeight: '700',
-    marginBottom: 8,
-    marginTop: 13,
-  },
-  input: {
-    height: 51,
-    borderWidth: 1,
-    borderColor: '#E6E2DA',
-    borderRadius: 11,
-    paddingHorizontal: 14,
-    color: '#25231F',
+  subtitle: {
+    color: COLORS.muted,
     fontSize: 14,
-    backgroundColor: '#FFFFFF',
-  },
-  primaryButton: {
-    height: 53,
-    backgroundColor: '#A77B3E',
-    borderRadius: 11,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 25,
-  },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  switchText: {
-    textAlign: 'center',
-    color: '#77736B',
-    fontSize: 13,
-    marginTop: 22,
-  },
-  switchAction: {
-    textAlign: 'center',
-    color: '#A77B3E',
-    fontSize: 14,
-    fontWeight: '800',
-    marginTop: 7,
+    lineHeight: 22,
+    marginTop: 9,
+    maxWidth: 440,
   },
   profileCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 22,
+    backgroundColor: COLORS.surface,
+    borderRadius: 24,
+    padding: 20,
     borderWidth: 1,
-    borderColor: '#EDEAE4',
+    borderColor: COLORS.border,
+  },
+  profileHero: {
+    flexDirection: 'row',
     alignItems: 'center',
+    paddingBottom: 23,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+    marginBottom: 22,
   },
   avatar: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: '#F0E5D3',
+    width: 68,
+    height: 68,
+    borderRadius: 23,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    marginRight: 15,
+    borderWidth: 3,
+    borderColor: '#E6EFE9',
   },
   avatarText: {
-    color: '#A77B3E',
-    fontSize: 30,
-    fontWeight: '800',
+    color: COLORS.white,
+    fontSize: 28,
+    fontWeight: '900',
+  },
+  profileIdentity: {
+    flex: 1,
   },
   profileName: {
-    color: '#25231F',
-    fontSize: 22,
-    fontWeight: '800',
-    marginTop: 15,
+    color: COLORS.text,
+    fontSize: 19,
+    fontWeight: '900',
   },
   profileSubtitle: {
-    color: '#77736B',
-    fontSize: 13,
+    color: COLORS.muted,
+    fontSize: 12,
     marginTop: 5,
   },
-  divider: {
-    height: 1,
-    backgroundColor: '#EDEAE4',
-    width: '100%',
-    marginVertical: 22,
+  memberBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: COLORS.successLight,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 20,
+    marginTop: 9,
   },
-  profileRow: {
-    width: '100%',
+  memberDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.success,
+    marginRight: 6,
+  },
+  memberBadgeText: {
+    color: COLORS.success,
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  sectionHeading: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 13,
+  },
+  sectionTitle: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  sectionCaption: {
+    color: COLORS.muted,
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.9,
+  },
+  profileRow: {
+    flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1EFEA',
+    borderBottomColor: '#F0F2F0',
+  },
+  profileRowSymbol: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  profileRowSymbolText: {
+    color: COLORS.primary,
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  profileRowContent: {
+    flex: 1,
   },
   profileLabel: {
-    color: '#77736B',
-    fontSize: 13,
+    color: COLORS.muted,
+    fontSize: 11,
+    fontWeight: '600',
   },
   profileValue: {
-    color: '#39362F',
+    color: COLORS.text,
     fontSize: 13,
-    fontWeight: '600',
-    maxWidth: '58%',
-    textAlign: 'right',
-  },
-  secondaryButton: {
-    width: '100%',
-    paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: '#A77B3E',
-    borderRadius: 11,
-    alignItems: 'center',
-    marginTop: 25,
-  },
-  secondaryButtonText: {
-    color: '#A77B3E',
-    fontSize: 14,
     fontWeight: '700',
+    marginTop: 4,
+  },
+  verificationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F2F0',
+  },
+  verificationLabel: {
+    color: COLORS.text,
+    fontSize: 12,
+    fontWeight: '600',
+    flex: 1,
+    marginRight: 8,
+  },
+  verificationBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  verifiedBadge: {
+    backgroundColor: COLORS.successLight,
+  },
+  unverifiedBadge: {
+    backgroundColor: COLORS.dangerLight,
+  },
+  verificationBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  verifiedText: {
+    color: COLORS.success,
+  },
+  unverifiedText: {
+    color: COLORS.danger,
+  },
+  actionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FAFBFA',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 16,
+    padding: 13,
+    marginBottom: 10,
+  },
+  actionIcon: {
+    width: 43,
+    height: 43,
+    borderRadius: 14,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  favoriteIcon: {
+    backgroundColor: '#F9EFEF',
+  },
+  exploreIcon: {
+    backgroundColor: '#F6F0E5',
+  },
+  actionIconText: {
+    color: COLORS.primary,
+    fontSize: 21,
+    fontWeight: '800',
+  },
+  actionContent: {
+    flex: 1,
+  },
+  actionTitle: {
+    color: COLORS.text,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  actionDescription: {
+    color: COLORS.muted,
+    fontSize: 11,
+    marginTop: 4,
+    lineHeight: 16,
+  },
+  actionArrow: {
+    color: COLORS.primary,
+    fontSize: 25,
+    fontWeight: '500',
+    marginLeft: 8,
   },
   logoutButton: {
-    width: '100%',
-    height: 51,
-    backgroundColor: '#39362F',
+    minHeight: 52,
+    borderRadius: 15,
+    backgroundColor: COLORS.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 22,
+  },
+  logoutIcon: {
+    color: COLORS.white,
+    fontSize: 20,
+    marginRight: 9,
+  },
+  logoutButtonText: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  formCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 24,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  modeSwitch: {
+    flexDirection: 'row',
+    backgroundColor: '#F0F3F0',
+    borderRadius: 14,
+    padding: 4,
+    marginBottom: 24,
+  },
+  modeButton: {
+    flex: 1,
+    minHeight: 43,
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 12,
+    paddingHorizontal: 5,
   },
-  logoutButtonText: {
-    color: '#FFFFFF',
+  activeModeButton: {
+    backgroundColor: COLORS.primary,
+  },
+  modeText: {
+    color: COLORS.muted,
+    fontSize: 12,
     fontWeight: '800',
+  },
+  activeModeText: {
+    color: COLORS.white,
+  },
+  formIntro: {
+    marginBottom: 23,
+  },
+  formHeading: {
+    color: COLORS.primaryDark,
+    fontSize: 23,
+    fontWeight: '900',
+    letterSpacing: -0.4,
+  },
+  formSubtitle: {
+    color: COLORS.muted,
+    fontSize: 12,
+    lineHeight: 19,
+    marginTop: 8,
+  },
+  fieldLabel: {
+    color: COLORS.text,
+    fontSize: 12,
+    fontWeight: '800',
+    marginBottom: 8,
+    marginTop: 13,
+  },
+  inputContainer: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: '#FBFCFB',
+    borderRadius: 13,
+    paddingHorizontal: 12,
+  },
+  inputSymbol: {
+    width: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+  },
+  inputSymbolText: {
+    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    color: COLORS.text,
+    fontSize: 13,
+    paddingVertical: 13,
+  },
+  passwordContainer: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: '#FBFCFB',
+    borderRadius: 13,
+    paddingHorizontal: 12,
+  },
+  passwordInput: {
+    flex: 1,
+    minWidth: 0,
+    color: COLORS.text,
+    fontSize: 13,
+    paddingVertical: 13,
+  },
+  passwordToggle: {
+    paddingVertical: 10,
+    paddingHorizontal: 5,
+  },
+  passwordToggleText: {
+    color: COLORS.primary,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 0.5,
+  },
+  primaryButton: {
+    minHeight: 54,
+    backgroundColor: COLORS.primary,
+    borderRadius: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 25,
+    paddingHorizontal: 16,
+  },
+  disabledButton: {
+    opacity: 0.7,
+  },
+  primaryButtonText: {
+    color: COLORS.white,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  primaryButtonArrow: {
+    color: COLORS.white,
+    fontSize: 19,
+    marginLeft: 12,
+    fontWeight: '700',
+  },
+  formFooter: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    marginTop: 22,
+  },
+  switchText: {
+    color: COLORS.muted,
+    fontSize: 12,
+  },
+  switchAction: {
+    color: COLORS.primary,
+    fontSize: 12,
+    fontWeight: '900',
+    marginLeft: 5,
+  },
+  securityNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 11,
+    padding: 11,
+    marginTop: 21,
+  },
+  securityIcon: {
+    color: COLORS.success,
     fontSize: 14,
+    fontWeight: '900',
+    marginRight: 8,
+  },
+  securityText: {
+    color: COLORS.primary,
+    fontSize: 10,
+    fontWeight: '600',
   },
   bottomNavigation: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'space-around',
     alignItems: 'center',
-    marginTop: 35,
-    paddingVertical: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#E9E5DD',
+    backgroundColor: COLORS.surface,
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingVertical: 12,
+    marginTop: 30,
+  },
+  navItem: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 58,
+    paddingHorizontal: 4,
+  },
+  navSymbol: {
+    color: COLORS.muted,
+    fontSize: 21,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  activeNavSymbol: {
+    color: COLORS.primary,
   },
   navText: {
-    color: '#89857D',
-    fontSize: 12,
-    fontWeight: '600',
+    color: COLORS.muted,
+    fontSize: 10,
+    fontWeight: '700',
   },
   activeNavText: {
-    color: '#A77B3E',
-    fontSize: 12,
-    fontWeight: '800',
+    color: COLORS.primary,
+    fontWeight: '900',
+  },
+  footerText: {
+    color: COLORS.primary,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.5,
+    textAlign: 'center',
+    marginTop: 25,
+  },
+  footerSubtext: {
+    color: COLORS.muted,
+    fontSize: 10,
+    textAlign: 'center',
+    marginTop: 5,
   },
 });
