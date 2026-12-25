@@ -8,3 +8,10 @@ export { TextInput } from './TextInput';
 export type { AppTextInputProps } from './TextInput';
 
 export { StatusBadge } from './StatusBadge';
+export { PasswordInput } from './PasswordInput';
+export { SearchBar } from './SearchBar';
+export type { SearchBarProps } from './SearchBar';
+export { PriceDisplay } from './PriceDisplay';
+export type { PriceDisplayProps } from './PriceDisplay';
+export { RatingStars } from './RatingStars';
+export type { RatingStarsProps } from './RatingStars';
