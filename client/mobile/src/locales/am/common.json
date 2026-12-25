@@ -75,5 +75,11 @@
     "signedOutMessage": "በተሳካ ሁኔታ ከመለያዎ ወጥተዋል።",
     "signOutFailed": "መውጣት አልተሳካም",
     "tryAgain": "እባክዎ እንደገና ይሞክሩ።"
+  },
+  "navigation": {
+    "home": "መነሻ",
+    "explore": "ፈልግ",
+    "favorites": "ተወዳጆች",
+    "account": "መለያ"
   }
 }
