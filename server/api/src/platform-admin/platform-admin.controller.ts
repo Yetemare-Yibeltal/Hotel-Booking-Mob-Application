@@ -28,6 +28,8 @@ import {
   type CreatePlatformHotelInput,
 } from './platform-hotel-creation.service';
 import { PlatformHotelStatusService } from './platform-hotel-status.service';
+import { PlatformHotelProfileService } from './platform-hotel-profile.service';
+import { UpdatePlatformHotelProfileDto } from './dto/update-platform-hotel-profile.dto';
 import {
   PlatformHotelStaffService,
   type AssignPlatformHotelStaffInput,
@@ -64,6 +66,7 @@ export class PlatformAdminController {
     private readonly platformAdminService: PlatformAdminService,
     private readonly platformHotelsService: PlatformHotelsService,
     private readonly platformHotelCreationService: PlatformHotelCreationService,
+    private readonly platformHotelProfileService: PlatformHotelProfileService,
     private readonly platformHotelStatusService: PlatformHotelStatusService,
     private readonly platformBookingsService: PlatformBookingsService,
     private readonly platformPaymentsService: PlatformPaymentsService,
@@ -117,6 +120,16 @@ export class PlatformAdminController {
   @ApiOperation({ summary: 'Get complete hotel details for platform administration' })
   getHotel(@Param('hotelId', ParseUUIDPipe) hotelId: string) {
     return this.platformHotelsService.getById(hotelId);
+  }
+
+  @Patch('hotels/:hotelId')
+  @ApiOperation({ summary: 'Update a hotel profile for platform administration' })
+  updateHotelProfile(
+    @Param('hotelId', ParseUUIDPipe) hotelId: string,
+    @Body() body: UpdatePlatformHotelProfileDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.platformHotelProfileService.update(hotelId, user.id, body);
   }
 
   @Get('hotels/:hotelId/staff/users')
