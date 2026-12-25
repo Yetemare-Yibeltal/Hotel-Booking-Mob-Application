@@ -18,6 +18,7 @@ import { getFavoriteHotelIds, saveFavoriteHotelIds } from '../services/favorites
 import HotelCard from '../components/cards/HotelCard';
 import BottomTabBar from '../components/navigation/BottomTabBar';
 import { colors, radius, spacing, fontSize, fontWeight } from '../theme';
+import LoadingSkeleton from '../components/feedback/LoadingSkeleton';
 import { useAppLanguage } from '../hooks/useAppLanguage';
 
 const CATEGORIES = ['All', 'Luxury', 'Resort', 'Business', 'Budget'];
@@ -252,10 +253,7 @@ function getHotelCategory(hotel: Hotel): string {
         </View>
 
         {loading ? (
-          <View style={styles.stateContainer}>
-            <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={styles.stateText}>{t('common.explore.loading')}</Text>
-          </View>
+          <LoadingSkeleton variant="hotel" count={2} />
         ) : error ? (
           <View style={styles.stateCard}>
             <Text style={styles.stateIcon}>!</Text>
