@@ -11,6 +11,8 @@ import { PlatformHotelCreationService } from './platform-hotel-creation.service'
 import { PlatformHotelProfileService } from './platform-hotel-profile.service';
 import { PlatformHotelStatusService } from './platform-hotel-status.service';
 import { PlatformHotelStaffService } from './platform-hotel-staff.service';
+import { PlatformHotelRoomTypesController } from './platform-hotel-room-types.controller';
+import { PlatformHotelRoomTypesService } from './platform-hotel-room-types.service';
 import { PlatformHotelsService } from './platform-hotels.service';
 import { PlatformPaymentsService } from './platform-payments.service';
 import { PlatformRefundsService } from './platform-refunds.service';
@@ -18,7 +20,7 @@ import { PlatformRolesService } from './platform-roles.service';
 
 @Module({
   imports: [AuthModule],
-  controllers: [PlatformAdminController],
+  controllers: [PlatformAdminController, PlatformHotelRoomTypesController],
   providers: [
     PlatformAdminGuard,
     PlatformAuditLogService,
@@ -28,6 +30,7 @@ import { PlatformRolesService } from './platform-roles.service';
     PlatformHotelProfileService,
     PlatformHotelStatusService,
     PlatformHotelStaffService,
+    PlatformHotelRoomTypesService,
     PlatformBookingsService,
     PlatformPaymentsService,
     PlatformRefundsService,
