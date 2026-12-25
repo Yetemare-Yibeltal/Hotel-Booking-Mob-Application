@@ -124,7 +124,7 @@ export default function PaymentScreen() {
         }
       >
         <View style={styles.header}>
-          <Text style={styles.eyebrow}>GRACE HOTEL</Text>
+          <Text style={styles.eyebrow}>HOTEL BOOKING PLATFORM</Text>
           <Text style={styles.title}>Complete your reservation</Text>
           <Text style={styles.subtitle}>
             Choose how you would like to pay for your booking.
