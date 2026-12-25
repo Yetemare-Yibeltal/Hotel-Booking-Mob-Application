@@ -192,7 +192,7 @@ export default function PlatformHotelsPage() {
         if (timedOut) {
           setError('The hotel request took too long. Please check your connection and try again.');
         } else if (err instanceof Error && err.name === 'AbortError') {
-          setError('The hotel request was interrupted. Please try again.');
+          return;
         } else {
           setError(
             err instanceof Error
