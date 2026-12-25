@@ -174,7 +174,7 @@ export default function PlatformAdminShell({ children }: { children: React.React
             <Building2 size={21} />
           </div>
           <div>
-            <strong>GRACE HOTEL</strong>
+            <strong>HOTEL BOOKING PLATFORM</strong>
             <span>Platform Administration</span>
           </div>
 
@@ -241,7 +241,7 @@ export default function PlatformAdminShell({ children }: { children: React.React
 
             <div>
               <span className="topbar-label">PLATFORM CONTROL CENTER</span>
-              <strong>Grace Hotel Administration</strong>
+              <strong>Hotel Booking Platform</strong>
             </div>
           </div>
 
