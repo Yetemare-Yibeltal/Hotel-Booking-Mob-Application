@@ -24,6 +24,7 @@ import { RoomTypesModule } from './room-types/room-types.module';
 import { RoomImagesModule } from './room-images/room-images.module';
 import { SeasonalRatesModule } from './seasonal-rates/seasonal-rates.module';
 import { SpacesModule } from './spaces/spaces.module';
+import { SupportModule } from './support/support.module';
 import { StaffModule } from './staff/staff.module';
 import { StorageModule } from './integrations/storage/storage.module';
 
@@ -56,6 +57,7 @@ import { StorageModule } from './integrations/storage/storage.module';
     MaintenanceModule,
     SeasonalRatesModule,
     SpacesModule,
+    SupportModule,
     HealthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
