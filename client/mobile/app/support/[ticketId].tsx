@@ -156,7 +156,7 @@ export default function SupportTicketDetailScreen() {
         <View style={styles.closedNotice}>
           <Text style={styles.closedTitle}>{t('support.ticketClosed')}</Text>
           <Text style={styles.closedDescription}>{t('support.ticketClosedDescription')}</Text>
-          <Pressable style={styles.primaryButton} onPress={() => router.replace('/support')}>
+          <Pressable style={styles.primaryButton} onPress={() => router.replace('/support' as any)}>
             <Text style={styles.primaryButtonText}>{t('support.createAnotherTicket')}</Text>
           </Pressable>
         </View>
