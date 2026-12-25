@@ -1,14 +1,18 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
+const API_BASE_URL = (process.env.API_BASE_URL ?? 'http://localhost:4000/api/v1').replace(
+  /\/+$/,
+  '',
+);
+
 type RouteContext = {
   params: Promise<{ hotelId: string }>;
 };
 
-export async function GET(request: NextRequest, context: RouteContext) {
+export async function GET(_request: NextRequest, context: RouteContext) {
   try {
     const { hotelId } = await context.params;
-
     const cookieStore = await cookies();
     const accessToken = cookieStore.get('grace_access')?.value;
 
@@ -19,13 +23,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
       );
     }
 
-    const apiBaseUrl = (process.env.API_BASE_URL || 'http://localhost:4000/api/v1').replace(
-      /\/+$/,
-      '',
-    );
-
     const upstreamResponse = await fetch(
-      `${apiBaseUrl}/platform/admin/hotels/${encodeURIComponent(hotelId)}`,
+      `${API_BASE_URL}/platform/admin/hotels/${encodeURIComponent(hotelId)}`,
       {
         method: 'GET',
         headers: {
@@ -59,6 +58,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const cookieStore = await cookies();
     const accessToken = cookieStore.get('grace_access')?.value;
 
+    if (!accessToken) {
       return NextResponse.json(
         { message: 'Your session has expired. Please sign in again.' },
         { status: 401 },
@@ -66,19 +66,15 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }
 
     const payload = await request.json();
-    const apiBaseUrl = (process.env.API_BASE_URL || 'http://localhost:4000/api/v1').replace(
-      /\/+$/,
-      '',
-    );
 
     const upstreamResponse = await fetch(
-      ,
+      `${API_BASE_URL}/platform/admin/hotels/${encodeURIComponent(hotelId)}`,
       {
         method: 'PATCH',
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
-          Authorization: ,
+          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify(payload),
         cache: 'no-store',
@@ -101,4 +97,3 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     );
   }
 }
-
