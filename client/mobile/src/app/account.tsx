@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { getCurrentUser, login, logout, register, type AuthProfile } from '../services/auth-api';
+import BottomTabBar from '../components/navigation/BottomTabBar';
 
 type AuthMode = 'login' | 'register';
 
@@ -431,16 +432,12 @@ export default function AccountScreen() {
           </View>
         )}
 
-        <View style={styles.bottomNavigation}>
-          <NavItem label="Home" symbol="⌂" onPress={() => router.replace('/')} />
-          <NavItem label="Explore" symbol="⌕" onPress={() => router.push('/explore')} />
-          <NavItem label="Favorites" symbol="♡" onPress={() => router.push('/favorites')} />
-          <NavItem label="Account" symbol="●" active />
-        </View>
+
 
         <Text style={styles.footerText}>HOTEL BOOKING PLATFORM</Text>
         <Text style={styles.footerSubtext}>Discover your next comfortable stay.</Text>
       </ScrollView>
+      <BottomTabBar />
     </KeyboardAvoidingView>
   );
 }
@@ -518,35 +515,6 @@ function VerificationRow({ label, verified }: { label: string; verified: boolean
   );
 }
 
-function NavItem({
-  label,
-  symbol,
-  active,
-  onPress,
-}: {
-  label: string;
-  symbol: string;
-  active?: boolean;
-  onPress?: () => void;
-}) {
-  const content = (
-    <>
-      <Text style={[styles.navSymbol, active && styles.activeNavSymbol]}>{symbol}</Text>
-      <Text style={[styles.navText, active && styles.activeNavText]}>{label}</Text>
-    </>
-  );
-
-  if (active) {
-    return <View style={styles.navItem}>{content}</View>;
-  }
-
-  return (
-    <TouchableOpacity style={styles.navItem} onPress={onPress} activeOpacity={0.7}>
-      {content}
-    </TouchableOpacity>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -556,7 +524,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: 22,
     paddingTop: Platform.OS === 'android' ? 38 : 58,
-    paddingBottom: 28,
+    paddingBottom: 110,
     width: '100%',
     maxWidth: 760,
     alignSelf: 'center',
@@ -1036,41 +1004,6 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     fontSize: 10,
     fontWeight: '600',
-  },
-  bottomNavigation: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingVertical: 12,
-    marginTop: 30,
-  },
-  navItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 58,
-    paddingHorizontal: 4,
-  },
-  navSymbol: {
-    color: COLORS.muted,
-    fontSize: 21,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  activeNavSymbol: {
-    color: COLORS.primary,
-  },
-  navText: {
-    color: COLORS.muted,
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  activeNavText: {
-    color: COLORS.primary,
-    fontWeight: '900',
   },
   footerText: {
     color: COLORS.primary,
