@@ -1,1 +1,14 @@
-{}
+{
+  "title": "Notifications",
+  "eyebrow": "Stay informed",
+  "subtitle": "Updates about your bookings and account.",
+  "total": "Total",
+  "unreadCount": "Unread",
+  "unread": "UNREAD",
+  "markAllRead": "Mark all as read",
+  "loading": "Loading notifications...",
+  "emptyTitle": "No notifications yet",
+  "emptyDescription": "When there are updates about your bookings or account, they will appear here.",
+  "retry": "Try again",
+  "back": "Go back"
+}
