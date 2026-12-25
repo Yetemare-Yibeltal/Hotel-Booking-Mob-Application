@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getHotels, type Hotel } from '../services/hotel-api';
 import { getFavoriteHotelIds, saveFavoriteHotelIds } from '../services/favorites-storage';
+import BottomTabBar from '../components/navigation/BottomTabBar';
 
 const COLORS = {
   primary: '#174B3A',
@@ -398,27 +399,7 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
-      <View style={styles.bottomNavigation}>
-        <Pressable style={styles.navItem} onPress={() => router.replace('/')}>
-          <Text style={styles.navIconActive}>⌂</Text>
-          <Text style={styles.navTextActive}>Home</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem} onPress={() => router.push('/explore')}>
-          <Text style={styles.navIcon}>⌕</Text>
-          <Text style={styles.navText}>Explore</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem} onPress={() => router.push('/favorites')}>
-          <Text style={styles.navIcon}>♡</Text>
-          <Text style={styles.navText}>Favorites</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem} onPress={() => router.push('/account')}>
-          <Text style={styles.navIcon}>♙</Text>
-          <Text style={styles.navText}>Account</Text>
-        </Pressable>
-      </View>
+      <BottomTabBar />
     </SafeAreaView>
   );
 }
@@ -430,7 +411,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 18,
-    paddingBottom: 30,
+    paddingBottom: 110,
   },
   wideContent: {
     alignSelf: 'center',
@@ -904,40 +885,5 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     fontSize: 10,
     marginTop: 6,
-  },
-  bottomNavigation: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingTop: 10,
-    paddingBottom: 9,
-    backgroundColor: COLORS.white,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-  },
-  navItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    minWidth: 58,
-    minHeight: 40,
-  },
-  navIcon: {
-    fontSize: 22,
-    color: COLORS.muted,
-  },
-  navIconActive: {
-    fontSize: 22,
-    color: COLORS.primary,
-  },
-  navText: {
-    fontSize: 9,
-    color: COLORS.muted,
-    fontWeight: '600',
-  },
-  navTextActive: {
-    fontSize: 9,
-    color: COLORS.primary,
-    fontWeight: '900',
   },
 });
