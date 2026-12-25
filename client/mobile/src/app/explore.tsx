@@ -14,7 +14,6 @@ import { getHotels, type Hotel } from '../services/hotel-api';
 import { getCurrentUser, type AuthProfile } from '../services/auth-api';
 import { getFavoriteHotelIds, saveFavoriteHotelIds } from '../services/favorites-storage';
 import HotelCard from '../components/cards/HotelCard';
-import BottomTabBar from '../components/navigation/BottomTabBar';
 import { colors, radius, spacing, fontSize, fontWeight } from '../theme';
 import SearchBar from '../components/ui/SearchBar';
 import LoadingSkeleton from '../components/feedback/LoadingSkeleton';
@@ -166,7 +165,7 @@ export default function ExploreScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('common.explore.openAccount')}
-            onPress={() => router.push('/account')}
+            onPress={() => router.push('/(tabs)/profile')}
             style={({ pressed }) => [styles.profileButton, pressed && styles.pressed]}
           >
             <Text style={styles.profileInitial}>{profile?.fullName?.trim().charAt(0).toUpperCase() || 'G'}</Text>
@@ -288,7 +287,6 @@ export default function ExploreScreen() {
           <Text style={styles.footerCopyright}>© 2026 Hotel Booking Platform</Text>
         </View>
       </ScrollView>
-      <BottomTabBar />
     </SafeAreaView>
   );
 }
