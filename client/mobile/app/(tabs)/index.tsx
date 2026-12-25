@@ -77,7 +77,7 @@ export default function HomeScreen() {
         </View>
 
         <Text style={styles.hotelLocation} numberOfLines={1}>
-          {hotel.city}, {hotel.region}
+          {[hotel.city, hotel.region].filter(Boolean).join(', ') || 'Location unavailable'}
         </Text>
 
         {hotel.description ? (
@@ -118,13 +118,13 @@ export default function HomeScreen() {
       >
         <View style={styles.header}>
           <View>
-            <Text style={styles.brand}>GRACE HOTEL</Text>
+            <Text style={styles.brand}>HOTEL BOOKING APP</Text>
             <Text style={styles.brandSubtitle}>HOTEL BOOKING PLATFORM</Text>
           </View>
 
           <Pressable
             style={styles.profileButton}
-            onPress={() => router.push('/profile' as never)}
+            onPress={() => router.push('/(tabs)/profile' as never)}
             accessibilityLabel="Open profile"
           >
             <Text style={styles.profileIcon}>♙</Text>
@@ -242,18 +242,18 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F4F7F5',
   },
   header: {
     paddingHorizontal: 22,
-    paddingVertical: 17,
+    paddingVertical: 19,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
   },
   brand: {
-    color: '#0F766E',
+    color: '#173F35',
     fontSize: 19,
     fontWeight: '900',
     letterSpacing: 2,
@@ -269,24 +269,24 @@ const styles = StyleSheet.create({
     width: 43,
     height: 43,
     borderRadius: 22,
-    backgroundColor: '#F0FDFA',
+    backgroundColor: '#E8F1ED',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#CCFBF1',
+    borderColor: '#D6E4DC',
   },
   profileIcon: {
     fontSize: 24,
     color: '#0F766E',
   },
   hero: {
-    backgroundColor: '#103D3B',
+    backgroundColor: '#173F35',
     paddingHorizontal: 22,
     paddingTop: 35,
     paddingBottom: 30,
   },
   eyebrow: {
-    color: '#99F6E4',
+    color: '#DCC38F',
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 2,
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   searchButton: {
-    backgroundColor: '#0F766E',
+    backgroundColor: '#173F35',
     borderRadius: 9,
     paddingHorizontal: 13,
     paddingVertical: 11,
@@ -384,17 +384,23 @@ const styles = StyleSheet.create({
   },
   hotelCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 19,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E1E9E4',
+    shadowColor: '#173F35',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.07,
+    shadowRadius: 12,
+    elevation: 3,
   },
   pressedCard: {
-    opacity: 0.85,
+    opacity: 0.92,
+    transform: [{ scale: 0.99 }],
   },
   hotelVisual: {
     height: 115,
-    backgroundColor: '#DCEFEB',
+    backgroundColor: '#E8F1ED',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -510,14 +516,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   bottomNote: {
-    backgroundColor: '#E6F4F1',
+    backgroundColor: '#E8F1ED',
     borderRadius: 15,
     marginHorizontal: 20,
     marginTop: 28,
     padding: 20,
   },
   bottomNoteTitle: {
-    color: '#115E59',
+    color: '#173F35',
     fontSize: 15,
     fontWeight: '800',
   },
