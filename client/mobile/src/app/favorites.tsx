@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getHotels, type Hotel } from '../services/hotel-api';
 import BottomTabBar from '../components/navigation/BottomTabBar';
+import { useAppLanguage } from '../hooks/useAppLanguage';
 import { getFavoriteHotelIds, saveFavoriteHotelIds } from '../services/favorites-storage';
 
 const COLORS = {
@@ -35,6 +36,7 @@ const HOTEL_PLACEHOLDER_IMAGE =
 
 export default function FavoritesScreen() {
   const router = useRouter();
+  const { t } = useAppLanguage();
   const { width } = useWindowDimensions();
   const isWideScreen = width >= 700;
 
@@ -53,7 +55,7 @@ export default function FavoritesScreen() {
       setFavoriteIds(savedIds);
       setHotels(response.items.filter((hotel) => savedIds.includes(hotel.id)));
     } catch {
-      setError('We could not load your favorites. Check your connection and try again.');
+      setError('{t('common.favorites.loadError')}');
     } finally {
       setLoading(false);
     }
@@ -74,17 +76,17 @@ export default function FavoritesScreen() {
     try {
       await saveFavoriteHotelIds(updatedIds);
     } catch {
-      setError('Unable to save your changes. Please try again.');
+      setError('{t('common.favorites.saveError')}');
       void loadFavorites();
     }
   };
 
   const formatStartingPrice = (hotel: Hotel) => {
     if (hotel.priceFromMinor === null || hotel.priceFromMinor === undefined) {
-      return 'Price on request';
+      return t('common.favorites.priceOnRequest');
     }
 
-    return `From ${hotel.currency ?? 'ETB'} ${(hotel.priceFromMinor / 100).toLocaleString()}`;
+    return t('common.favorites.fromPrice', { currency: hotel.currency ?? 'ETB', amount: (hotel.priceFromMinor / 100).toLocaleString() });
   };
 
   return (
@@ -100,14 +102,14 @@ export default function FavoritesScreen() {
             style={styles.backButton}
             onPress={() => router.back()}
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel={t('common.favorites.goBack')}
           >
             <Text style={styles.backIcon}>‹</Text>
           </Pressable>
 
           <View style={styles.headerTextContainer}>
-            <Text style={styles.headerTitle}>My favorites</Text>
-            <Text style={styles.headerSubtitle}>Your personal collection</Text>
+            <Text style={styles.headerTitle}>{t('common.favorites.title')}</Text>
+            <Text style={styles.headerSubtitle}>{t('common.favorites.subtitle')}</Text>
           </View>
 
           <View style={styles.brandMark}>
@@ -119,20 +121,19 @@ export default function FavoritesScreen() {
           <View style={styles.heroDecorCircle} />
           <View style={styles.heroContent}>
             <View style={styles.heroTag}>
-              <Text style={styles.heroTagText}>YOUR COLLECTION</Text>
+              <Text style={styles.heroTagText}>{t('common.favorites.heroTag')}</Text>
             </View>
 
-            <Text style={styles.heroTitle}>Places you love.</Text>
+            <Text style={styles.heroTitle}>{t('common.favorites.heroTitle')}</Text>
 
             <Text style={styles.heroDescription}>
-              Keep your favorite hotels together and revisit them whenever you are ready to plan
-              your next stay.
+              {t('common.favorites.heroDescription')}
             </Text>
 
             <View style={styles.heroCount}>
               <Text style={styles.heroCountNumber}>{loading ? '—' : hotels.length}</Text>
               <Text style={styles.heroCountLabel}>
-                {hotels.length === 1 ? 'SAVED HOTEL' : 'SAVED HOTELS'}
+                {hotels.length === 1 ? t('common.favorites.savedHotel') : t('common.favorites.savedHotels')}
               </Text>
             </View>
           </View>
@@ -144,12 +145,12 @@ export default function FavoritesScreen() {
 
         <View style={styles.sectionHeader}>
           <View style={styles.sectionHeadingGroup}>
-            <Text style={styles.sectionEyebrow}>YOUR PERSONAL LIST</Text>
-            <Text style={styles.sectionTitle}>Saved hotels</Text>
+            <Text style={styles.sectionEyebrow}>{t('common.favorites.sectionEyebrow')}</Text>
+            <Text style={styles.sectionTitle}>{t('common.favorites.sectionTitle')}</Text>
             <Text style={styles.sectionSubtitle}>
               {loading
-                ? 'Loading your collection...'
-                : `${hotels.length} ${hotels.length === 1 ? 'place' : 'places'} saved for later`}
+                ? t('common.favorites.loadingCollection')
+                : t(hotels.length === 1 ? 'common.favorites.onePlaceSaved' : 'common.favorites.manyPlacesSaved', { count: hotels.length })}
             </Text>
           </View>
 
@@ -161,19 +162,19 @@ export default function FavoritesScreen() {
         {loading ? (
           <View style={styles.stateContainer}>
             <ActivityIndicator size="large" color={COLORS.primary} />
-            <Text style={styles.stateTitle}>Loading your collection</Text>
+            <Text style={styles.stateTitle}>{t('common.favorites.loadingTitle')}</Text>
             <Text style={styles.stateDescription}>
-              Please wait while we find your saved hotels.
+              {t('common.favorites.loadingDescription')}
             </Text>
           </View>
         ) : error ? (
           <View style={styles.stateContainer}>
             <Text style={styles.errorIcon}>!</Text>
-            <Text style={styles.stateTitle}>Something went wrong</Text>
+            <Text style={styles.stateTitle}>{t('common.favorites.errorTitle')}</Text>
             <Text style={styles.stateDescription}>{error}</Text>
 
             <Pressable style={styles.primaryButton} onPress={() => void loadFavorites()}>
-              <Text style={styles.primaryButtonText}>Try again</Text>
+              <Text style={styles.primaryButtonText}>{t('common.favorites.tryAgain')}</Text>
             </Pressable>
           </View>
         ) : hotels.length > 0 ? (
@@ -183,7 +184,7 @@ export default function FavoritesScreen() {
                 <Pressable
                   onPress={() => router.push(`/hotels/${hotel.slug}`)}
                   accessibilityRole="button"
-                  accessibilityLabel={`View ${hotel.name}`}
+                  accessibilityLabel={t('common.favorites.viewHotel', { name: hotel.name })}
                 >
                   <View style={styles.hotelImageContainer}>
                     <Image
@@ -193,7 +194,7 @@ export default function FavoritesScreen() {
                     />
 
                     <View style={styles.imageLabel}>
-                      <Text style={styles.imageLabelText}>SAVED HOTEL</Text>
+                      <Text style={styles.imageLabelText}>{t('common.favorites.hotelLabel')}</Text>
                     </View>
                   </View>
                 </Pressable>
@@ -203,7 +204,7 @@ export default function FavoritesScreen() {
                   onPress={() => void removeFavorite(hotel.id)}
                   hitSlop={8}
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove ${hotel.name} from favorites`}
+                  accessibilityLabel={t('common.favorites.removeFavorite', { name: hotel.name })}
                 >
                   <Text style={styles.removeIcon}>♥</Text>
                 </Pressable>
@@ -219,7 +220,7 @@ export default function FavoritesScreen() {
                   <Text style={styles.hotelLocation} numberOfLines={1}>
                     ⌖{' '}
                     {[hotel.city, hotel.region, hotel.country].filter(Boolean).join(', ') ||
-                      'Location not provided'}
+                      t('common.favorites.locationMissing')}
                   </Text>
 
                   {!!hotel.description && (
@@ -233,13 +234,13 @@ export default function FavoritesScreen() {
                   <View style={styles.cardFooter}>
                     <View style={styles.priceContainer}>
                       <Text style={styles.roomTypeLabel}>
-                        {hotel.roomTypeCount ?? 0} ROOM TYPES
+                        {hotel.roomTypeCount ?? 0} {t('common.favorites.roomTypes')}
                       </Text>
                       <Text style={styles.price}>{formatStartingPrice(hotel)}</Text>
                     </View>
 
                     <View style={styles.detailsButton}>
-                      <Text style={styles.viewDetails}>Details</Text>
+                      <Text style={styles.viewDetails}>{t('common.favorites.details')}</Text>
                       <Text style={styles.detailsArrow}>→</Text>
                     </View>
                   </View>
@@ -253,16 +254,15 @@ export default function FavoritesScreen() {
               <Text style={styles.emptyHeart}>♡</Text>
             </View>
 
-            <Text style={styles.emptyEyebrow}>YOUR COLLECTION STARTS HERE</Text>
-            <Text style={styles.emptyTitle}>No favorites yet</Text>
+            <Text style={styles.emptyEyebrow}>{t('common.favorites.emptyEyebrow')}</Text>
+            <Text style={styles.emptyTitle}>{t('common.favorites.emptyTitle')}</Text>
 
             <Text style={styles.emptyDescription}>
-              You have not saved any hotels yet. Explore our hotel collection and tap the heart icon
-              to save places you like.
+              {t('common.favorites.emptyDescription')}
             </Text>
 
             <Pressable style={styles.primaryButton} onPress={() => router.push('/explore')}>
-              <Text style={styles.primaryButtonText}>Discover hotels →</Text>
+              <Text style={styles.primaryButtonText}>{t('common.favorites.discoverHotels')} →</Text>
             </Pressable>
           </View>
         )}
@@ -270,13 +270,13 @@ export default function FavoritesScreen() {
         <View style={styles.footerNoteContainer}>
           <Text style={styles.footerNoteIcon}>ⓘ</Text>
           <Text style={styles.footerNote}>
-            Your favorites are stored on this device and can be revisited whenever you return.
+            {t('common.favorites.footerNote')}
           </Text>
         </View>
 
         <View style={styles.footer}>
           <Text style={styles.footerBrand}>HOTEL BOOKING PLATFORM</Text>
-          <Text style={styles.footerText}>Discover places. Create memories.</Text>
+          <Text style={styles.footerText}>{t('common.favorites.footer')}</Text>
         </View>
       </ScrollView>
 
