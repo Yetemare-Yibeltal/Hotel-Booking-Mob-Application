@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import PlatformHotelStaffManager from '@/components/platform/PlatformHotelStaffManager';
+import PlatformHotelProfileEditor from '@/components/platform/PlatformHotelProfileEditor';
 
 type HotelMembership = {
   id: string;
@@ -332,6 +333,8 @@ export default function PlatformHotelDetailsPage() {
           </article>
         ))}
       </section>
+
+      <PlatformHotelProfileEditor hotel={hotel} onSaved={loadHotel} />
 
       <section className="content-grid">
         <article className="panel">
