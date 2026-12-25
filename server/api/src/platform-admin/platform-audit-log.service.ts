@@ -15,6 +15,29 @@ export type CreatePlatformAuditLogInput = {
 export class PlatformAuditLogService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async list(page = 1, limit = 50) {
+    const safePage = Math.max(1, Math.floor(page));
+    const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)));
+    const skip = (safePage - 1) * safeLimit;
+
+    const [items, total] = await this.prisma.([
+      this.prisma.auditLog.findMany({
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: safeLimit,
+      }),
+      this.prisma.auditLog.count(),
+    ]);
+
+    return {
+      items,
+      total,
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.ceil(total / safeLimit),
+    };
+  }
+
   async record(input: CreatePlatformAuditLogInput, transaction?: Prisma.TransactionClient) {
     const database = transaction ?? this.prisma;
 
