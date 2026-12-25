@@ -17,6 +17,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import type { AuthUser } from '../auth/auth.types';
 import { PlatformAdminGuard } from './platform-admin.guard';
 import { PlatformAdminService } from './platform-admin.service';
+import { PlatformAuditLogService } from './platform-audit-log.service';
 import { PlatformBookingsService, type PlatformBookingsQuery } from './platform-bookings.service';
 import {
   PlatformCustomersService,
@@ -70,7 +71,19 @@ export class PlatformAdminController {
     private readonly platformCustomersService: PlatformCustomersService,
     private readonly platformRolesService: PlatformRolesService,
     private readonly platformHotelStaffService: PlatformHotelStaffService,
+    private readonly platformAuditLogService: PlatformAuditLogService,
   ) {}
+
+  @Get('audit-logs')
+  @ApiOperation({ summary: 'List platform-wide audit logs' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  listAuditLogs(@Query('page') page?: string, @Query('limit') limit?: string) {
+    return this.platformAuditLogService.list(
+      page ? Number(page) : 1,
+      limit ? Number(limit) : 50,
+    );
+  }
 
   @Get('overview')
   @ApiOperation({ summary: 'Get platform-wide administration overview' })
