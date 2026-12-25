@@ -43,6 +43,8 @@ import {
 import { PlatformPaymentsService, type PlatformPaymentsQuery } from './platform-payments.service';
 import { PlatformRefundsService, type PlatformRefundsQuery } from './platform-refunds.service';
 import { PlatformRolesService } from './platform-roles.service';
+import { PlatformReviewsService, type PlatformReviewsQuery } from './platform-reviews.service';
+import { UpdateReviewVisibilityDto } from '../reviews/dto/update-review-visibility.dto';
 
 class ChangeHotelStatusDto {
   status!: string;
@@ -73,6 +75,7 @@ export class PlatformAdminController {
     private readonly platformRefundsService: PlatformRefundsService,
     private readonly platformCustomersService: PlatformCustomersService,
     private readonly platformRolesService: PlatformRolesService,
+    private readonly platformReviewsService: PlatformReviewsService,
     private readonly platformHotelStaffService: PlatformHotelStaffService,
     private readonly platformAuditLogService: PlatformAuditLogService,
   ) {}
@@ -275,4 +278,32 @@ export class PlatformAdminController {
   getCustomer(@Param('customerId', ParseUUIDPipe) customerId: string) {
     return this.platformCustomersService.getById(customerId);
   }
+
+  @Get('reviews')
+  @ApiOperation({ summary: 'List platform-wide customer reviews' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'q', required: false, type: String })
+  @ApiQuery({ name: 'hotelId', required: false, type: String })
+  @ApiQuery({ name: 'rating', required: false, type: Number })
+  @ApiQuery({ name: 'isVisible', required: false, type: Boolean })
+  listReviews(@Query() query: PlatformReviewsQuery) {
+    return this.platformReviewsService.list(query);
+  }
+
+  @Get('reviews/:reviewId')
+  @ApiOperation({ summary: 'Get complete review details for platform administration' })
+  getReview(@Param('reviewId', ParseUUIDPipe) reviewId: string) {
+    return this.platformReviewsService.getById(reviewId);
+  }
+
+  @Patch('reviews/:reviewId/visibility')
+  @ApiOperation({ summary: 'Change the public visibility of a customer review' })
+  updatePlatformReviewVisibility(
+    @Param('reviewId', ParseUUIDPipe) reviewId: string,
+    @Body() dto: UpdateReviewVisibilityDto,
+  ) {
+    return this.platformReviewsService.setVisibility(reviewId, dto.isVisible);
+  }
+
 }
