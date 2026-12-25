@@ -230,8 +230,8 @@ export default function PaymentScreen() {
             </View>
           </View>
 
-          <View style={styles.columns}>
-            <View style={styles.mainColumn}>
+          <View style={[styles.columns, isWide && styles.columnsWide] }>
+            <View style={[styles.mainColumn, isWide && styles.mainColumnWide]}>
               <View style={styles.sectionHeader}>
                 <View>
                   <Text style={styles.sectionEyebrow}>PAYMENT OPTIONS</Text>
@@ -302,7 +302,7 @@ export default function PaymentScreen() {
               </Text>
             </View>
 
-            <View style={styles.historyColumn}>
+            <View style={[styles.historyColumn, isWide && styles.historyColumnWide]}>
               <View style={styles.historyHeader}>
                 <View>
                   <Text style={styles.sectionEyebrow}>YOUR TRANSACTIONS</Text>
@@ -521,13 +521,25 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     gap: 25,
   },
+  columnsWide: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 28,
+  },
   mainColumn: {
     flex: 1,
     minWidth: 0,
   },
+  mainColumnWide: {
+    flex: 1.1,
+  },
   historyColumn: {
     width: '100%',
     minWidth: 0,
+  },
+  historyColumnWide: {
+    flex: 0.9,
+    width: undefined,
   },
   sectionHeader: {
     flexDirection: 'row',
