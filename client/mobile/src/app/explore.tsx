@@ -17,6 +17,7 @@ import { getFavoriteHotelIds, saveFavoriteHotelIds } from '../services/favorites
 import HotelCard from '../components/cards/HotelCard';
 import BottomTabBar from '../components/navigation/BottomTabBar';
 import { colors, radius, spacing, fontSize, fontWeight } from '../theme';
+import { useAppLanguage } from '../hooks/useAppLanguage';
 
 const CATEGORIES = ['All', 'Luxury', 'Resort', 'Business', 'Budget'];
 
@@ -32,6 +33,7 @@ function getHotelCategory(hotel: Hotel): string {
 
 export default function ExploreScreen() {
   const router = useRouter();
+  const { t } = useAppLanguage();
 
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [search, setSearch] = useState('');
@@ -74,7 +76,7 @@ export default function ExploreScreen() {
       const response = await getHotels(1, 50);
       setHotels(response.items ?? []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load hotels. Please try again.');
+      setError(err instanceof Error ? err.message : t('common.explore.loadError'));
     } finally {
       setLoading(false);
     }
@@ -95,7 +97,7 @@ export default function ExploreScreen() {
         }
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Unable to load hotels. Please try again.');
+          setError(err instanceof Error ? err.message : t('common.explore.loadError'));
         }
       } finally {
         if (active) setLoading(false);
@@ -159,13 +161,13 @@ export default function ExploreScreen() {
           </View>
 
           <View style={styles.headerText}>
-            <Text style={styles.eyebrow}>HOTEL BOOKING PLATFORM</Text>
-            <Text style={styles.heading}>Explore stays</Text>
+            <Text style={styles.eyebrow}>{t('common.explore.eyebrow')}</Text>
+            <Text style={styles.heading}>{t('common.explore.title')}</Text>
           </View>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Open account"
+            accessibilityLabel={t('common.explore.openAccount')}
             onPress={() => router.push('/account')}
             style={({ pressed }) => [styles.profileButton, pressed && styles.pressed]}
           >
@@ -174,10 +176,10 @@ export default function ExploreScreen() {
         </View>
 
         <View style={styles.hero}>
-          <Text style={styles.heroEyebrow}>YOUR NEXT JOURNEY STARTS HERE</Text>
-          <Text style={styles.heroTitle}>Find a place worth staying.</Text>
+          <Text style={styles.heroEyebrow}>{t('common.explore.heroEyebrow')}</Text>
+          <Text style={styles.heroTitle}>{t('common.explore.heroTitle')}</Text>
           <Text style={styles.heroDescription}>
-            Discover hotels and choose a stay that feels right.
+            {t('common.explore.heroDescription')}
           </Text>
           <View style={styles.heroDecoration}>
             <Text style={styles.heroDecorationText}>✦</Text>
@@ -189,19 +191,19 @@ export default function ExploreScreen() {
 
           <TextInput
             style={styles.searchInput}
-            placeholder="Search hotels or destinations"
+            placeholder={t('common.explore.searchPlaceholder')}
             placeholderTextColor={colors.textMuted}
             value={search}
             onChangeText={setSearch}
             returnKeyType="search"
-            accessibilityLabel="Search hotels and destinations"
+            accessibilityLabel={t('common.explore.searchAccessibility')}
           />
 
           {search.length > 0 && (
             <Pressable
               onPress={() => setSearch('')}
               accessibilityRole="button"
-              accessibilityLabel="Clear search"
+              accessibilityLabel={t('common.explore.clearSearch')}
               hitSlop={8}
             >
               <Text style={styles.clearSearch}>×</Text>
@@ -211,12 +213,12 @@ export default function ExploreScreen() {
 
         <View style={styles.sectionHeader}>
           <View>
-            <Text style={styles.sectionTitle}>Explore destinations</Text>
-            <Text style={styles.sectionSubtitle}>Choose the experience you want.</Text>
+            <Text style={styles.sectionTitle}>{t('common.explore.destinations')}</Text>
+            <Text style={styles.sectionSubtitle}>{t('common.explore.destinationSubtitle')}</Text>
           </View>
 
           <Text style={styles.resultCount}>
-            {loading ? '...' : `${filteredHotels.length} stays`}
+            {loading ? '...' : `${filteredHotels.length} ${t('common.explore.stays')}`}
           </Text>
         </View>
 
@@ -230,7 +232,7 @@ export default function ExploreScreen() {
 
             return (
               <Pressable
-                key={category}
+                key={t(`common.explore.categories.${category.toLowerCase()}`)}
                 onPress={() => setSelectedCategory(category)}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
@@ -241,7 +243,7 @@ export default function ExploreScreen() {
                 ]}
               >
                 <Text style={[styles.categoryText, selected && styles.categoryTextSelected]}>
-                  {category}
+                  {t(`common.explore.categories.${category.toLowerCase()}`)}
                 </Text>
               </Pressable>
             );
@@ -249,23 +251,23 @@ export default function ExploreScreen() {
         </ScrollView>
 
         <View style={styles.listHeader}>
-          <Text style={styles.listTitle}>Handpicked stays</Text>
-          <Text style={styles.listSubtitle}>Explore available properties.</Text>
+          <Text style={styles.listTitle}>{t('common.explore.handpicked')}</Text>
+          <Text style={styles.listSubtitle}>{t('common.explore.available')}</Text>
         </View>
 
         {loading ? (
           <View style={styles.stateContainer}>
             <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={styles.stateText}>Discovering beautiful stays...</Text>
+            <Text style={styles.stateText}>{t('common.explore.loading')}</Text>
           </View>
         ) : error ? (
           <View style={styles.stateCard}>
             <Text style={styles.stateIcon}>!</Text>
-            <Text style={styles.emptyTitle}>Unable to load hotels</Text>
+            <Text style={styles.emptyTitle}>{t('common.explore.loadError')}</Text>
             <Text style={styles.stateText}>{error}</Text>
 
             <Pressable style={styles.primaryButton} onPress={() => void loadHotels()}>
-              <Text style={styles.primaryButtonText}>Try again</Text>
+              <Text style={styles.primaryButtonText}>{t('common.explore.tryAgain')}</Text>
             </Pressable>
           </View>
         ) : filteredHotels.length > 0 ? (
@@ -288,11 +290,11 @@ export default function ExploreScreen() {
         ) : (
           <View style={styles.stateCard}>
             <Text style={styles.stateIcon}>⌕</Text>
-            <Text style={styles.emptyTitle}>No hotels found</Text>
-            <Text style={styles.stateText}>Try another search or choose a different category.</Text>
+            <Text style={styles.emptyTitle}>{t('common.explore.noResults')}</Text>
+            <Text style={styles.stateText}>{t('common.explore.noResultsDescription')}</Text>
 
             <Pressable style={styles.primaryButton} onPress={clearFilters}>
-              <Text style={styles.primaryButtonText}>Clear filters</Text>
+              <Text style={styles.primaryButtonText}>{t('common.explore.clearFilters')}</Text>
             </Pressable>
           </View>
         )}
@@ -302,7 +304,7 @@ export default function ExploreScreen() {
             <Text style={styles.footerMarkText}>H</Text>
           </View>
           <Text style={styles.footerTitle}>Hotel Booking Platform</Text>
-          <Text style={styles.footerText}>Discover places. Create memories.</Text>
+          <Text style={styles.footerText}>{t('common.explore.footer')}</Text>
           <Text style={styles.footerCopyright}>© 2026 Hotel Booking Platform</Text>
         </View>
       </ScrollView>
