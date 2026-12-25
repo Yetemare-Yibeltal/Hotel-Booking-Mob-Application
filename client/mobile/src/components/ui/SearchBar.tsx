@@ -5,6 +5,8 @@ export interface SearchBarProps {
   value: string;
   onChangeText: (value: string) => void;
   placeholder?: string;
+  accessibilityLabel?: string;
+  clearAccessibilityLabel?: string;
   onSubmit?: () => void;
   onFilterPress?: () => void;
   filterCount?: number;
@@ -26,6 +28,8 @@ export default function SearchBar({
   value,
   onChangeText,
   placeholder = 'Search hotels, destinations...',
+  accessibilityLabel = 'Search',
+  clearAccessibilityLabel = 'Clear search',
   onSubmit,
   onFilterPress,
   filterCount = 0,
@@ -47,14 +51,14 @@ export default function SearchBar({
           editable={!disabled}
           returnKeyType="search"
           onSubmitEditing={onSubmit}
-          accessibilityLabel="Search"
+          accessibilityLabel={accessibilityLabel}
           style={styles.input}
         />
 
         {value.length > 0 && !disabled ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Clear search"
+            accessibilityLabel={clearAccessibilityLabel}
             hitSlop={10}
             onPress={() => onChangeText('')}
             style={styles.clearButton}
@@ -79,7 +83,6 @@ export default function SearchBar({
           ]}
         >
           <Text style={styles.filterIcon}>☷</Text>
-
           {filterCount > 0 ? (
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{filterCount > 99 ? '99+' : filterCount}</Text>
