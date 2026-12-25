@@ -81,5 +81,35 @@
     "explore": "Explore",
     "favorites": "Favorites",
     "account": "Account"
+  },
+  "explore": {
+    "eyebrow": "HOTEL BOOKING PLATFORM",
+    "title": "Explore stays",
+    "openAccount": "Open account",
+    "heroEyebrow": "YOUR NEXT JOURNEY STARTS HERE",
+    "heroTitle": "Find a place worth staying.",
+    "heroDescription": "Discover hotels and choose a stay that feels right.",
+    "searchPlaceholder": "Search hotels or destinations",
+    "searchAccessibility": "Search hotels and destinations",
+    "clearSearch": "Clear search",
+    "destinations": "Explore destinations",
+    "destinationSubtitle": "Choose the experience you want.",
+    "stays": "stays",
+    "categories": {
+      "all": "All",
+      "luxury": "Luxury",
+      "resort": "Resort",
+      "business": "Business",
+      "budget": "Budget"
+    },
+    "handpicked": "Handpicked stays",
+    "available": "Explore available properties.",
+    "loading": "Discovering beautiful stays...",
+    "loadError": "Unable to load hotels",
+    "tryAgain": "Try again",
+    "noResults": "No hotels found",
+    "noResultsDescription": "Try another search or choose a different category.",
+    "clearFilters": "Clear filters",
+    "footer": "Discover places. Create memories."
   }
 }
