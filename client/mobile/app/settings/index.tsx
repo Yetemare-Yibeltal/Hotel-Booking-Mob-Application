@@ -185,8 +185,8 @@ const styles = StyleSheet.create({
   },
   container: {
     paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 38,
+    paddingTop: 16,
+    paddingBottom: 44,
   },
   header: {
     flexDirection: 'row',
@@ -298,11 +298,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   settingItem: {
-    minHeight: 83,
+    minHeight: 88,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 15,
-    paddingVertical: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 15,
     gap: 13,
   },
   itemIcon: {
@@ -371,6 +371,7 @@ const styles = StyleSheet.create({
     marginTop: 24,
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.68,
+    transform: [{ scale: 0.985 }],
   },
 });
