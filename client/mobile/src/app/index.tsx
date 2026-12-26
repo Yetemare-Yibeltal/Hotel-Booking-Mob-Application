@@ -5,7 +5,6 @@ import {
   Image,
   Pressable,
   ScrollView,
-  StatusBar,
   StyleSheet,
   Text,
   TextInput,
@@ -13,6 +12,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import { getHotels, type Hotel } from '../services/hotel-api';
 import { getFavoriteHotelIds, saveFavoriteHotelIds } from '../services/favorites-storage';
 import BottomTabBar from '../components/navigation/BottomTabBar';
@@ -131,7 +131,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+      <StatusBar style="dark" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -149,7 +149,7 @@ export default function HomeScreen() {
 
           <Pressable
             style={styles.headerAction}
-            onPress={() => router.push('/account')}
+            onPress={() => router.push('/(tabs)/profile')}
             accessibilityRole="button"
             accessibilityLabel={t('common.home.openAccount')}
           >
@@ -476,12 +476,12 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   heroImage: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute', top: 0, right: 0, bottom: 0, left: 0,
     width: '100%',
     height: '100%',
   },
   heroOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute', top: 0, right: 0, bottom: 0, left: 0,
     backgroundColor: 'rgba(10, 35, 27, 0.67)',
   },
   heroContent: {
