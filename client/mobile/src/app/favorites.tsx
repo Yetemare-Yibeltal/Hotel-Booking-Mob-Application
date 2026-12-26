@@ -304,8 +304,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
+    paddingHorizontal: 18,
+    paddingTop: 10,
     paddingBottom: 120,
   },
   wideContent: {
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 17,
+    paddingVertical: 15,
     gap: 13,
   },
   backButton: {
@@ -362,8 +362,8 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   hero: {
-    minHeight: 232,
-    borderRadius: 26,
+    minHeight: 240,
+    borderRadius: 28,
     backgroundColor: COLORS.primaryDark,
     overflow: "hidden",
     marginTop: 10,
@@ -384,8 +384,8 @@ const styles = StyleSheet.create({
     top: -75,
   },
   heroContent: {
-    padding: 24,
-    paddingRight: 94,
+    padding: 25,
+    paddingRight: 96,
   },
   heroTag: {
     alignSelf: 'flex-start',
@@ -402,8 +402,8 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     color: COLORS.white,
-    fontSize: 30,
-    lineHeight: 36,
+    fontSize: 31,
+    lineHeight: 38,
     fontWeight: "900",
     letterSpacing: -0.8,
     marginTop: 16,
@@ -450,7 +450,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 21,
+    marginBottom: 23,
   },
   sectionHeadingGroup: {
     flex: 1,
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
   },
   hotelCard: {
     backgroundColor: COLORS.white,
-    borderRadius: 22,
+    borderRadius: 24,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
     width: "48.7%",
   },
   hotelImageContainer: {
-    height: 205,
+    height: 218,
     backgroundColor: "#E6EDE8",
   },
   hotelImage: {
@@ -532,9 +532,9 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 12,
     right: 12,
-    width: 42,
-    height: 42,
-    borderRadius: 15,
+    width: 44,
+    height: 44,
+    borderRadius: 16,
     backgroundColor: COLORS.white,
     alignItems: "center",
     justifyContent: "center",
@@ -549,11 +549,11 @@ const styles = StyleSheet.create({
     fontSize: 22,
   },
   hotelDetails: {
-    padding: 17,
+    padding: 19,
   },
   hotelName: {
     color: COLORS.text,
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: "900",
     letterSpacing: -0.2,
   },
