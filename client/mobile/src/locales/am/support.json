@@ -42,5 +42,24 @@
   "createAnotherTicket": "ሌላ ጥያቄ ይፍጠሩ",
   "replyPlaceholder": "መልዕክትዎን ይጻፉ...",
   "send": "ላክ",
-  "goBack": "ወደ ኋላ ይመለሱ"
+  "goBack": "ወደ ኋላ ይመለሱ",
+  "summary": {
+    "total": "ጠቅላላ",
+    "active": "በሂደት ላይ",
+    "resolved": "የተፈቱ"
+  },
+  "priority": "ቅድሚያ",
+  "statuses": {
+    "OPEN": "ክፍት",
+    "IN_PROGRESS": "በሂደት ላይ",
+    "WAITING_ON_CUSTOMER": "ከእርስዎ ምላሽ ይጠበቃል",
+    "RESOLVED": "ተፈትቷል",
+    "CLOSED": "ተዘግቷል"
+  },
+  "priorities": {
+    "LOW": "ዝቅተኛ",
+    "NORMAL": "መደበኛ",
+    "HIGH": "ከፍተኛ",
+    "URGENT": "አስቸኳይ"
+  }
 }
