@@ -331,7 +331,7 @@ export default function MyBookingsScreen() {
             <Text style={styles.primaryButtonText}>Try again</Text>
           </Pressable>
 
-          <Pressable onPress={() => router.push('/account')}>
+          <Pressable onPress={() => router.push('/(tabs)/profile')}>
             <Text style={styles.linkText}>Go to account</Text>
           </Pressable>
         </View>
