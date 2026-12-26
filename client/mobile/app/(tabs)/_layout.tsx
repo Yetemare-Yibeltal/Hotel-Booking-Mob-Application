@@ -46,7 +46,7 @@ export default function TabLayout() {
         options={{
           title: t('common.navigation.home'),
           tabBarIcon: ({ focused, color, size }) => (
-            <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={color ?? '#64748B'} />
+            <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={focused ? '#0F766E' : '#94A3B8'} />
           ),
         }}
       />
@@ -55,7 +55,7 @@ export default function TabLayout() {
         options={{
           title: t('common.navigation.explore'),
           tabBarIcon: ({ focused, color, size }) => (
-            <Ionicons name={focused ? 'search' : 'search-outline'} size={size} color={color ?? '#64748B'} />
+            <Ionicons name={focused ? 'search' : 'search-outline'} size={size} color={focused ? '#0F766E' : '#94A3B8'} />
           ),
         }}
       />
@@ -64,7 +64,7 @@ export default function TabLayout() {
         options={{
           title: t('common.navigation.favorites'),
           tabBarIcon: ({ focused, color, size }) => (
-            <Ionicons name={focused ? 'heart' : 'heart-outline'} size={size} color={color ?? '#64748B'} />
+            <Ionicons name={focused ? 'heart' : 'heart-outline'} size={size} color={focused ? '#0F766E' : '#94A3B8'} />
           ),
         }}
       />
@@ -73,7 +73,7 @@ export default function TabLayout() {
         options={{
           title: t('common.navigation.bookings'),
           tabBarIcon: ({ focused, color, size }) => (
-            <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={size} color={color ?? '#64748B'} />
+            <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={size} color={focused ? '#0F766E' : '#94A3B8'} />
           ),
         }}
       />
@@ -82,7 +82,7 @@ export default function TabLayout() {
         options={{
           title: t('common.navigation.account'),
           tabBarIcon: ({ focused, color, size }) => (
-            <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={color ?? '#64748B'} />
+            <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={focused ? '#0F766E' : '#94A3B8'} />
           ),
         }}
       />
