@@ -17,5 +17,12 @@
     "read": "የተነበቡ"
   },
   "noFiltered": "ተዛማጅ ማሳወቂያዎች የሉም",
-  "noFilteredDescription": "በዚህ ምድብ ውስጥ ማሳወቂያዎች የሉም።"
+  "noFilteredDescription": "በዚህ ምድብ ውስጥ ማሳወቂያዎች የሉም።",
+  "types": {
+    "booking": "ቦታ ማስያዣ",
+    "payment": "ክፍያ",
+    "security": "ደህንነት",
+    "account": "መለያ",
+    "general": "አጠቃላይ"
+  }
 }
