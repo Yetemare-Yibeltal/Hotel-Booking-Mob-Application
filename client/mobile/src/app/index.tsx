@@ -411,8 +411,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   content: {
-    paddingHorizontal: 18,
-    paddingBottom: 110,
+    paddingHorizontal: 20,
+    paddingBottom: 120,
   },
   wideContent: {
     alignSelf: 'center',
@@ -423,13 +423,13 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 15,
-    gap: 12,
+    paddingVertical: 17,
+    gap: 13,
   },
   brandMark: {
-    width: 43,
-    height: 43,
-    borderRadius: 14,
+    width: 46,
+    height: 46,
+    borderRadius: 15,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -469,8 +469,8 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
   },
   hero: {
-    height: 275,
-    borderRadius: 23,
+    height: 295,
+    borderRadius: 25,
     overflow: 'hidden',
     backgroundColor: COLORS.primaryDark,
     marginTop: 8,
@@ -487,8 +487,8 @@ const styles = StyleSheet.create({
   heroContent: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: 23,
-    paddingVertical: 22,
+    paddingHorizontal: 25,
+    paddingVertical: 25,
   },
   heroTag: {
     alignSelf: 'flex-start',
@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   searchSection: {
-    marginTop: 27,
+    marginTop: 30,
   },
   sectionEyebrow: {
     color: COLORS.gold,
@@ -557,13 +557,13 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
   },
   searchContainer: {
-    height: 54,
+    height: 58,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.white,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 14,
+    borderRadius: 16,
     paddingHorizontal: 15,
   },
   searchIcon: {
@@ -588,9 +588,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 15,
-    paddingVertical: 15,
-    paddingHorizontal: 14,
+    borderRadius: 17,
+    paddingVertical: 17,
+    paddingHorizontal: 16,
     marginTop: 15,
   },
   quickInfoItem: {
