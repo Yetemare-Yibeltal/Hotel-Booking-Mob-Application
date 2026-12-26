@@ -342,6 +342,39 @@ export default function BookingDetailsScreen() {
           ) : null}
         </View>
 
+        {status === "COMPLETED" ? (
+          <Pressable
+            onPress={() => router.push({
+              pathname: "/reviews/create",
+              params: {
+                bookingId: booking.id,
+                hotelName: booking.hotel?.name || "",
+              },
+            })}
+            style={{
+              backgroundColor: "#FFF8EC",
+              borderColor: "#E8D3AF",
+              borderWidth: 1,
+              borderRadius: 16,
+              padding: 17,
+              marginBottom: 20,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <Text style={{ color: "#79501F", fontSize: 15, fontWeight: "800" }}>
+                Share your experience
+              </Text>
+              <Text style={{ color: "#8A7659", fontSize: 12, marginTop: 5, lineHeight: 18 }}>
+                Your stay is complete. Tell others about your experience.
+              </Text>
+            </View>
+            <Text style={{ color: "#A66C25", fontSize: 25 }}>★ →</Text>
+          </Pressable>
+        ) : null}
+
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Reservation reference</Text>
 
@@ -481,7 +514,7 @@ export default function BookingDetailsScreen() {
         </View>
 
         <Text style={styles.footerNote}>
-          Your reservation information is retrieved from the Grace Hotel booking platform.
+          Your reservation information is retrieved from the hotel booking platform.
         </Text>
       </ScrollView>
     </View>
