@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   ticketSummary: {
-    padding: 17,
+    padding: 21,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
     borderBottomColor: '#E5EAE6',
@@ -283,8 +283,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   messagesContent: {
-    padding: 17,
-    paddingBottom: 25,
+    padding: 20,
+    paddingBottom: 35,
   },
   dateNotice: {
     alignSelf: 'center',
@@ -310,8 +310,8 @@ const styles = StyleSheet.create({
   },
   messageBubble: {
     maxWidth: '88%',
-    borderRadius: 16,
-    padding: 13,
+    borderRadius: 19,
+    padding: 15,
   },
   customerBubble: {
     backgroundColor: '#174B3A',
@@ -377,16 +377,16 @@ const styles = StyleSheet.create({
     maxHeight: 110,
     borderWidth: 1,
     borderColor: '#DCE4DE',
-    borderRadius: 13,
-    paddingHorizontal: 13,
-    paddingVertical: 11,
+    borderRadius: 15,
+    paddingHorizontal: 15,
+    paddingVertical: 13,
     color: '#1D2924',
     fontSize: 13,
   },
   sendButton: {
     backgroundColor: '#174B3A',
-    minWidth: 65,
-    height: 44,
+    minWidth: 76,
+    height: 48,
     paddingHorizontal: 13,
     borderRadius: 12,
     alignItems: 'center',
