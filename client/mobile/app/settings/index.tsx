@@ -69,6 +69,14 @@ export default function SettingsScreen() {
       title: am ? 'እገዛና ድጋፍ' : 'HELP & SUPPORT',
       items: [
         {
+          title: am ? 'የድጋፍ ትኬቶች' : 'Support tickets',
+          description: am ? 'የእገዛ ጥያቄዎችዎን ይፍጠሩና ይከታተሉ' : 'Create and track your support requests',
+          icon: 'chatbubbles-outline',
+          route: '/support',
+          color: '#2874A6',
+          background: '#E8F1F8',
+        },
+        {
           title: am ? 'የድጋፍ ማዕከል' : 'Support center',
           description: am ? 'እርዳታና ድጋፍ ያግኙ' : 'Get assistance with your booking or account',
           icon: 'headset-outline',
