@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import {
   ActivityIndicator,
   Image,
@@ -157,6 +158,45 @@ export default function HotelDetailsScreen() {
           </Text>
 
           {hotel.description ? <Text style={styles.description}>{hotel.description}</Text> : null}
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="View hotel photos"
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: "#E6F4F1",
+              borderWidth: 1,
+              borderColor: "#B8DED7",
+              borderRadius: 15,
+              paddingHorizontal: 16,
+              paddingVertical: 15,
+              marginTop: 18,
+              marginBottom: 22,
+              opacity: pressed ? 0.75 : 1,
+            })}
+            onPress={() =>
+              router.push({
+                pathname: "/hotels/gallery",
+                params: { slug: hotel.slug },
+              })
+            }
+          >
+            <Ionicons name="images-outline" size={22} color="#0F766E" />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={{ color: "#134E4A", fontSize: 14, fontWeight: "800" }}>
+                View hotel photos
+              </Text>
+              <Text style={{ color: "#647C78", fontSize: 12, marginTop: 3 }}>
+                {hotel.roomTypes.reduce(
+                  (count, room) => count + (room.images?.length ?? 0),
+                  0,
+                )} photos across room types
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#0F766E" />
+          </Pressable>
 
           <View style={styles.infoGrid}>
             <View style={styles.infoCard}>
