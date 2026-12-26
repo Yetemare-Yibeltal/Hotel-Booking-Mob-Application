@@ -1,5 +1,13 @@
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL || 'http://10.0.2.2:4000/api/v1';
 
+export type HotelRoomImage = {
+  id: string;
+  imageUrl: string;
+  altText: string | null;
+  sortOrder: number;
+  isPrimary: boolean;
+};
+
 export type RoomType = {
   id: string;
   name: string;
@@ -11,6 +19,7 @@ export type RoomType = {
   maxGuests: number;
   bedConfig?: unknown;
   sizeSqm?: number | null;
+  images?: HotelRoomImage[];
 };
 
 export type Hotel = {
