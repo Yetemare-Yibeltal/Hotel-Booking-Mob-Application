@@ -10,5 +10,12 @@
   "emptyTitle": "እስካሁን ማሳወቂያ የለም",
   "emptyDescription": "ስለ ቦታ ማስያዣዎችዎ ወይም መለያዎ ዝመናዎች ሲኖሩ እዚህ ይታያሉ።",
   "retry": "እንደገና ሞክር",
-  "back": "ተመለስ"
+  "back": "ተመለስ",
+  "filters": {
+    "all": "ሁሉም",
+    "unread": "ያልተነበቡ",
+    "read": "የተነበቡ"
+  },
+  "noFiltered": "ተዛማጅ ማሳወቂያዎች የሉም",
+  "noFilteredDescription": "በዚህ ምድብ ውስጥ ማሳወቂያዎች የሉም።"
 }
