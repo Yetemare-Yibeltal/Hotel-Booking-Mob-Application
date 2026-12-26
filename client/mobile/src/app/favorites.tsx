@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { getHotels, type Hotel } from '../services/hotel-api';
+import { getHotels, getHotelBySlug, type Hotel } from '../services/hotel-api';
 import { useAppLanguage } from '../hooks/useAppLanguage';
 import { getFavoriteHotelIds, saveFavoriteHotelIds } from '../services/favorites-storage';
 
@@ -52,7 +52,17 @@ export default function FavoritesScreen() {
       const [savedIds, response] = await Promise.all([getFavoriteHotelIds(), getHotels(1, 100)]);
 
       setFavoriteIds(savedIds);
-      setHotels(response.items.filter((hotel) => savedIds.includes(hotel.id)));
+      const savedHotels = response.items.filter((hotel) => savedIds.includes(hotel.id));
+      const detailedHotels = await Promise.all(
+        savedHotels.map(async (hotel) => {
+          try {
+            return await getHotelBySlug(hotel.slug);
+          } catch {
+            return hotel;
+          }
+        }),
+      );
+      setHotels(detailedHotels);
     } catch {
       setError(t('common.favorites.loadError'));
     } finally {
@@ -187,7 +197,12 @@ export default function FavoritesScreen() {
                 >
                   <View style={styles.hotelImageContainer}>
                     <Image
-                      source={{ uri: HOTEL_PLACEHOLDER_IMAGE }}
+                      source={{
+                        uri:
+                          hotel.roomTypes
+                            ?.flatMap((roomType) => roomType.images ?? [])
+                            .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.sortOrder - b.sortOrder)[0]?.imageUrl ?? HOTEL_PLACEHOLDER_IMAGE,
+                      }}
                       style={styles.hotelImage}
                       resizeMode="cover"
                     />
