@@ -297,6 +297,27 @@ export default function AccountScreen() {
             <TouchableOpacity
               style={styles.actionCard}
               activeOpacity={0.8}
+              onPress={() => router.push('/reviews')}
+            >
+              <View style={[styles.actionIcon, styles.exploreIcon]}>
+                <Ionicons name="star-outline" size={22} color="#98733A" />
+              </View>
+              <View style={styles.actionContent}>
+                <Text style={styles.actionTitle}>
+                  {language === 'am' ? 'የእኔ ግምገማዎች' : 'My Reviews'}
+                </Text>
+                <Text style={styles.actionDescription}>
+                  {language === 'am'
+                    ? 'የሆቴል ቆይታዎን እና የሰጡትን አስተያየት ይመልከቱ'
+                    : 'View your hotel feedback and responses'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={19} color={COLORS.primary} />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.actionCard}
+              activeOpacity={0.8}
               onPress={() => router.push('/(tabs)/favorites')}
             >
               <View style={[styles.actionIcon, styles.favoriteIcon]}>
