@@ -195,6 +195,25 @@ export default function PrivacySettingsScreen() {
         <Pressable
           accessibilityRole="button"
           style={({ pressed }) => [styles.actionCard, pressed && styles.pressed]}
+          onPress={() => router.push('/settings/notifications')}
+        >
+          <View style={styles.actionIcon}>
+            <Ionicons name="notifications-outline" size={22} color={COLORS.primary} />
+          </View>
+          <View style={styles.actionText}>
+            <Text style={styles.actionTitle}>
+              {am ? 'የማሳወቂያ ቅንብሮች' : 'Notification preferences'}
+            </Text>
+            <Text style={styles.actionDescription}>
+              {am ? 'የማሳወቂያ ዝማኔዎችንና አቅርቦትን ይመልከቱ።' : 'Review notification updates and delivery information.'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={COLORS.muted} />
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.actionCard, pressed && styles.pressed]}
           onPress={() => router.push('/support')}
         >
           <View style={styles.actionIcon}>
