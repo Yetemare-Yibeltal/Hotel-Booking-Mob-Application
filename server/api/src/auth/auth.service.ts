@@ -17,6 +17,7 @@ import type { ForgotPasswordDto } from './dto/forgot-password.dto';
 import type { ResetPasswordDto } from './dto/reset-password.dto';
 import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
+import type { UpdateProfileDto } from "./dto/update-profile.dto";
 
 const BCRYPT_COST = 12;
 const RESET_TOKEN_MINUTES = 30;
@@ -329,6 +330,39 @@ export class AuthService {
     });
 
     return { success: true };
+  }
+
+  async updateProfile(userId: string, dto: UpdateProfileDto) {
+    const fullName = dto.fullName?.trim();
+
+    if (dto.fullName !== undefined && (!fullName || fullName.length < 2)) {
+      throw new BadRequestException("Full name must contain at least 2 characters");
+    }
+
+    if (fullName === undefined && dto.preferredLanguage === undefined) {
+      throw new BadRequestException("Provide at least one profile field to update");
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, isActive: true, deletedAt: true },
+    });
+
+    if (!user || user.deletedAt || !user.isActive) {
+      throw new UnauthorizedException("Account not available");
+    }
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(fullName !== undefined ? { fullName } : {}),
+        ...(dto.preferredLanguage !== undefined
+          ? { preferredLanguage: dto.preferredLanguage }
+          : {}),
+      },
+    });
+
+    return this.me(userId);
   }
 
   async me(userId: string) {
