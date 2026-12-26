@@ -356,13 +356,15 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.035,
-    shadowRadius: 8,
-    elevation: 1,
+    shadowOpacity: 0.055,
+    shadowRadius: 11,
+    elevation: 2,
   },
   unreadCard: {
     backgroundColor: COLORS.unread,
-    borderColor: '#D6E6DB',
+    borderColor: '#C9DED0',
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.primary,
   },
   notificationTop: {
     flexDirection: 'row',
@@ -372,7 +374,7 @@ const styles = StyleSheet.create({
   notificationHeading: {
     flexDirection: 'row',
     flex: 1,
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   iconCircle: {
     width: 42,
@@ -393,6 +395,7 @@ const styles = StyleSheet.create({
   notificationTitle: {
     color: COLORS.text,
     fontSize: 15,
+    lineHeight: 21,
     fontWeight: '800',
   },
   notificationDate: {
@@ -404,7 +407,13 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     fontSize: 10,
     fontWeight: '800',
-    marginTop: 6,
+    marginTop: 7,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 7,
+    backgroundColor: COLORS.primaryLight,
+    alignSelf: 'flex-start',
+    overflow: 'hidden',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -420,7 +429,8 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     fontSize: 13,
     lineHeight: 21,
-    marginTop: 16,
+    marginTop: 14,
+    lineHeight: 22,
   },
   unreadLabel: {
     color: COLORS.primary,
