@@ -7,26 +7,26 @@ import { useRouter } from 'expo-router';
 import { useAppLanguage } from '../../src/hooks/useAppLanguage';
 import type { AppLanguage } from '../../src/store/languageStore';
 
-const LANGUAGE_OPTIONS: {
+const languages: {
   code: AppLanguage;
   name: string;
   nativeName: string;
   description: string;
-  flag: string;
+  icon: keyof typeof Ionicons.glyphMap;
 }[] = [
   {
     code: 'en',
     name: 'English',
     nativeName: 'English',
-    description: 'Use the app in English.',
-    flag: 'EN',
+    description: 'Use English throughout the application.',
+    icon: 'language-outline',
   },
   {
     code: 'am',
     name: 'Amharic',
     nativeName: 'አማርኛ',
     description: 'መተግበሪያውን በአማርኛ ይጠቀሙ።',
-    flag: 'አማ',
+    icon: 'globe-outline',
   },
 ];
 
@@ -34,29 +34,33 @@ export default function LanguageSettingsScreen() {
   const router = useRouter();
   const { language, isLanguageReady, setLanguage } = useAppLanguage();
 
-  const [savingLanguage, setSavingLanguage] = useState<AppLanguage | null>(null);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const handleLanguageChange = async (nextLanguage: AppLanguage) => {
-    if (nextLanguage === language || savingLanguage) {
-      return;
-    }
+    if (nextLanguage === language || saving) return;
 
+    setSaving(true);
     setError('');
-    setSavingLanguage(nextLanguage);
 
     try {
       await setLanguage(nextLanguage);
     } catch {
-      setError('Unable to save your language preference. Please try again.');
+      setError(
+        nextLanguage === 'am'
+          ? 'ቋንቋውን መቀየር አልተቻለም። እንደገና ይሞክሩ።'
+          : 'Unable to change the language. Please try again.',
+      );
     } finally {
-      setSavingLanguage(null);
+      setSaving(false);
     }
   };
 
+  const isAmharic = language === 'am';
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <Pressable
             accessibilityRole="button"
@@ -64,153 +68,135 @@ export default function LanguageSettingsScreen() {
             onPress={() => router.back()}
             style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
           >
-            <Ionicons name="arrow-back" size={22} color="#172B25" />
+            <Ionicons name="arrow-back" size={22} color="#17251F" />
           </Pressable>
 
           <View style={styles.headerText}>
-            <Text style={styles.headerEyebrow}>PREFERENCES</Text>
-            <Text style={styles.headerTitle}>Language</Text>
+            <Text style={styles.eyebrow}>{isAmharic ? 'የመተግበሪያ ቅንብሮች' : 'APP PREFERENCES'}</Text>
+            <Text style={styles.title}>{isAmharic ? 'የቋንቋ ቅንብር' : 'Language'}</Text>
           </View>
 
           <View style={styles.headerIcon}>
-            <Ionicons name="language" size={23} color="#176B50" />
+            <Ionicons name="language" size={23} color="#147D55" />
           </View>
         </View>
 
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
-        >
-          <View style={styles.heroCard}>
-            <View style={styles.heroIcon}>
-              <Ionicons name="globe-outline" size={34} color="#FFFFFF" />
-            </View>
-
-            <Text style={styles.heroTitle}>Your language, your choice.</Text>
-            <Text style={styles.heroDescription}>
-              Choose the language you prefer for navigating and using the Grace Hotel app.
-            </Text>
-
-            <View style={styles.heroFooter}>
-              <Ionicons name="checkmark-circle" size={17} color="#D9F4E6" />
-              <Text style={styles.heroFooterText}>Your preference is saved on this device.</Text>
-            </View>
+        <View style={styles.hero}>
+          <View style={styles.heroIcon}>
+            <Ionicons name="globe" size={34} color="#FFFFFF" />
           </View>
 
-          <View style={styles.sectionHeading}>
-            <View>
-              <Text style={styles.sectionTitle}>Available languages</Text>
-              <Text style={styles.sectionSubtitle}>Select your preferred language</Text>
-            </View>
+          <Text style={styles.heroTitle}>
+            {isAmharic ? 'በሚመችዎት ቋንቋ ይጠቀሙ' : 'Your language, your experience'}
+          </Text>
 
-            <View style={styles.countBadge}>
-              <Text style={styles.countText}>02</Text>
-            </View>
-          </View>
+          <Text style={styles.heroDescription}>
+            {isAmharic
+              ? 'በመተግበሪያው ውስጥ ለመጠቀም የሚፈልጉትን ቋንቋ ይምረጡ።'
+              : 'Choose the language you prefer to use throughout the app. You can change it whenever you want.'}
+          </Text>
 
-          {!isLanguageReady ? (
-            <View style={styles.loadingCard}>
-              <ActivityIndicator size="small" color="#176B50" />
-              <Text style={styles.loadingText}>Loading your language preference...</Text>
-            </View>
-          ) : (
-            <View style={styles.languageList}>
-              {LANGUAGE_OPTIONS.map((option, index) => {
-                const selected = language === option.code;
-                const saving = savingLanguage === option.code;
-
-                return (
-                  <Pressable
-                    key={option.code}
-                    accessibilityRole="radio"
-                    accessibilityState={{
-                      checked: selected,
-                      disabled: savingLanguage !== null,
-                    }}
-                    disabled={savingLanguage !== null}
-                    onPress={() => handleLanguageChange(option.code)}
-                    style={({ pressed }) => [
-                      styles.languageCard,
-                      selected && styles.selectedLanguageCard,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.languageSymbol,
-                        selected && styles.selectedLanguageSymbol,
-                        index === 1 && styles.amharicSymbol,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.languageSymbolText,
-                          selected && styles.selectedLanguageSymbolText,
-                        ]}
-                      >
-                        {option.flag}
-                      </Text>
-                    </View>
-
-                    <View style={styles.languageDetails}>
-                      <View style={styles.languageNameRow}>
-                        <Text style={styles.languageName}>{option.name}</Text>
-
-                        {selected && (
-                          <View style={styles.activeBadge}>
-                            <Text style={styles.activeBadgeText}>ACTIVE</Text>
-                          </View>
-                        )}
-                      </View>
-
-                      <Text style={styles.nativeName}>{option.nativeName}</Text>
-                      <Text style={styles.languageDescription}>{option.description}</Text>
-                    </View>
-
-                    <View style={styles.selectionIndicator}>
-                      {saving ? (
-                        <ActivityIndicator size="small" color="#176B50" />
-                      ) : selected ? (
-                        <Ionicons name="checkmark-circle" size={27} color="#176B50" />
-                      ) : (
-                        <View style={styles.unselectedCircle} />
-                      )}
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-
-          {error ? (
-            <View style={styles.errorCard}>
-              <Ionicons name="alert-circle-outline" size={19} color="#B42318" />
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          ) : null}
-
-          <View style={styles.infoCard}>
-            <View style={styles.infoIcon}>
-              <Ionicons name="information-circle-outline" size={23} color="#176B50" />
-            </View>
-
-            <View style={styles.infoContent}>
-              <Text style={styles.infoTitle}>Language preference</Text>
-              <Text style={styles.infoDescription}>
-                Changing your language updates the app's translated content wherever translations
-                are available. Your bookings and account information remain unchanged.
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.footer}>
-            <Ionicons name="shield-checkmark-outline" size={16} color="#81918A" />
-            <Text style={styles.footerText}>
-              Your language preference is stored privately on your device.
+          <View style={styles.currentLanguage}>
+            <View style={styles.currentDot} />
+            <Text style={styles.currentLanguageText}>
+              {isAmharic ? 'አሁን የተመረጠው፦ አማርኛ' : 'CURRENT LANGUAGE: ENGLISH'}
             </Text>
           </View>
-        </ScrollView>
-      </View>
+        </View>
+
+        <View style={styles.sectionHeading}>
+          <View>
+            <Text style={styles.sectionTitle}>
+              {isAmharic ? 'ቋንቋ ይምረጡ' : 'Choose your language'}
+            </Text>
+            <Text style={styles.sectionSubtitle}>
+              {isAmharic ? 'ከሚከተሉት አማራጮች አንዱን ይምረጡ።' : 'Select one of the available options.'}
+            </Text>
+          </View>
+          <Ionicons name="options-outline" size={21} color="#8B9891" />
+        </View>
+
+        {!isLanguageReady ? (
+          <View style={styles.loadingCard}>
+            <ActivityIndicator size="small" color="#147D55" />
+            <Text style={styles.loadingText}>Loading language preference...</Text>
+          </View>
+        ) : (
+          <View style={styles.languageList}>
+            {languages.map((item) => {
+              const selected = language === item.code;
+
+              return (
+                <Pressable
+                  key={item.code}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected, disabled: saving }}
+                  disabled={saving}
+                  onPress={() => handleLanguageChange(item.code)}
+                  style={({ pressed }) => [
+                    styles.languageCard,
+                    selected && styles.selectedCard,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <View style={[styles.languageIcon, selected && styles.selectedLanguageIcon]}>
+                    <Ionicons name={item.icon} size={25} color={selected ? '#147D55' : '#66746C'} />
+                  </View>
+
+                  <View style={styles.languageInfo}>
+                    <Text style={styles.languageName}>{item.name}</Text>
+                    <Text style={styles.nativeName}>{item.nativeName}</Text>
+                    <Text style={styles.languageDescription}>{item.description}</Text>
+                  </View>
+
+                  <View style={[styles.radioOuter, selected && styles.radioSelected]}>
+                    {selected && <View style={styles.radioInner} />}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+
+        {saving && (
+          <View style={styles.savingRow}>
+            <ActivityIndicator size="small" color="#147D55" />
+            <Text style={styles.savingText}>
+              {isAmharic ? 'ቋንቋው በመቀየር ላይ ነው...' : 'Saving your preference...'}
+            </Text>
+          </View>
+        )}
+
+        {!!error && (
+          <View style={styles.errorCard}>
+            <Ionicons name="alert-circle-outline" size={20} color="#B42318" />
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        )}
+
+        <View style={styles.infoCard}>
+          <View style={styles.infoIcon}>
+            <Ionicons name="information-circle-outline" size={23} color="#147D55" />
+          </View>
+          <View style={styles.infoContent}>
+            <Text style={styles.infoTitle}>
+              {isAmharic ? 'ስለ ቋንቋ ምርጫዎ' : 'About your preference'}
+            </Text>
+            <Text style={styles.infoDescription}>
+              {isAmharic
+                ? 'የቋንቋ ምርጫዎ በመሣሪያዎ ላይ ይቀመጣል። በማንኛውም ጊዜ መቀየር ይችላሉ።'
+                : 'Your language preference is saved on this device and will be restored when you open the app again.'}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.footer}>
+          <Ionicons name="shield-checkmark-outline" size={16} color="#87948C" />
+          <Text style={styles.footerText}>
+            {isAmharic ? 'ምርጫዎ በደህና ይቀመጣል' : 'Your preference is saved securely on your device'}
+          </Text>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -218,70 +204,67 @@ export default function LanguageSettingsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F5F8F6',
+    backgroundColor: '#F6F8F6',
   },
   container: {
-    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 36,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 15,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#EAF0EC',
+    marginBottom: 24,
+    gap: 13,
   },
   backButton: {
-    width: 43,
-    height: 43,
+    width: 44,
+    height: 44,
     borderRadius: 15,
-    backgroundColor: '#F0F5F1',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E8EDE9',
   },
   headerText: {
     flex: 1,
-    marginLeft: 13,
   },
-  headerEyebrow: {
-    color: '#82938A',
+  eyebrow: {
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.5,
-    marginBottom: 3,
+    color: '#147D55',
+    marginBottom: 4,
   },
-  headerTitle: {
-    color: '#172B25',
-    fontSize: 21,
+  title: {
+    fontSize: 27,
     fontWeight: '800',
+    color: '#17251F',
   },
   headerIcon: {
-    width: 43,
-    height: 43,
+    width: 44,
+    height: 44,
     borderRadius: 15,
-    backgroundColor: '#EAF5EE',
+    backgroundColor: '#E7F3EC',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  scrollContent: {
-    padding: 20,
-    paddingBottom: 35,
-  },
-  heroCard: {
-    backgroundColor: '#176B50',
+  hero: {
+    backgroundColor: '#126B4B',
     borderRadius: 25,
     padding: 23,
+    marginBottom: 29,
     overflow: 'hidden',
   },
   heroIcon: {
-    width: 59,
-    height: 59,
+    width: 58,
+    height: 58,
     borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(255,255,255,0.16)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 19,
+    marginBottom: 18,
   },
   heroTitle: {
     color: '#FFFFFF',
@@ -291,53 +274,48 @@ const styles = StyleSheet.create({
     marginBottom: 9,
   },
   heroDescription: {
-    color: '#E0F0E8',
+    color: '#E2F1E9',
     fontSize: 14,
     lineHeight: 22,
   },
-  heroFooter: {
+  currentLanguage: {
     flexDirection: 'row',
     alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(255,255,255,0.13)',
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 30,
     marginTop: 19,
-    paddingTop: 15,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.17)',
     gap: 8,
   },
-  heroFooterText: {
-    color: '#E0F0E8',
-    fontSize: 12,
-    fontWeight: '600',
+  currentDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#F2C66D',
+  },
+  currentLanguageText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
   },
   sectionHeading: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 29,
+    justifyContent: 'space-between',
     marginBottom: 15,
   },
   sectionTitle: {
-    color: '#172B25',
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: '800',
+    color: '#17251F',
   },
   sectionSubtitle: {
-    color: '#81918A',
     fontSize: 12,
+    color: '#7B8981',
     marginTop: 5,
-  },
-  countBadge: {
-    width: 39,
-    height: 34,
-    borderRadius: 11,
-    backgroundColor: '#E8F2EB',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  countText: {
-    color: '#176B50',
-    fontSize: 12,
-    fontWeight: '800',
   },
   languageList: {
     gap: 13,
@@ -346,139 +324,124 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#E8EEE9',
     borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: '#E8EDE9',
     padding: 16,
-    minHeight: 112,
+    gap: 14,
   },
-  selectedLanguageCard: {
-    borderColor: '#176B50',
-    backgroundColor: '#F3FAF5',
+  selectedCard: {
+    borderColor: '#16815A',
+    backgroundColor: '#F2F9F4',
   },
-  languageSymbol: {
-    width: 53,
-    height: 53,
+  languageIcon: {
+    width: 51,
+    height: 51,
     borderRadius: 17,
-    backgroundColor: '#EEF3F0',
+    backgroundColor: '#F0F3F1',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  selectedLanguageSymbol: {
-    backgroundColor: '#176B50',
+  selectedLanguageIcon: {
+    backgroundColor: '#E0F0E6',
   },
-  amharicSymbol: {
-    backgroundColor: '#F7F0DF',
-  },
-  languageSymbolText: {
-    color: '#176B50',
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  selectedLanguageSymbolText: {
-    color: '#FFFFFF',
-  },
-  languageDetails: {
+  languageInfo: {
     flex: 1,
-    marginLeft: 13,
-  },
-  languageNameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 8,
   },
   languageName: {
-    color: '#172B25',
     fontSize: 16,
     fontWeight: '800',
-  },
-  activeBadge: {
-    backgroundColor: '#DCEFE2',
-    borderRadius: 6,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-  },
-  activeBadgeText: {
-    color: '#176B50',
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 0.6,
+    color: '#17251F',
   },
   nativeName: {
-    color: '#176B50',
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
-    marginTop: 4,
+    color: '#147D55',
+    marginTop: 3,
   },
   languageDescription: {
-    color: '#84928B',
+    color: '#7B8981',
     fontSize: 11,
+    lineHeight: 17,
     marginTop: 5,
-    lineHeight: 16,
   },
-  selectionIndicator: {
-    width: 30,
+  radioOuter: {
+    width: 23,
+    height: 23,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#C8D2CB',
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 7,
   },
-  unselectedCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 1.8,
-    borderColor: '#C9D5CD',
+  radioSelected: {
+    borderColor: '#147D55',
+  },
+  radioInner: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    backgroundColor: '#147D55',
   },
   loadingCard: {
     minHeight: 110,
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
   },
   loadingText: {
-    color: '#81918A',
+    color: '#7B8981',
+    fontSize: 12,
+  },
+  savingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    marginTop: 16,
+  },
+  savingText: {
+    color: '#65756B',
     fontSize: 12,
   },
   errorCard: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 9,
     backgroundColor: '#FEF3F2',
     borderRadius: 13,
     padding: 13,
     marginTop: 15,
-    gap: 9,
   },
   errorText: {
+    flex: 1,
     color: '#B42318',
     fontSize: 12,
-    flex: 1,
     lineHeight: 18,
   },
   infoCard: {
     flexDirection: 'row',
     backgroundColor: '#EAF3ED',
-    borderRadius: 18,
+    borderRadius: 19,
     padding: 17,
-    marginTop: 24,
+    marginTop: 25,
     gap: 12,
   },
   infoIcon: {
-    marginTop: 1,
+    paddingTop: 1,
   },
   infoContent: {
     flex: 1,
   },
   infoTitle: {
-    color: '#245B43',
     fontSize: 14,
     fontWeight: '800',
-    marginBottom: 6,
+    color: '#205A40',
+    marginBottom: 5,
   },
   infoDescription: {
-    color: '#587366',
+    color: '#587565',
     fontSize: 12,
     lineHeight: 19,
   },
@@ -487,16 +450,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    marginTop: 22,
-    paddingHorizontal: 8,
+    marginTop: 23,
   },
   footerText: {
-    color: '#81918A',
+    color: '#87948C',
     fontSize: 10,
-    lineHeight: 16,
-    flex: 1,
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.78,
   },
 });
