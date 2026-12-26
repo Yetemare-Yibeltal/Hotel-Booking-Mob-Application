@@ -95,7 +95,17 @@ export default function SupportTicketDetailScreen() {
         <Text style={styles.ticketSubject}>{ticket.subject}</Text>
         <View style={styles.summaryRow}>
           <Text style={styles.category}>{ticket.category}</Text>
-          <Text style={styles.status}>{ticket.status.replace(/_/g, ' ')}</Text>
+          <View style={styles.statusBadge}>
+            <Text style={styles.status}>
+              {t(`support.statuses.${ticket.status}`)}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.priorityRow}>
+          <Text style={styles.priorityLabel}>{t('support.priority')}</Text>
+          <Text style={styles.priorityValue}>
+            {t(`support.priorities.${ticket.priority}`)}
+          </Text>
         </View>
       </View>
 
@@ -172,6 +182,7 @@ export default function SupportTicketDetailScreen() {
             maxLength={10000}
             editable={!sending}
           />
+          <Text style={styles.characterCount}>{message.length}/10000</Text>
           <Pressable
             style={[styles.sendButton, (!message.trim() || sending) && styles.sendButtonDisabled]}
             onPress={handleSend}
@@ -274,9 +285,30 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#758078',
   },
+  statusBadge: {
+    backgroundColor: '#E8F1EB',
+    borderRadius: 20,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
   status: {
-    fontSize: 11,
+    fontSize: 10,
     color: '#174B3A',
+    fontWeight: '700',
+  },
+  priorityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 12,
+    gap: 8,
+  },
+  priorityLabel: {
+    fontSize: 11,
+    color: '#89938D',
+  },
+  priorityValue: {
+    fontSize: 11,
+    color: '#A66B16',
     fontWeight: '700',
   },
   messagesArea: {
@@ -355,6 +387,12 @@ const styles = StyleSheet.create({
     color: '#758078',
     textAlign: 'center',
     marginTop: 25,
+  },
+  characterCount: {
+    color: '#89938D',
+    fontSize: 10,
+    textAlign: 'right',
+    marginTop: 5,
   },
   errorMessage: {
     color: '#B42318',
