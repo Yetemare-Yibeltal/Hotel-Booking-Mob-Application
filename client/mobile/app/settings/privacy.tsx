@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -187,6 +187,27 @@ export default function PrivacySettingsScreen() {
             <Text style={styles.actionTitle}>{am ? 'የቋንቋ ቅንብር' : 'Language preferences'}</Text>
             <Text style={styles.actionDescription}>
               {am ? 'የሚመርጡትን የመተግበሪያ ቋንቋ ይቀይሩ።' : 'Choose your preferred app language.'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={COLORS.muted} />
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.actionCard, pressed && styles.pressed]}
+          onPress={() => router.push('/support')}
+        >
+          <View style={styles.actionIcon}>
+            <Ionicons name="chatbubbles-outline" size={22} color={COLORS.primary} />
+          </View>
+          <View style={styles.actionText}>
+            <Text style={styles.actionTitle}>
+              {am ? 'የግላዊነት ድጋፍ' : 'Privacy support'}
+            </Text>
+            <Text style={styles.actionDescription}>
+              {am
+                ? 'ስለ ግላዊነት፣ የግል መረጃ ወይም መለያዎ ጥያቄ ያቅርቡ።'
+                : 'Contact support about privacy, personal data or your account.'}
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color={COLORS.muted} />
