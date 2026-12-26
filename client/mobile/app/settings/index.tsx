@@ -32,9 +32,9 @@ export default function SettingsScreen() {
         },
         {
           title: am ? 'ማሳወቂያዎች' : 'Notifications',
-          description: am ? 'የቦታ ማስያዣና የመለያ ማሳወቂያዎችን ይመልከቱ' : 'View booking and account updates',
+          description: am ? 'የማሳወቂያ ቅንብሮችንና የሚደርሱ ዝማኔዎችን ያስተዳድሩ' : 'Manage notification settings and view updates',
           icon: 'notifications-outline',
-          route: '/notifications',
+          route: '/settings/notifications',
           color: '#B7791F',
           background: '#FBF2DF',
         },
