@@ -1,111 +1,91 @@
 import { Tabs } from 'expo-router';
-import { Text, View, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppLanguage } from '../../src/hooks/useAppLanguage';
 
-interface TabIconProps {
-  symbol: string;
-  focused: boolean;
-}
-
-function TabIcon({ symbol, focused }: TabIconProps) {
-  return (
-    <View style={styles.iconContainer}>
-      <Text
-        style={[
-          styles.icon,
-          { color: focused ? '#0F766E' : '#94A3B8' },
-          focused && styles.activeIcon,
-        ]}
-      >
-        {symbol}
-      </Text>
-    </View>
-  );
-}
+const COLORS = {
+  primary: '#176B52',
+  muted: '#89958F',
+  background: '#FFFFFF',
+  border: '#E8EEEA',
+};
 
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
+  const { t } = useAppLanguage();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#0F766E',
-        tabBarInactiveTintColor: '#94A3B8',
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.muted,
         tabBarShowLabel: true,
-        tabBarLabelStyle: styles.label,
-        tabBarStyle: styles.tabBar,
-        tabBarItemStyle: styles.tabItem,
+        tabBarHideOnKeyboard: true,
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '600',
+          marginTop: 2,
+        },
+        tabBarItemStyle: {
+          paddingVertical: 3,
+        },
+        tabBarStyle: {
+          height: 62 + Math.max(insets.bottom, 8),
+          paddingTop: 7,
+          paddingBottom: Math.max(insets.bottom, 8),
+          backgroundColor: COLORS.background,
+          borderTopColor: COLORS.border,
+          borderTopWidth: 1,
+          elevation: 8,
+        },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
-          tabBarIcon: ({ focused }) => <TabIcon symbol="⌂" focused={focused} />,
+          title: t('common.navigation.home'),
+          tabBarIcon: ({ focused, color, size }) => (
+            <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={color} />
+          ),
         }}
       />
-
       <Tabs.Screen
         name="explore"
         options={{
-          title: 'Explore',
-          tabBarIcon: ({ focused }) => <TabIcon symbol="⌕" focused={focused} />,
+          title: t('common.navigation.explore'),
+          tabBarIcon: ({ focused, color, size }) => (
+            <Ionicons name={focused ? 'search' : 'search-outline'} size={size} color={color} />
+          ),
         }}
       />
-
       <Tabs.Screen
         name="favorites"
         options={{
-          title: 'Favorites',
-          tabBarIcon: ({ focused }) => <TabIcon symbol="♡" focused={focused} />,
+          title: t('common.navigation.favorites'),
+          tabBarIcon: ({ focused, color, size }) => (
+            <Ionicons name={focused ? 'heart' : 'heart-outline'} size={size} color={color} />
+          ),
         }}
       />
-
       <Tabs.Screen
         name="bookings"
         options={{
-          title: 'Bookings',
-          tabBarIcon: ({ focused }) => <TabIcon symbol="▤" focused={focused} />,
+          title: t('common.navigation.bookings'),
+          tabBarIcon: ({ focused, color, size }) => (
+            <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={size} color={color} />
+          ),
         }}
       />
-
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
-          tabBarIcon: ({ focused }) => <TabIcon symbol="♙" focused={focused} />,
+          title: t('common.navigation.account'),
+          tabBarIcon: ({ focused, color, size }) => (
+            <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={color} />
+          ),
         }}
       />
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  tabBar: {
-    height: 68,
-    paddingTop: 7,
-    paddingBottom: 7,
-    backgroundColor: '#FFFFFF',
-    borderTopColor: '#E2E8F0',
-    borderTopWidth: 1,
-    elevation: 8,
-  },
-  tabItem: {
-    paddingVertical: 2,
-  },
-  label: {
-    fontSize: 11,
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  iconContainer: {
-    height: 27,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  icon: {
-    fontSize: 25,
-    fontWeight: '500',
-  },
-  activeIcon: {
-    fontWeight: '800',
-  },
-});
