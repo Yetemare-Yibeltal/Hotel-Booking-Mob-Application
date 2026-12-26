@@ -220,6 +220,19 @@ export default function AccountScreen() {
               <Text style={styles.sectionTitle}>{t('common.account.personalInformation')}</Text>
               <Text style={styles.sectionCaption}>{t('common.account.yourProfile')}</Text>
             </View>
+            <TouchableOpacity
+              style={styles.editProfileButton}
+              activeOpacity={0.8}
+              onPress={() => router.push('/profile/edit')}
+            >
+              <View style={styles.editProfileButtonIcon}>
+                <Ionicons name="create-outline" size={19} color={COLORS.primary} />
+              </View>
+              <Text style={styles.editProfileButtonText}>
+                {language === 'am' ? 'መገለጫን አርትዕ' : 'Edit Profile'}
+              </Text>
+              <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+            </TouchableOpacity>
 
             <ProfileRow
               label={t('common.account.email')}
@@ -705,6 +718,31 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginTop: 9,
     maxWidth: 440,
+  },
+  editProfileButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    marginBottom: 18,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+  },
+  editProfileButtonIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primaryLight,
+  },
+  editProfileButtonText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
   profileCard: {
     backgroundColor: COLORS.surface,
