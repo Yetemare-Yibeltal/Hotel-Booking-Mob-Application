@@ -303,18 +303,19 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   content: {
-    padding: 18,
-    paddingBottom: 36,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 55,
   },
   introCard: {
     backgroundColor: '#174B3A',
-    borderRadius: 18,
-    padding: 20,
-    marginBottom: 22,
+    borderRadius: 23,
+    padding: 23,
+    marginBottom: 24,
   },
   introTitle: {
-    fontSize: 19,
-    fontWeight: '700',
+    fontSize: 21,
+    fontWeight: '800',
     color: '#FFFFFF',
   },
   introDescription: {
@@ -367,7 +368,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   descriptionInput: {
-    minHeight: 120,
+    minHeight: 135,
   },
   categoryList: {
     flexDirection: 'row',
@@ -434,11 +435,16 @@ const styles = StyleSheet.create({
   },
   ticketCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 15,
+    borderRadius: 19,
     borderWidth: 1,
     borderColor: '#E5EAE6',
-    padding: 16,
-    marginBottom: 11,
+    padding: 18,
+    marginBottom: 14,
+    shadowColor: '#174B3A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.045,
+    shadowRadius: 9,
+    elevation: 2,
   },
   pressed: {
     opacity: 0.75,
