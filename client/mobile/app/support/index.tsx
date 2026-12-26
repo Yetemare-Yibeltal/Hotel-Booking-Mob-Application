@@ -53,6 +53,14 @@ export default function SupportTicketsScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
+  const activeTicketCount = tickets.filter((ticket) =>
+    ['OPEN', 'IN_PROGRESS', 'WAITING_ON_CUSTOMER'].includes(ticket.status),
+  ).length;
+
+  const resolvedTicketCount = tickets.filter((ticket) =>
+    ['RESOLVED', 'CLOSED'].includes(ticket.status),
+  ).length;
+
   useFocusEffect(
     useCallback(() => {
       loadTickets();
@@ -107,9 +115,16 @@ export default function SupportTicketsScreen() {
         <Text style={styles.category}>{ticket.category}</Text>
         <View style={[styles.statusBadge, { backgroundColor: `${statusColor(ticket.status)}15` }]}>
           <Text style={[styles.statusText, { color: statusColor(ticket.status) }]}>
-            {statusLabel(ticket.status)}
+            {t(`support.statuses.${ticket.status}`)}
           </Text>
         </View>
+      </View>
+
+      <View style={styles.ticketMeta}>
+        <Text style={styles.category}>{ticket.category}</Text>
+        <Text style={styles.priorityText}>
+          {t('support.priority')}: {t(`support.priorities.${ticket.priority}`)}
+        </Text>
       </View>
 
       <Text style={styles.ticketSubject}>{ticket.subject}</Text>
@@ -232,6 +247,21 @@ export default function SupportTicketsScreen() {
             </Pressable>
           </View>
         )}
+
+        <View style={styles.summaryRow}>
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryNumber}>{tickets.length}</Text>
+            <Text style={styles.summaryLabel}>{t('support.summary.total')}</Text>
+          </View>
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryNumber}>{activeTicketCount}</Text>
+            <Text style={styles.summaryLabel}>{t('support.summary.active')}</Text>
+          </View>
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryNumber}>{resolvedTicketCount}</Text>
+            <Text style={styles.summaryLabel}>{t('support.summary.resolved')}</Text>
+          </View>
+        </View>
 
         <View style={styles.listHeader}>
           <Text style={styles.sectionTitle}>{t('support.myTickets')}</Text>
@@ -449,10 +479,48 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.75,
   },
+  summaryRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 23,
+  },
+  summaryCard: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 15,
+    paddingVertical: 15,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: '#E5EAE6',
+    alignItems: 'center',
+  },
+  summaryNumber: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#174B3A',
+  },
+  summaryLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#758078',
+    marginTop: 4,
+    textAlign: 'center',
+  },
   ticketTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  ticketMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 9,
+  },
+  priorityText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#A66B16',
   },
   category: {
     color: '#758078',
