@@ -42,5 +42,24 @@
   "createAnotherTicket": "Create another ticket",
   "replyPlaceholder": "Write your message...",
   "send": "Send",
-  "goBack": "Go back"
+  "goBack": "Go back",
+  "summary": {
+    "total": "Total",
+    "active": "Active",
+    "resolved": "Resolved"
+  },
+  "priority": "Priority",
+  "statuses": {
+    "OPEN": "Open",
+    "IN_PROGRESS": "In progress",
+    "WAITING_ON_CUSTOMER": "Waiting on you",
+    "RESOLVED": "Resolved",
+    "CLOSED": "Closed"
+  },
+  "priorities": {
+    "LOW": "Low",
+    "NORMAL": "Normal",
+    "HIGH": "High",
+    "URGENT": "Urgent"
+  }
 }
