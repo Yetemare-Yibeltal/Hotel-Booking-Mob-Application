@@ -301,8 +301,8 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: 110,
+    paddingTop: spacing.lg,
+    paddingBottom: 120,
   },
   header: {
     flexDirection: 'row',
@@ -311,8 +311,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xl,
   },
   brandMark: {
-    width: 46,
-    height: 46,
+    width: 48,
+    height: 48,
     borderRadius: radius.md,
     backgroundColor: colors.primary,
     alignItems: 'center',
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     marginBottom: spacing.xl,
     overflow: 'hidden',
-    minHeight: 180,
+    minHeight: 205,
     justifyContent: 'center',
   },
   heroEyebrow: {
@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.semibold,
   },
   listHeader: {
-    marginTop: spacing.xl,
+    marginTop: spacing.xxl,
     marginBottom: spacing.lg,
   },
   listTitle: {
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   stateContainer: {
-    minHeight: 190,
+    minHeight: 210,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.md,
