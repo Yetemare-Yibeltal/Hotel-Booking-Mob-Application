@@ -37,6 +37,15 @@ function getNotificationIcon(type: string): keyof typeof Ionicons.glyphMap {
   return "notifications-outline";
 }
 
+function getNotificationCategory(type: string): string {
+  const value = type.toLowerCase();
+  if (value.includes("booking") || value.includes("reservation")) return "booking";
+  if (value.includes("payment") || value.includes("refund")) return "payment";
+  if (value.includes("security") || value.includes("password")) return "security";
+  if (value.includes("account") || value.includes("profile")) return "account";
+  return "general";
+}
+
 export default function NotificationsScreen() {
   const router = useRouter();
   const { t } = useAppLanguage();
@@ -105,6 +114,7 @@ export default function NotificationsScreen() {
             <View style={styles.titleContainer}>
               <Text style={styles.notificationTitle}>{item.title}</Text>
               <Text style={styles.notificationDate}>{formatDate(item.createdAt)}</Text>
+              <Text style={styles.notificationType}>{t('notifications.types.' + getNotificationCategory(item.type))}</Text>
             </View>
           </View>
 
@@ -355,6 +365,14 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     fontSize: 10,
     marginTop: 5,
+  },
+  notificationType: {
+    color: COLORS.primary,
+    fontSize: 10,
+    fontWeight: '800',
+    marginTop: 6,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   unreadDot: {
     width: 9,
