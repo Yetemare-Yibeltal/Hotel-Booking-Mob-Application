@@ -72,7 +72,7 @@ export default function SettingsScreen() {
           title: am ? 'የድጋፍ ማዕከል' : 'Support center',
           description: am ? 'እርዳታና ድጋፍ ያግኙ' : 'Get assistance with your booking or account',
           icon: 'headset-outline',
-          route: '/support',
+          route: '/settings/support',
           color: '#16818A',
           background: '#E5F4F4',
         },
