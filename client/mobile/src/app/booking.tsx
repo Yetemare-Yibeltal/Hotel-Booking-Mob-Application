@@ -203,7 +203,7 @@ export default function BookingScreen() {
           { text: 'Cancel', style: 'cancel' },
           {
             text: 'Sign in',
-            onPress: () => router.push('/account'),
+            onPress: () => router.push('/(tabs)/profile'),
           },
         ]);
       } else {
@@ -268,7 +268,7 @@ export default function BookingScreen() {
 
             <Pressable
               style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}
-              onPress={() => router.replace('/account')}
+              onPress={() => router.replace('/(tabs)/profile')}
             >
               <Text style={styles.primaryButtonText}>Go to my account</Text>
               <Text style={styles.buttonArrow}>→</Text>
