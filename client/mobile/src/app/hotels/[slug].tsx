@@ -298,7 +298,7 @@ export default function HotelDetailsScreen() {
                           ]}
                           onPress={() =>
                             router.push({
-                              pathname: '/booking',
+                              pathname: '/booking' as any,
                               params: {
                                 slug: hotel.slug,
                                 hotelName: hotel.name,
