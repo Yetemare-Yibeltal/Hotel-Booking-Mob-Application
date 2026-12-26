@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -12,6 +12,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useNotifications } from '../../src/features/notifications/notifications.hooks';
 import { useAppLanguage } from '../../src/hooks/useAppLanguage';
+
+const FILTERS = ["all", "unread", "read"] as const;
 
 const COLORS = {
   primary: '#174B3A',
@@ -49,6 +51,7 @@ function getNotificationCategory(type: string): string {
 export default function NotificationsScreen() {
   const router = useRouter();
   const { t } = useAppLanguage();
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
 
   const {
     notifications,
@@ -60,6 +63,18 @@ export default function NotificationsScreen() {
     markAsRead,
     markAllAsRead,
   } = useNotifications();
+
+  const filterCounts = {
+    all: notifications.length,
+    unread: notifications.filter((item) => !item.readAt).length,
+    read: notifications.filter((item) => Boolean(item.readAt)).length,
+  };
+
+  const filteredNotifications = notifications.filter((item) => {
+    if (filter === "unread") return !item.readAt;
+    if (filter === "read") return Boolean(item.readAt);
+    return true;
+  });
 
   useFocusEffect(
     useCallback(() => {
@@ -131,7 +146,7 @@ export default function NotificationsScreen() {
   return (
     <View style={styles.screen}>
       <FlatList
-        data={notifications}
+        data={filteredNotifications}
         keyExtractor={(item) => item.id}
         renderItem={renderNotification}
         contentContainerStyle={styles.content}
@@ -183,6 +198,25 @@ export default function NotificationsScreen() {
               )}
             </View>
 
+            <View style={styles.filterRow}>
+              {FILTERS.map((option) => {
+                const selected = filter === option;
+                return (
+                  <TouchableOpacity
+                    key={option}
+                    style={[styles.filterButton, selected && styles.filterButtonActive]}
+                    onPress={() => setFilter(option)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                  >
+                    <Text style={[styles.filterText, selected && styles.filterTextActive]}>
+                      {t("notifications.filters." + option)} ({filterCounts[option]})
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
             {error ? (
               <View style={styles.errorCard}>
                 <Text style={styles.errorText}>{error}</Text>
@@ -206,8 +240,8 @@ export default function NotificationsScreen() {
               <View style={styles.emptyIconCircle}>
                 <Ionicons name="notifications-off-outline" size={38} color={COLORS.primary} />
               </View>
-              <Text style={styles.emptyTitle}>{t('notifications.emptyTitle')}</Text>
-              <Text style={styles.emptyDescription}>{t('notifications.emptyDescription')}</Text>
+              <Text style={styles.emptyTitle}>{notifications.length > 0 ? t("notifications.noFiltered") : t("notifications.emptyTitle")}</Text>
+              <Text style={styles.emptyDescription}>{notifications.length > 0 ? t("notifications.noFilteredDescription") : t("notifications.emptyDescription")}</Text>
             </View>
           ) : undefined
         }
@@ -449,6 +483,33 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontSize: 12,
     marginTop: 8,
+  },
+  filterRow: {
+    flexDirection: "row",
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 14,
+    padding: 4,
+    marginBottom: 18,
+    gap: 5,
+  },
+  filterButton: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 11,
+    borderRadius: 11,
+  },
+  filterButtonActive: {
+    backgroundColor: COLORS.surface,
+    elevation: 2,
+  },
+  filterText: {
+    color: COLORS.muted,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  filterTextActive: {
+    color: COLORS.primary,
   },
   footerSpace: {
     height: 30,
