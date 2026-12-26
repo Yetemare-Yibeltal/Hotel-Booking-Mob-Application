@@ -119,7 +119,7 @@ export default function LanguageSettingsScreen() {
         {!isLanguageReady ? (
           <View style={styles.loadingCard}>
             <ActivityIndicator size="small" color="#147D55" />
-            <Text style={styles.loadingText}>Loading language preference...</Text>
+            <Text style={styles.loadingText}>{isAmharic ? 'የቋንቋ ምርጫ በመጫን ላይ...' : 'Loading language preference...'}</Text>
           </View>
         ) : (
           <View style={styles.languageList}>
@@ -193,7 +193,7 @@ export default function LanguageSettingsScreen() {
         <View style={styles.footer}>
           <Ionicons name="shield-checkmark-outline" size={16} color="#87948C" />
           <Text style={styles.footerText}>
-            {isAmharic ? 'ምርጫዎ በደህና ይቀመጣል' : 'Your preference is saved securely on your device'}
+            {isAmharic ? 'የቋንቋ ምርጫዎ በመሣሪያዎ ላይ ይቀመጣል' : 'Your language preference is saved on your device'}
           </Text>
         </View>
       </ScrollView>
