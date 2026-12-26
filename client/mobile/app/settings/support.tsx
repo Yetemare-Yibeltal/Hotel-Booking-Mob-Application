@@ -75,6 +75,14 @@ export default function SupportScreen() {
       background: '#F1EAF8',
     },
     {
+      title: am ? 'የድጋፍ ትኬቶች' : 'Support tickets',
+      description: am ? 'የእገዛ ጥያቄዎችዎን ይከታተሉ' : 'Create and track your support requests',
+      icon: 'chatbubbles-outline' as const,
+      route: '/support',
+      color: '#2874A6',
+      background: '#E8F1F8',
+    },
+    {
       title: am ? 'ማሳወቂያዎች' : 'Notifications',
       description: am ? 'የቅርብ ጊዜ ዝማኔዎችን ይመልከቱ' : 'View recent updates',
       icon: 'notifications-outline' as const,
