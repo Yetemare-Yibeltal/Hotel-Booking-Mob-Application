@@ -216,8 +216,8 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingHorizontal: 20,
-    paddingTop: 55,
-    paddingBottom: 110,
+    paddingTop: 28,
+    paddingBottom: 125,
     width: '100%',
     maxWidth: 760,
     alignSelf: 'center',
@@ -225,12 +225,12 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginBottom: 25,
+    marginBottom: 29,
   },
   backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
+    width: 46,
+    height: 46,
+    borderRadius: 16,
     backgroundColor: COLORS.surface,
     justifyContent: 'center',
     alignItems: 'center',
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   },
   heading: {
     color: COLORS.text,
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: '800',
     marginTop: 5,
   },
@@ -269,8 +269,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.surface,
-    borderRadius: 20,
-    padding: 20,
+    borderRadius: 22,
+    padding: 21,
     marginBottom: 20,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -306,8 +306,8 @@ const styles = StyleSheet.create({
   notificationCard: {
     backgroundColor: COLORS.surface,
     borderRadius: 20,
-    padding: 18,
-    marginBottom: 13,
+    padding: 19,
+    marginBottom: 15,
     borderWidth: 1,
     borderColor: COLORS.border,
     shadowColor: COLORS.primary,
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   },
   notificationTitle: {
     color: COLORS.text,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
   },
   notificationDate: {
@@ -367,8 +367,8 @@ const styles = StyleSheet.create({
   notificationBody: {
     color: COLORS.muted,
     fontSize: 13,
-    lineHeight: 20,
-    marginTop: 14,
+    lineHeight: 21,
+    marginTop: 16,
   },
   unreadLabel: {
     color: COLORS.primary,
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: COLORS.surface,
     borderRadius: 20,
-    padding: 32,
+    padding: 36,
     borderWidth: 1,
     borderColor: COLORS.border,
     marginTop: 8,
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primaryLight,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 18,
+    marginBottom: 20,
   },
   emptyTitle: {
     color: COLORS.text,
