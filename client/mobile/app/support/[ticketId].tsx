@@ -315,16 +315,19 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   messagesContent: {
-    padding: 20,
-    paddingBottom: 35,
+    paddingHorizontal: 18,
+    paddingTop: 22,
+    paddingBottom: 40,
   },
   dateNotice: {
     alignSelf: 'center',
     backgroundColor: '#EAEFEB',
     borderRadius: 20,
-    paddingHorizontal: 13,
-    paddingVertical: 7,
-    marginBottom: 20,
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    marginBottom: 24,
+    borderWidth: 1,
+    borderColor: '#E1E8E2',
   },
   dateNoticeText: {
     color: '#758078',
@@ -332,7 +335,7 @@ const styles = StyleSheet.create({
   },
   messageRow: {
     width: '100%',
-    marginBottom: 13,
+    marginBottom: 16,
   },
   customerRow: {
     alignItems: 'flex-end',
@@ -342,8 +345,14 @@ const styles = StyleSheet.create({
   },
   messageBubble: {
     maxWidth: '88%',
-    borderRadius: 19,
-    padding: 15,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    shadowColor: '#172B20',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.045,
+    shadowRadius: 5,
+    elevation: 1,
   },
   customerBubble: {
     backgroundColor: '#174B3A',
@@ -369,13 +378,13 @@ const styles = StyleSheet.create({
   messageText: {
     color: '#26352D',
     fontSize: 13,
-    lineHeight: 20,
+    lineHeight: 21,
   },
   customerMessageText: {
     color: '#FFFFFF',
   },
   messageTime: {
-    fontSize: 9,
+    fontSize: 10,
     color: '#89938D',
     marginTop: 8,
     textAlign: 'right',
@@ -403,7 +412,8 @@ const styles = StyleSheet.create({
   composer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    padding: 13,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderTopColor: '#E5EAE6',
@@ -411,19 +421,19 @@ const styles = StyleSheet.create({
   },
   messageInput: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 48,
     maxHeight: 110,
     borderWidth: 1,
     borderColor: '#DCE4DE',
-    borderRadius: 15,
-    paddingHorizontal: 15,
+    borderRadius: 17,
+    paddingHorizontal: 16,
     paddingVertical: 13,
     color: '#1D2924',
     fontSize: 13,
   },
   sendButton: {
     backgroundColor: '#174B3A',
-    minWidth: 76,
+    minWidth: 82,
     height: 48,
     paddingHorizontal: 13,
     borderRadius: 12,
@@ -440,13 +450,15 @@ const styles = StyleSheet.create({
   },
   closedNotice: {
     backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     borderTopWidth: 1,
     borderTopColor: '#E5EAE6',
     padding: 18,
   },
   closedTitle: {
     color: '#1D2924',
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
   },
   closedDescription: {
