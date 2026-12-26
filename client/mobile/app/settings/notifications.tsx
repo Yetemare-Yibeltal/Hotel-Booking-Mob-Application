@@ -34,6 +34,10 @@ export default function NotificationSettingsScreen() {
     privacyDescription: isAm
       ? 'ስለ የመለያዎ እና የውሂብዎ ጥበቃ የበለጠ ይወቁ።'
       : 'Learn more about how your account information is protected.',
+    support: isAm ? 'የድጋፍ ትኬቶች' : 'Support tickets',
+    supportDescription: isAm
+      ? 'የማሳወቂያ ችግሮችን ለድጋፍ ቡድኑ ያሳውቁ።'
+      : 'Contact our support team about notification problems.',
     back: isAm ? 'ወደ ቅንብሮች ተመለስ' : 'Back to settings',
   };
 
@@ -125,6 +129,15 @@ export default function NotificationSettingsScreen() {
           </View>
           <Text style={styles.noticeDescription}>{content.pushDescription}</Text>
         </View>
+
+        <Pressable style={styles.privacyCard} onPress={() => router.push('/support')}>
+          <Ionicons name="chatbubbles-outline" size={23} color="#3478F6" />
+          <View style={styles.privacyContent}>
+            <Text style={styles.cardTitle}>{content.support}</Text>
+            <Text style={styles.cardDescription}>{content.supportDescription}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color="#64748B" />
+        </Pressable>
 
         <Pressable style={styles.privacyCard} onPress={() => router.push('/settings/privacy')}>
           <Ionicons name="shield-checkmark-outline" size={23} color="#159B78" />
