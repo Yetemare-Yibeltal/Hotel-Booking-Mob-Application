@@ -17,5 +17,12 @@
     "read": "Read"
   },
   "noFiltered": "No matching notifications",
-  "noFilteredDescription": "There are no notifications in this category."
+  "noFilteredDescription": "There are no notifications in this category.",
+  "types": {
+    "booking": "Booking",
+    "payment": "Payment",
+    "security": "Security",
+    "account": "Account",
+    "general": "General"
+  }
 }
