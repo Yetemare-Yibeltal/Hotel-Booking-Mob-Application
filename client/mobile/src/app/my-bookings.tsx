@@ -258,10 +258,7 @@ export default function MyBookingsScreen() {
           <Pressable
             style={styles.paymentButton}
             onPress={() =>
-              router.push({
-                pathname: '/payment/[reference]',
-                params: { reference: booking.bookingReference },
-              })
+              router.push('/(tabs)/bookings')
             }
           >
             <Text style={styles.paymentButtonText}>Continue to payment</Text>
